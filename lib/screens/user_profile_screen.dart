@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import '../widgets/custom_button.dart';
-import '../widgets/custom_text_field.dart';
-import 'welcome_fak_plus_screen.dart';
+import '../widgets/custom_list_item.dart';
 
 class UserProfileScreen extends StatelessWidget {
   @override
@@ -13,6 +11,7 @@ class UserProfileScreen extends StatelessWidget {
             // Encabezado (1/7 de la pantalla)
             Container(
               height: MediaQuery.of(context).size.height * 1 / 7, // 1/7 de la pantalla
+              width: double.infinity,
               color: Color(0xFF10075B), // Color azul oscuro
               child: Stack(
                 alignment: Alignment.center,
@@ -22,7 +21,7 @@ class UserProfileScreen extends StatelessWidget {
                     'Perfil',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 24,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -36,107 +35,152 @@ class UserProfileScreen extends StatelessWidget {
                       },
                     ),
                   ),
-                  // Icono de pregunta (derecha)
                   Positioned(
-                    right: 20, // Margen derecho
-                    child: IconButton(
-                      icon: Icon(Icons.question_mark_rounded, color: Colors.white),
-                      onPressed: () {
-                        // Acción al presionar el ícono de pregunta
-                        print('Ícono de pregunta presionado');
-                      },
+                    right: 20,
+                    child: Image.asset(
+                      'assets/images/ayuda.png',
+                      width: 35,
+                      height: 35,
                     ),
                   ),
                 ],
               ),
             ),
-            // Parte central (4.5/7 de la pantalla)
+            SizedBox(height: 40),
+            // Parte del perfil del usuario
             Container(
-              height: MediaQuery.of(context).size.height * 4.5 / 7, // 4.5/7 de la pantalla
               color: Colors.white, // Fondo blanco
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Label "INGRESA TU CORREO" (alineado a la izquierda)
+                  // Logo de la empresa
+                  Image.asset(
+                    'assets/images/logo.png',
+                    width: 200,
+                    height: 200,
+                  ),
+                  SizedBox(height: 25),
+                  // Label Nombre del usuario
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: Alignment.center,
                     child: Text(
-                      'INGRESA TU CORREO',
+                      'Alejandro Javier Peralta Salcedo',
                       style: TextStyle(
-                        color: Color(0xFF303030),
+                        color: Color(0xFF10075B),
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                  SizedBox(height: 20),
-                  // Campo de texto para el correo
-                  CustomTextField(
-                    hintText: 'Correo electrónico',
-                    lineColor: Color(0xFF7B7B7B),
-                    textColor: Color(0xFF303030),
                   ),
                   SizedBox(height: 30),
-                  // Label "INGRESA TU CONTRASEÑA" (alineado a la izquierda)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'INGRESA TU CONTRASEÑA',
-                      style: TextStyle(
-                        color: Color(0xFF303030),
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 20),
-                  // Campo de texto para la contraseña
-                  CustomTextField(
-                    hintText: 'Contraseña',
-                    lineColor: Color(0xFF7B7B7B),
-                    textColor: Color(0xFF303030),
-                    obscureText: true, // Ocultar texto (para contraseña)
-                  ),
-                  SizedBox(height: 10),
-                  // Texto "¿Olvidaste tu contraseña?" (alineado a la derecha)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: GestureDetector(
-                      onTap: () {
-                        // Acción al presionar (por ahora no hace nada)
-                        print('¿Olvidaste tu contraseña?');
-                      },
-                      child: Text(
-                        '¿Olvidaste tu contraseña?',
-                        style: TextStyle(
-                          color: Color(0xFFB7B7B7),
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 60),
-                  // Botón "INGRESAR"
-                  CustomButton(
-                    text: 'INGRESAR',
-                    backgroundColor: Color(0xFF00BCE2),
-                    textColor: Colors.white,
-                    onPressed: () {
-                      // Navegar a la pantalla de bienvenida de FAK PLUS
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => WelcomeFakPlusScreen()),
-                      );
-                    },
-                  ),
                 ],
               ),
             ),
             // Parte inferior (1.5/7 de la pantalla)
             Container(
-              height: MediaQuery.of(context).size.height * 1.5 / 7, // 1.5/7 de la pantalla
-              color: Color(0xFF10075B), // Color azul oscuro
+              color: Color(0xFFCDE3FF), // Color azul claro
+              padding: EdgeInsets.only(top: 30, left: 30, right: 30),
+              child: Column(
+                children: [
+                  // Primera viñeta (con border radius en la parte superior)
+                  CustomListItem(
+                    text: 'Cuenta',
+                    isFirst: true,
+                    isBold: true, // Texto en negrita
+                    textLeftPadding: 30, // Margen izquierdo personalizado
+                    iconRightPadding: 15, // Margen derecho personalizado
+                    itemHeight: 75, // Altura personalizada
+                    onTap: () {
+                      print('Viñeta 1 presionada');
+                    },
+                  ),
+                  // Viñetas intermedias (sin border radius)
+                  CustomListItem(
+                    text: 'Seguridad',
+                    isBold: true, // Texto normal
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 2 presionada');
+                    },
+                  ),
+                  CustomListItem(
+                    text: 'Registros',
+                    isBold: true, // Texto normal
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 3 presionada');
+                    },
+                  ),
+                  CustomListItem(
+                    text: 'Generar comprobantes',
+                    isBold: true, // Texto normal
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 4 presionada');
+                    },
+                  ),
+                  CustomListItem(
+                    text: 'Reportes',
+                    isBold: true, // Texto normal
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 5 presionada');
+                    },
+                  ),
+                  CustomListItem(
+                    text: 'No Autorizadas',
+                    isBold: true, // Texto normal
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 6 presionada');
+                    },
+                  ),
+                  CustomListItem(
+                    text: 'Subscripción',
+                    isBold: true, // Texto normal
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 7 presionada');
+                    },
+                  ),
+                  CustomListItem(
+                    text: 'Servicio y Asistencia',
+                    isBold: true, // Texto normal
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 8 presionada');
+                    },
+                  ),
+                  // Última viñeta (con border radius en la parte inferior)
+                  CustomListItem(
+                    text: 'Políticas de privacidad',
+                    isLast: true,
+                    isBold: true,
+                    textLeftPadding: 30,
+                    iconRightPadding: 15,
+                    itemHeight: 75,
+                    onTap: () {
+                      print('Viñeta 9 presionada');
+                    },
+                  ),
+                  SizedBox(height: 80),
+                ],
+              ),
             ),
           ],
         ),
