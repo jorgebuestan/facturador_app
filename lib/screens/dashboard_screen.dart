@@ -19,31 +19,7 @@ class DashboardScreen extends StatelessWidget {
                   GestureDetector(
                     onTap: () => Scaffold.of(context).openDrawer(),
                     child: Image.asset('assets/images/facplus_icon.png', height: 36),
-                  ),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: Colors.white, width: 1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: 'Facturación',
-                        icon: Icon(Icons.keyboard_arrow_down, color: Color(0xFF090452)),
-                        style: TextStyle(color: Color(0xFF090452), fontWeight: FontWeight.bold),
-                        dropdownColor: Colors.white,
-                        items: ['Facturación'].map((e) {
-                          return DropdownMenuItem<String>(
-                            value: e,
-                            child: Text(e),
-                          );
-                        }).toList(),
-                        onChanged: (_) {},
-                      ),
-                    ),
-                  ),
+                  ), 
                 ],
               ),
             ),
@@ -130,7 +106,7 @@ class DashboardScreen extends StatelessWidget {
                             ),
                           ),
                           SizedBox(width: 8),
-                          ElevatedButton.icon(
+                          /*ElevatedButton.icon(
                             onPressed: () {},
                             icon: Icon(Icons.add),
                             label: Text('COMPRAR\nPLANES', textAlign: TextAlign.center),
@@ -142,7 +118,7 @@ class DashboardScreen extends StatelessWidget {
                               ),
                               minimumSize: Size(120, 70),
                             ),
-                          ),
+                          ),*/
                         ],
                       ),
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../helpers/DatabaseHelper.dart';
 
 class LoadingScreen extends StatelessWidget {
   @override

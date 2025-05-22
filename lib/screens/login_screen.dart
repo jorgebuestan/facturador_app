@@ -1,10 +1,11 @@
+
 import 'package:flutter/material.dart';
-import 'loading_screen.dart';
 import 'dashboard_screen.dart';
-import 'dart:convert';
+import 'loading_screen.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:facturador_app/config.dart'; // importa la config
+import 'dart:convert';
+import 'package:facturador_app/config.dart';
+import '../helpers/DatabaseHelper.dart';
 
 class LoginScreen extends StatefulWidget {
   @override
@@ -15,6 +16,82 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController rucController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   bool _obscurePassword = true;
+
+  Future<void> loginApi() async {
+    final email = rucController.text.trim();
+    final password = passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Debes ingresar RUC y contraseña")),
+      );
+      return;
+    }
+
+    Navigator.push(context, MaterialPageRoute(builder: (_) => LoadingScreen()));
+
+    final response = await http.post( 
+      Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({'email': email, 'password': password}),
+    );
+
+    Navigator.pop(context);
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['CodigoError'] == 200) {
+        final token = data['token'];
+
+        final userResp = await http.get( 
+          Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+          },
+        );
+
+        if (userResp.statusCode == 200) {
+          final userData = jsonDecode(userResp.body);
+          final ruc = userData['user']['ruc'];
+          final diasExp = data['dias_expiracion'];
+          final fechaExp = data['fecha_expiracion_firma'];
+
+          final db = await DatabaseHelper.database;
+          await db.delete('auth');
+          await db.insert('auth', {
+            'email': email,
+            'password': password,
+            'token': token,
+            'token_timestamp': DateTime.now().toIso8601String(),
+            'ruc': ruc,
+            'dias_expiracion': diasExp,
+            'fecha_expiracion': fechaExp
+          });
+
+          // Delay para asegurar que el insert en SQLite se complete
+          await Future.delayed(Duration(milliseconds: 150));
+
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (_) => DashboardScreen()),
+            (Route<dynamic> route) => false,
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data['DescripcionError'] ?? "Error en login")),
+        );
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Credenciales inválidas o error de autenticación")),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +110,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: Icon(Icons.arrow_back, color: Colors.white),
                     onPressed: () => Navigator.pop(context),
                   ),
-                  Image.asset(
-                    'assets/images/facplus_icon.png',
-                    height: 38,
-                  ),
+                  Image.asset('assets/images/facplus_icon.png', height: 38),
                 ],
               ),
             ),
@@ -50,15 +124,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   children: [
                     SizedBox(height: 60),
-                    Image.asset(
-                      'assets/images/logo_plus.png',
-                      height: 80,
-                    ),
+                    Image.asset('assets/images/logo_plus.png', height: 80),
                     SizedBox(height: 50),
                     TextField(
                       controller: rucController,
                       decoration: InputDecoration(
-                        labelText: 'Ingresa tu número de RUC',
+                        labelText: 'Ingresa tu correo electrónico',
                         border: UnderlineInputBorder(),
                       ),
                     ),
@@ -71,9 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: UnderlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
+                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
                             color: Colors.grey,
                           ),
                           onPressed: () {
@@ -84,149 +153,25 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {},
-                        child: Text(
-                          '¿Olvidaste tu contraseña?',
-                          style: TextStyle(
-                            fontSize: 13,
-                            decoration: TextDecoration.underline,
-                            color: Colors.grey[700],
-                          ),
-                        ),
-                      ),
-                    ),
                     SizedBox(height: 30),
-                    Center(
-                      child: SizedBox(
-                        width: 150,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            final ruc = rucController.text.trim();
-                            final pass = passwordController.text.trim();
-
-                            if (ruc.isEmpty || pass.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Debes ingresar RUC y contraseña'),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                              return;
-                            }
-
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => LoadingScreen()),
-                            );
-
-                            final success = await loginApi(ruc, pass);
-
-                            Navigator.pop(context);
-
-                            if (success) {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => DashboardScreen()),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Error al conectar o credenciales inválidas'),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Color(0xFFFF9600),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            elevation: 4,
-                          ),
-                          child: Text(
-                            'INGRESAR',
-                            style: TextStyle(color: Colors.white),
-                          ),
+                    ElevatedButton(
+                      onPressed: loginApi,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Color(0xFFFF9600),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 20),
-                    TextButton(
-                      onPressed: () {},
-                      child: RichText(
-                        text: TextSpan(
-                          style: TextStyle(fontSize: 14, color: Colors.black),
-                          children: [
-                            TextSpan(text: '¿No tienes cuenta? '),
-                            TextSpan(
-                              text: 'Regístrate',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      child: Text('INGRESAR', style: TextStyle(color: Colors.white)),
                     ),
                     SizedBox(height: 40),
                   ],
                 ),
               ),
             ),
-          ),
-          Container(
-            height: 80,
-            color: Color(0xFF090452),
-          ),
+          )
         ],
       ),
     );
-  }
-
-  Future<bool> loginApi(String email, String password) async {
-    final String url = '${AppConfig.baseUrl}/api/movil/login';
-
-    try {
-      final response = await http
-          .post(
-            Uri.parse(url),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: jsonEncode({
-              'email': email,
-              'password': password,
-            }),
-          )
-          .timeout(Duration(seconds: 10)); // Espera máxima de 10s
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data['CodigoError'] == 200) {
-          final token = data['token'];
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('auth_token', token);
-          return true;
-        } else {
-          print('Error API: ${data['DescripcionError']}');
-          return false;
-        }
-      } else {
-        print('Error HTTP: ${response.statusCode}');
-        return false;
-      }
-    } catch (e) {
-      print('Error al conectar: $e');
-      return false;
-    }
   }
 }
