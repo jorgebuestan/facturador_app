@@ -1,4 +1,4 @@
-
+import 'package:facturador_app/widgets/custom_button.dart';
 import 'package:flutter/material.dart';
 import 'dashboard_screen.dart';
 import 'loading_screen.dart';
@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:facturador_app/config.dart';
 import '../helpers/DatabaseHelper.dart';
+import 'welcome_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   @override
@@ -21,74 +22,126 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = rucController.text.trim();
     final password = passwordController.text.trim();
 
+    print('[LOGIN] Iniciando proceso de login...');
+    print('[LOGIN] Email: ${email.isEmpty ? 'VACÍO' : 'PROVIDO'}');
+    print('[LOGIN] Password: ${password.isEmpty ? 'VACÍO' : 'PROVIDO'}');
+
     if (email.isEmpty || password.isEmpty) {
+      print('[LOGIN ERROR] Campos vacíos detectados');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Debes ingresar RUC y contraseña")),
+        SnackBar(content: Text("Debes ingresar email y contraseña")),
       );
       return;
     }
 
+    print('[NAVIGATION] Mostrando LoadingScreen...');
     Navigator.push(context, MaterialPageRoute(builder: (_) => LoadingScreen()));
 
-    final response = await http.post( 
-      Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+    try {
+      print('[API] Realizando petición a /api/movil/login...');
+      final response = await http.post(
+        Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'email': email, 'password': password}),
+      );
 
-    Navigator.pop(context);
+      print('[API] Respuesta recibida. Status: ${response.statusCode}');
+      print('[API] Body: ${response.body}');
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      if (data['CodigoError'] == 200) {
-        final token = data['token'];
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        print('[API] Datos decodificados: $data');
 
-        final userResp = await http.get( 
-          Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Accept': 'application/json',
-          },
-        );
+        if (data['CodigoError'] == 200) {
+          print('[AUTH] Login exitoso, obteniendo token...');
+          final token = data['token'];
+          print('[AUTH] Token recibido: ${token != null ? 'VÁLIDO' : 'NULO'}');
 
-        if (userResp.statusCode == 200) {
-          final userData = jsonDecode(userResp.body);
-          final ruc = userData['user']['ruc'];
-          final diasExp = data['dias_expiracion'];
-          final fechaExp = data['fecha_expiracion_firma'];
+          print('[API] Obteniendo datos del usuario...');
+          final userResp = await http.post(
+            Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Accept': 'application/json',
+            },
+          );
 
-          final db = await DatabaseHelper.database;
-          await db.delete('auth');
-          await db.insert('auth', {
-            'email': email,
-            'password': password,
-            'token': token,
-            'token_timestamp': DateTime.now().toIso8601String(),
-            'ruc': ruc,
-            'dias_expiracion': diasExp,
-            'fecha_expiracion': fechaExp
-          });
+          print('[API] Respuesta de usuario. Status: ${userResp.statusCode}');
+          print('[API] Body usuario: ${userResp.body}');
 
-          // Delay para asegurar que el insert en SQLite se complete
-          await Future.delayed(Duration(milliseconds: 150));
+          if (userResp.statusCode == 200) {
+            final userData = jsonDecode(userResp.body);
+            print('[USER] Datos usuario: $userData');
 
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => DashboardScreen()),
-            (Route<dynamic> route) => false,
+            final ruc = userData['user']['ruc'];
+            final diasExp = data['dias_expiracion'];
+            final fechaExp = data['fecha_expiracion_firma'];
+
+            print('[DB] Preparando transacción...');
+            final db = await DatabaseHelper.database;
+            
+            try {
+              await db.transaction((txn) async {
+                print('[DB] Eliminando datos antiguos...');
+                await txn.delete('auth');
+                
+                print('[DB] Insertando nuevos datos...');
+                await txn.insert('auth', {
+                  'email': email,
+                  'password': password,
+                  'token': token,
+                  'token_timestamp': DateTime.now().toIso8601String(),
+                  'ruc': ruc,
+                  'dias_expiracion': diasExp,
+                  'fecha_expiracion': fechaExp
+                });
+              });
+              print('[DB] Transacción completada con éxito');
+            } catch (dbError) {
+              print('[DB ERROR] Error en transacción: $dbError');
+              rethrow;
+            }
+
+            print('[NAVIGATION] Esperando 3 segundos...');
+            await Future.delayed(Duration(seconds: 2));
+            
+            print('[NAVIGATION] Redirigiendo a DashboardScreen...');
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => DashboardScreen()),
+              (Route<dynamic> route) => false,
+            );
+            print('[NAVIGATION] Redirección completada');
+          } else {
+            print('[USER ERROR] Error al obtener datos del usuario');
+            Navigator.pop(context);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Error al obtener datos del usuario")),
+            );
+          }
+        } else {
+          print('[AUTH ERROR] Error en login: ${data['DescripcionError']}');
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(data['DescripcionError'] ?? "Error en login")),
           );
         }
       } else {
+        print('[API ERROR] Error en la petición: ${response.statusCode}');
+        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data['DescripcionError'] ?? "Error en login")),
+          SnackBar(content: Text("Credenciales inválidas o error de autenticación")),
         );
       }
-    } else {
+    } catch (e) {
+      print('[GLOBAL ERROR] Excepción capturada: $e');
+      print('[GLOBAL ERROR] StackTrace: ${e is Error ? e.stackTrace : ''}');
+      Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Credenciales inválidas o error de autenticación")),
+        SnackBar(content: Text("Error en la conexión: ${e.toString()}")),
       );
     }
   }
@@ -108,7 +161,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   IconButton(
                     icon: Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () {
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => WelcomeScreen()),
+                        (Route<dynamic> route) => false,
+                      );
+                    },
                   ),
                   Image.asset('assets/images/facplus_icon.png', height: 38),
                 ],
@@ -153,16 +212,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    SizedBox(height: 30),
-                    ElevatedButton(
+                    SizedBox(height: 40),
+                    CustomButton(
+                      text: 'INICIAR SESIÓN', 
+                      backgroundColor: Color(0xFFFF9600),
+                      textColor: Color.fromARGB(255, 255, 255, 255),
                       onPressed: loginApi,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Color(0xFFFF9600),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
-                      child: Text('INGRESAR', style: TextStyle(color: Colors.white)),
+                      fontSize: 14,
                     ),
                     SizedBox(height: 40),
                   ],

@@ -6,7 +6,8 @@ class CustomButton extends StatelessWidget {
   final Color textColor;
   final IconData? icon;
   final VoidCallback onPressed;
-  final bool isBold; // Nuevo parámetro para negrita
+  final bool isBold;
+  final double fontSize; // Nuevo parámetro para tamaño de texto
 
   CustomButton({
     required this.text,
@@ -14,7 +15,8 @@ class CustomButton extends StatelessWidget {
     required this.textColor,
     this.icon,
     required this.onPressed,
-    this.isBold = false, // Valor predeterminado
+    this.isBold = false,
+    this.fontSize = 16, // Valor predeterminado de 16
   });
 
   @override
@@ -25,29 +27,33 @@ class CustomButton extends StatelessWidget {
         backgroundColor: backgroundColor,
         padding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10), // Bordes redondeados
+          borderRadius: BorderRadius.circular(10),
         ),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min, // Ajusta el tamaño del Row al contenido
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) // Si se proporciona un ícono, lo mostramos
+          if (icon != null)
             Icon(icon, color: textColor),
           if (icon != null)
-            SizedBox(width: 10), // Espacio entre el ícono y el texto
+            SizedBox(width: 10),
           isBold
               ? Text.rich(
                   TextSpan(
                     children: [
                       TextSpan(
                         text: 'Iniciar sesión con ',
-                        style: TextStyle(color: textColor),
+                        style: TextStyle(
+                          color: textColor,
+                          fontSize: fontSize, // Aplicar tamaño al texto
+                        ),
                       ),
                       TextSpan(
                         text: 'Correo',
                         style: TextStyle(
                           color: textColor,
-                          fontWeight: FontWeight.bold, // Negrita para "Correo"
+                          fontWeight: FontWeight.bold,
+                          fontSize: fontSize, // Aplicar tamaño al texto
                         ),
                       ),
                     ],
@@ -57,7 +63,8 @@ class CustomButton extends StatelessWidget {
                   text,
                   style: TextStyle(
                     color: textColor,
-                    fontSize: 16,
+                    fontSize: fontSize, // Aplicar tamaño al texto
+                    fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
         ],

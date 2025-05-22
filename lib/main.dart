@@ -1,15 +1,18 @@
-
+import 'package:facturador_app/screens/welcome_screen.dart';
 import 'package:flutter/material.dart';
-import 'screens/login_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'helpers/DatabaseHelper.dart';
 
-void main() => runApp(FacPlusApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await DatabaseHelper.resetDatabase(); // SOLO PARA DESARROLLO, ELIMINAR CUANDO SEA PARA PRODUCCIÓN
+  runApp(FacPlusApp());
+}
 
 class FacPlusApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp( 
       title: 'FacPlus',
       debugShowCheckedModeBanner: false,
       home: FutureBuilder<bool>(
@@ -20,7 +23,7 @@ class FacPlusApp extends StatelessWidget {
           } else if (snapshot.hasData && snapshot.data == true) {
             return DashboardScreen();
           } else {
-            return LoginScreen();
+            return WelcomeScreen();
           }
         },
       ),

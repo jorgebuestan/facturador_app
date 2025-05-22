@@ -43,6 +43,8 @@ class SyncScreen extends StatelessWidget {
     try {
       await obtenerClientes();
       await obtenerProductos();
+      await obtenerEstablecimientos();
+      await obtenerPuntosVenta();
       await obtenerFormasPago();
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -100,6 +102,126 @@ class SyncScreen extends StatelessWidget {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
         await db.insert('productos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+
+  Future<void> obtenerEstablecimientos() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('establecimientos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+
+  Future<void> obtenerActividadesEconomicas() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('actividades_economicas', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+
+  Future<void> obtenerProvincias() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerProvincias");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('provincias', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+
+  Future<void> obtenerCantones() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerCantones");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('cantones', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+
+  Future<void> obtenerPuntosVenta() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerPuntosVenta");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('puntos_venta', item, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
   }
@@ -227,7 +349,117 @@ class SyncScreen extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     icon: Icon(Icons.payment),
-                    label: Text("Formas Pago"),
+                    label: Text("Establecimientos"),
+                    onPressed: () => obtenerEstablecimientos().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Establecimientos sincronizados")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "establecimientos"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.inventory),
+                    label: Text("Actividades Económicas"),
+                    onPressed: () => obtenerProductos().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Actividades Económicas sincronizadas")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "actividades_economicas"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.inventory),
+                    label: Text("Provincias"),
+                    onPressed: () => obtenerProductos().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Provincias sincronizadas")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "provincias"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.inventory),
+                    label: Text("Cantones"),
+                    onPressed: () => obtenerProductos().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Cantones sincronizados")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "cantones"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.payment),
+                    label: Text("Puntos de Venta"),
+                    onPressed: () => obtenerPuntosVenta().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Puntos de venta sincronizados")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "puntos_venta"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.payment),
+                    label: Text("Formas de Pago"),
                     onPressed: () => obtenerFormasPago().then((_) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Formas de pago sincronizadas")));
                     }),

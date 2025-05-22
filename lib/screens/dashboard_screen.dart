@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'drawer_menu.dart'; // Archivo separado para el drawer
+import 'drawer_menu.dart';
+import 'new_register_screen.dart'; // Make sure this file exists and exports NewRegisterScreen
 
 class DashboardScreen extends StatelessWidget {
   @override
@@ -73,7 +74,7 @@ class DashboardScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          SizedBox(width: 20),
+                          SizedBox(width: 60),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -106,6 +107,7 @@ class DashboardScreen extends StatelessWidget {
                             ),
                           ),
                           SizedBox(width: 8),
+
                           /*ElevatedButton.icon(
                             onPressed: () {},
                             icon: Icon(Icons.add),
@@ -119,6 +121,7 @@ class DashboardScreen extends StatelessWidget {
                               minimumSize: Size(120, 70),
                             ),
                           ),*/
+
                         ],
                       ),
                     ),
@@ -141,7 +144,7 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SizedBox(height: 20),
+                    SizedBox(height: 10),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: GridView.count(
@@ -152,15 +155,16 @@ class DashboardScreen extends StatelessWidget {
                         mainAxisSpacing: 12,
                         childAspectRatio: 1.3,
                         children: [
-                          dashboardButton('Nueva Factura', Icons.add),
-                          dashboardButton('Registros', Icons.folder),
-                          dashboardButton('Nota de Crédito', Icons.receipt_long),
-                          dashboardButton('Nota de Débito', Icons.receipt),
-                          dashboardButton('No Autorizados', Icons.block),
-                          dashboardButton('Reportes', Icons.bar_chart),
+                          dashboardButton(context, 'Nueva Factura', 'assets/images/nueva_factura.png'),
+                          dashboardButton(context, 'Registros', 'assets/images/registros.png'),
+                          dashboardButton(context, 'Nota de Crédito', 'assets/images/nota_credito.png'),
+                          dashboardButton(context, 'Guía de Remisión', 'assets/images/registros.png'),
+                          dashboardButton(context, 'No Autorizados', 'assets/images/registros.png'),
+                          dashboardButton(context, 'Reportes', 'assets/images/reportes.png'),
                         ],
                       ),
                     ),
+                    SizedBox(height: 20),
                   ],
                 ),
               ),
@@ -171,9 +175,16 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget dashboardButton(String title, IconData icon) {
+  Widget dashboardButton(BuildContext context, String title, String imageAsset) {
     return ElevatedButton(
-      onPressed: () {},
+      onPressed: () {
+        if (title == 'Registros') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => NewRegisterScreen()),
+          );
+        }
+      },
       style: ElevatedButton.styleFrom(
         backgroundColor: Color(0xFFE8F1FA),
         shape: RoundedRectangleBorder(
@@ -185,13 +196,19 @@ class DashboardScreen extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: Color(0xFF090452), size: 36),
+          Image.asset(
+            imageAsset,
+            width: 60,  // Mismo tamaño que el icono original
+            height: 60,
+          ),
           SizedBox(height: 10),
           Text(
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-                color: Color(0xFF090452), fontWeight: FontWeight.bold),
+              color: Color(0xFF090452), 
+              fontWeight: FontWeight.bold
+            ),
           ),
         ],
       ),

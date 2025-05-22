@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
@@ -18,12 +17,155 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2, // Aumenta esto cada vez que agregues/modifiques tablas
       onCreate: _createDB,
+      onUpgrade: _upgradeDB,
     );
   }
 
+  // Se ejecuta solo una vez cuando la base es creada por primera vez
   static Future _createDB(Database db, int version) async {
+    await _createTables(db);
+  }
+
+  // Se ejecuta cuando cambias el número de versión de la base de datos
+  static Future _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS auth (
+          id INTEGER PRIMARY KEY,
+          email TEXT,
+          password TEXT,
+          token TEXT,
+          token_timestamp TEXT,
+          ruc TEXT,
+          dias_expiracion INTEGER,
+          fecha_expiracion TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS clientes (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_documento INTEGER,
+          documento TEXT,
+          nombres TEXT,
+          apellidos TEXT,
+          razon_social TEXT,
+          direccion TEXT,
+          telefono TEXT,
+          email TEXT,
+          estado INTEGER,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS productos (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_producto INTEGER,
+          descripcion TEXT,
+          descripcion_producto TEXT,
+          codigo TEXT,
+          precio REAL,
+          id_cantidad_iva INTEGER,
+          total_iva REAL,
+          aplica_ice INTEGER,
+          id_codigo_ice TEXT,
+          tarifa_ice TEXT,
+          total_ice TEXT,
+          irbpnr TEXT,
+          precio_total REAL,
+          estado INTEGER,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS establecimientos (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          numero_establecimiento INTEGER,
+          nombre_comercial TEXT,
+          id_actividad_economica INTEGER,
+          id_provincia INTEGER,
+          id_canton INTEGER,
+          direccion TEXT,
+          telefono1 TEXT,
+          telefono2 TEXT,
+          email TEXT,
+          estado BOOLEAN,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS actividades_economicas (
+          id INTEGER PRIMARY KEY,
+          codigo TEXT,
+          descripcion TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS provincias (
+          id INTEGER PRIMARY KEY,
+          nombre TEXT,
+          estado TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS cantones (
+          id INTEGER PRIMARY KEY,
+          id_provincia INTEGER,
+          nombre TEXT,
+          estado TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS puntos_venta (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante INTEGER,
+          numero_establecimiento INTEGER,
+          numero_punto_venta INTEGER,
+          secuencia INTEGER,
+          nombre_comercial TEXT,
+          direccion TEXT,
+          logo TEXT,
+          estado BOOLEAN,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS formas_pago (
+          id INTEGER PRIMARY KEY,
+          codigo TEXT,
+          descripcion TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+    }
+  }
+
+  static Future<void> _createTables(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS auth (
         id INTEGER PRIMARY KEY,
@@ -79,19 +221,88 @@ class DatabaseHelper {
     ''');
 
     await db.execute('''
-      CREATE TABLE IF NOT EXISTS formas_pago (
-        id INTEGER PRIMARY KEY,
-        codigo TEXT,
-        descripcion TEXT,
-        created_at TEXT,
-        updated_at TEXT
-      )
-    ''');
+        CREATE TABLE IF NOT EXISTS establecimientos (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          numero_establecimiento INTEGER,
+          nombre_comercial TEXT,
+          id_actividad_economica INTEGER,
+          id_provincia INTEGER,
+          id_canton INTEGER,
+          direccion TEXT,
+          telefono1 TEXT,
+          telefono2 TEXT,
+          email TEXT,
+          estado BOOLEAN,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS actividades_economicas (
+          id INTEGER PRIMARY KEY,
+          codigo TEXT,
+          descripcion TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS provincias (
+          id INTEGER PRIMARY KEY,
+          nombre TEXT,
+          estado TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS cantones (
+          id INTEGER PRIMARY KEY,
+          id_provincia INTEGER,
+          nombre TEXT,
+          estado TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS puntos_venta (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante INTEGER,
+          numero_establecimiento INTEGER,
+          numero_punto_venta INTEGER,
+          secuencia INTEGER,
+          nombre_comercial TEXT,
+          direccion TEXT,
+          logo TEXT,
+          estado BOOLEAN,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS formas_pago (
+          id INTEGER PRIMARY KEY,
+          codigo TEXT,
+          descripcion TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+    // Puedes llamar aquí directamente otras tablas si quieres que existan desde el inicio
   }
 
+  // Métodos auxiliares
   Future<void> saveRuc(String ruc) async {
     final db = await DatabaseHelper.database;
-
     final existing = await db.query('auth', limit: 1);
     if (existing.isEmpty) {
       await db.insert('auth', {'ruc': ruc});
@@ -102,7 +313,6 @@ class DatabaseHelper {
 
   Future<String?> getRuc() async {
     final db = await DatabaseHelper.database;
-
     final result = await db.query('auth', columns: ['ruc'], limit: 1);
     if (result.isNotEmpty && result.first['ruc'] != null) {
       return result.first['ruc'] as String;
@@ -110,10 +320,8 @@ class DatabaseHelper {
     return null;
   }
 
-
   Future<void> saveToken(String token) async {
     final db = await DatabaseHelper.database;
-
     final existing = await db.query('auth', limit: 1);
     if (existing.isEmpty) {
       await db.insert('auth', {'token': token});
@@ -122,4 +330,10 @@ class DatabaseHelper {
     }
   }
 
+  // Elimina y recrea la base (solo en desarrollo)
+  static Future<void> resetDatabase() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, 'facplus.db');
+    await deleteDatabase(path);
+  }
 }
