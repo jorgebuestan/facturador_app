@@ -5,7 +5,7 @@ import 'helpers/DatabaseHelper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await DatabaseHelper.resetDatabase(); // SOLO PARA DESARROLLO, ELIMINAR CUANDO SEA PARA PRODUCCIÓN 
+  // await DatabaseHelper.resetDatabase(); // SOLO PARA DESARROLLO, ELIMINAR CUANDO SEA PARA PRODUCCIÓN 
   runApp(FacPlusApp());
 }
 

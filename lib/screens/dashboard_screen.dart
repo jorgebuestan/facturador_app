@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'drawer_menu.dart';
-import 'new_register_screen.dart'; // Make sure this file exists and exports NewRegisterScreen
+import 'nuevo_registro_screen.dart'; // Make sure this file exists and exports NewRegisterScreen
 
 class DashboardScreen extends StatelessWidget {
   @override
@@ -181,7 +181,7 @@ class DashboardScreen extends StatelessWidget {
         if (title == 'Registros') {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => NewRegisterScreen()),
+            MaterialPageRoute(builder: (context) => NuevoRegistroScreen()),
           );
         }
       },
