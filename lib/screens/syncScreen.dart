@@ -46,6 +46,13 @@ class SyncScreen extends StatelessWidget {
       await obtenerEstablecimientos();
       await obtenerPuntosVenta();
       await obtenerFormasPago();
+      await obtenerActividadesEconomicas();
+      await obtenerProvincias();
+      await obtenerCantones();
+      await obtenerFacturas();
+      await obtenerNotasCredito();
+      await obtenerGuiasRemision();
+      
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Sincronización completada")),
@@ -67,7 +74,7 @@ class SyncScreen extends StatelessWidget {
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerClientes");
     final response = await http.post(
       url,
-      body: jsonEncode({"ruc": ruc, "ver_eliminados": false}),
+      body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token'
@@ -133,13 +140,11 @@ class SyncScreen extends StatelessWidget {
   Future<void> obtenerActividadesEconomicas() async {
     final auth = await _getAuth();
     final token = auth['token'];
-    final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
 
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas");
     final response = await http.post(
       url,
-      body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token'
@@ -157,13 +162,11 @@ class SyncScreen extends StatelessWidget {
   Future<void> obtenerProvincias() async {
     final auth = await _getAuth();
     final token = auth['token'];
-    final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
 
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerProvincias");
     final response = await http.post(
       url,
-      body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token'
@@ -181,13 +184,11 @@ class SyncScreen extends StatelessWidget {
   Future<void> obtenerCantones() async {
     final auth = await _getAuth();
     final token = auth['token'];
-    final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
 
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerCantones");
     final response = await http.post(
       url,
-      body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token'
@@ -248,6 +249,78 @@ class SyncScreen extends StatelessWidget {
     }
   }
 
+  Future<void> obtenerFacturas() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarFacturas");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+
+  Future<void> obtenerNotasCredito() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarNotasCredito");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('notas_credito', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+
+  Future<void> obtenerGuiasRemision() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarGuiasRemision");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      for (var item in data['message']) {
+        await db.insert('guias_remision', item, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    }
+  }
+  
   Future<void> mostrarDatos(BuildContext context, String tabla) async {
     final db = await DatabaseHelper.database;
     final List<Map<String, dynamic>> data = await db.query(tabla, limit: 10);
@@ -373,7 +446,7 @@ class SyncScreen extends StatelessWidget {
                     icon: Icon(Icons.inventory),
                     label: Text("Actividades Económicas"),
                     onPressed: () => obtenerProductos().then((_) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Actividades Económicas sincronizadas")));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Actividades económicas sincronizadas")));
                     }),
                   ),
                 ),
@@ -471,6 +544,72 @@ class SyncScreen extends StatelessWidget {
                     icon: Icon(Icons.visibility),
                     label: Text("Ver"),
                     onPressed: () => mostrarDatos(context, "formas_pago"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.payment),
+                    label: Text("Facturas"),
+                    onPressed: () => obtenerFacturas().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Facturas sincronizadas")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "facturas"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.payment),
+                    label: Text("Notas de Crédito"),
+                    onPressed: () => obtenerNotasCredito().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Notas de crédito sincronizadas")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "notas_credito"),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.payment),
+                    label: Text("Guías de Remisión"),
+                    onPressed: () => obtenerGuiasRemision().then((_) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Guías de remisión sincronizadas")));
+                    }),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: Icon(Icons.visibility),
+                    label: Text("Ver"),
+                    onPressed: () => mostrarDatos(context, "guias_remision"),
                   ),
                 ),
               ],

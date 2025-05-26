@@ -57,7 +57,7 @@ class DatabaseHelper {
           direccion TEXT,
           telefono TEXT,
           email TEXT,
-          estado INTEGER,
+          estado BOOLEAN,
           created_at TEXT,
           updated_at TEXT
         )
@@ -80,7 +80,7 @@ class DatabaseHelper {
           total_ice TEXT,
           irbpnr TEXT,
           precio_total REAL,
-          estado INTEGER,
+          estado BOOLEAN,
           created_at TEXT,
           updated_at TEXT
         )
@@ -158,6 +158,139 @@ class DatabaseHelper {
           id INTEGER PRIMARY KEY,
           codigo TEXT,
           descripcion TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS facturas (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante TEXT,
+          numero_establecimiento TEXT,
+          numero_punto_venta TEXT,
+          secuencia TEXT,
+          id_cliente INTEGER,
+          id_tipo_venta INTEGER,
+          id_forma_pago INTEGER,
+          subtotal REAL,
+          descuento REAL,
+          total_iva REAL,
+          total_ice REAL,
+          total_cobrar REAL,
+          firmado BOOLEAN,
+          respuesta_sri TEXT,
+          id_estado_documento INTEGER,
+          autorizacion TEXT,
+          fecha_factura TEXT,
+          observaciones TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS facturas_detalle (
+          id INTEGER PRIMARY KEY,
+          id_factura INTEGER,
+          id_producto INTEGER,
+          descripcion_producto TEXT,
+          id_cantidad_iva INTEGER,
+          codigo_ice TEXT,
+          cantidad_producto REAL,
+          precio_individual REAL,
+          valor_iva REAL,
+          descuento REAL,
+          subtotal REAL,
+          valor_ice REAL,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS notas_credito (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante TEXT,
+          id_factura INTEGER,
+          numero_establecimiento TEXT,
+          numero_punto_venta TEXT,
+          secuencia TEXT,
+          id_cliente INTEGER,
+          id_tipo_venta INTEGER,
+          id_forma_pago INTEGER,
+          subtotal REAL,
+          descuento REAL,
+          total_iva REAL,
+          total_ice REAL,
+          total_cobrar REAL,
+          firmado BOOLEAN,
+          respuesta_sri TEXT,
+          id_estado_documento INTEGER,
+          autorizacion TEXT,
+          fecha_nota_credito TEXT,
+          motivo TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS notas_credito_detalle (
+          id INTEGER PRIMARY KEY,
+          id_nota_credito INTEGER,
+          id_producto INTEGER,
+          id_cantidad_iva INTEGER,
+          codigo_ice TEXT,
+          cantidad_producto REAL,
+          precio_individual REAL,
+          valor_iva REAL,
+          descuento REAL,
+          subtotal REAL,
+          valor_ice REAL,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS guias_remision (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante TEXT,
+          id_factura INTEGER,
+          numero_establecimiento TEXT,
+          numero_punto_venta TEXT,
+          secuencia TEXT,
+          id_cliente INTEGER,
+          ruc_transportista TEXT,
+          nombre_transportista TEXT,
+          placa_vehiculo TEXT,
+          fecha_partida_transporte TEXT,
+          fecha_llegada_transporte TEXT,
+          motivo TEXT,
+          direccion_partida TEXT,
+          destino TEXT,
+          ruta TEXT,
+          documento_aduanero TEXT,
+          firmado BOOLEAN,
+          respuesta_sri TEXT,
+          id_estado_documento INTEGER,
+          autorizacion TEXT,
+          fecha_guia_remision TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS guias_remision_detalle (
+          id INTEGER PRIMARY KEY,
+          id_guia_remision INTEGER,
+          id_producto INTEGER,
+          id_cantidad_iva INTEGER,
           created_at TEXT,
           updated_at TEXT
         )
@@ -191,7 +324,7 @@ class DatabaseHelper {
         direccion TEXT,
         telefono TEXT,
         email TEXT,
-        estado INTEGER,
+        estado BOOLEAN,
         created_at TEXT,
         updated_at TEXT
       )
@@ -214,7 +347,7 @@ class DatabaseHelper {
         total_ice TEXT,
         irbpnr TEXT,
         precio_total REAL,
-        estado INTEGER,
+        estado BOOLEAN,
         created_at TEXT,
         updated_at TEXT
       )
@@ -292,6 +425,139 @@ class DatabaseHelper {
           id INTEGER PRIMARY KEY,
           codigo TEXT,
           descripcion TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS facturas (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante TEXT,
+          numero_establecimiento TEXT,
+          numero_punto_venta TEXT,
+          secuencia TEXT,
+          id_cliente INTEGER,
+          id_tipo_venta INTEGER,
+          id_forma_pago INTEGER,
+          subtotal REAL,
+          descuento REAL,
+          total_iva REAL,
+          total_ice REAL,
+          total_cobrar REAL,
+          firmado BOOLEAN,
+          respuesta_sri TEXT,
+          id_estado_documento INTEGER,
+          autorizacion TEXT,
+          fecha_factura TEXT,
+          observaciones TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS facturas_detalle (
+          id INTEGER PRIMARY KEY,
+          id_factura INTEGER,
+          id_producto INTEGER,
+          descripcion_producto TEXT,
+          id_cantidad_iva INTEGER,
+          codigo_ice TEXT,
+          cantidad_producto REAL,
+          precio_individual REAL,
+          valor_iva REAL,
+          descuento REAL,
+          subtotal REAL,
+          valor_ice REAL,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS notas_credito (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante TEXT,
+          id_factura INTEGER,
+          numero_establecimiento TEXT,
+          numero_punto_venta TEXT,
+          secuencia TEXT,
+          id_cliente INTEGER,
+          id_tipo_venta INTEGER,
+          id_forma_pago INTEGER,
+          subtotal REAL,
+          descuento REAL,
+          total_iva REAL,
+          total_ice REAL,
+          total_cobrar REAL,
+          firmado BOOLEAN,
+          respuesta_sri TEXT,
+          id_estado_documento INTEGER,
+          autorizacion TEXT,
+          fecha_nota_credito TEXT,
+          motivo TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS notas_credito_detalle (
+          id INTEGER PRIMARY KEY,
+          id_nota_credito INTEGER,
+          id_producto INTEGER,
+          id_cantidad_iva INTEGER,
+          codigo_ice TEXT,
+          cantidad_producto REAL,
+          precio_individual REAL,
+          valor_iva REAL,
+          descuento REAL,
+          subtotal REAL,
+          valor_ice REAL,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS guias_remision (
+          id INTEGER PRIMARY KEY,
+          id_usuario INTEGER,
+          id_tipo_comprobante TEXT,
+          id_factura INTEGER,
+          numero_establecimiento TEXT,
+          numero_punto_venta TEXT,
+          secuencia TEXT,
+          id_cliente INTEGER,
+          ruc_transportista TEXT,
+          nombre_transportista TEXT,
+          placa_vehiculo TEXT,
+          fecha_partida_transporte TEXT,
+          fecha_llegada_transporte TEXT,
+          motivo TEXT,
+          direccion_partida TEXT,
+          destino TEXT,
+          ruta TEXT,
+          documento_aduanero TEXT,
+          firmado BOOLEAN,
+          respuesta_sri TEXT,
+          id_estado_documento INTEGER,
+          autorizacion TEXT,
+          fecha_guia_remision TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS guias_remision_detalle (
+          id INTEGER PRIMARY KEY,
+          id_guia_remision INTEGER,
+          id_producto INTEGER,
+          id_cantidad_iva INTEGER,
           created_at TEXT,
           updated_at TEXT
         )
