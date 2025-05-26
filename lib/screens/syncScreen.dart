@@ -330,7 +330,7 @@ class SyncScreen extends StatelessWidget {
       builder: (_) => AlertDialog(
         title: Text("Datos de $tabla"),
         content: data.isEmpty
-            ? Text("Sin datos.")
+            ? Text("Sin registros.")
             : SizedBox(
                 width: double.maxFinite,
                 child: ListView.separated(
