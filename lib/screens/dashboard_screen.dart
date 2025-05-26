@@ -178,10 +178,17 @@ class DashboardScreen extends StatelessWidget {
   Widget dashboardButton(BuildContext context, String title, String imageAsset) {
     return ElevatedButton(
       onPressed: () {
-        if (title == 'Registros') {
+        if (title == 'Nueva Factura') {
+          Navigator.pushNamed(context, '/factura');
+        } else if (title == 'Registros') {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => NewRegisterScreen()),
+          );
+        } else {
+          // Aquí puedes manejar otros botones si luego deseas
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Funcionalidad "$title" aún no implementada')),
           );
         }
       },
@@ -198,7 +205,7 @@ class DashboardScreen extends StatelessWidget {
         children: [
           Image.asset(
             imageAsset,
-            width: 60,  // Mismo tamaño que el icono original
+            width: 60,
             height: 60,
           ),
           SizedBox(height: 10),
@@ -206,12 +213,13 @@ class DashboardScreen extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF090452), 
-              fontWeight: FontWeight.bold
+              color: Color(0xFF090452),
+              fontWeight: FontWeight.bold,
             ),
-          ),
+          ),  
         ],
       ),
     );
   }
+
 }
