@@ -1,15 +1,18 @@
+import 'package:facturador_app/screens/producto_screen.dart';
+import 'package:facturador_app/screens/establecimiento_screen.dart';
+import 'package:facturador_app/screens/punto_venta_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:facturador_app/widgets/custom_button.dart';
 import 'package:facturador_app/helpers/DatabaseHelper.dart';
 import 'dashboard_screen.dart';
-import 'client_screen.dart';
+import 'cliente_screen.dart';
 
-class NewRegisterScreen extends StatefulWidget {
+class NuevoRegistroScreen extends StatefulWidget {
   @override
-  _NewRegisterScreenState createState() => _NewRegisterScreenState();
+  _NuevoRegistroScreenState createState() => _NuevoRegistroScreenState();
 }
 
-class _NewRegisterScreenState extends State<NewRegisterScreen> {
+class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
   int _selectedOption = 0; // 0: Clientes, 1: Productos, 2: Establecimientos, 3: Puntos de venta
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _records = [];
@@ -259,17 +262,26 @@ class _NewRegisterScreenState extends State<NewRegisterScreen> {
                   case 0:
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => ClientScreen()),
+                      MaterialPageRoute(builder: (context) => ClienteScreen()),
                     );
                     break;
                   case 1:
-                    // Navigator.push(context, MaterialPageRoute(builder: (context) => ProductScreen()));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => ProductoScreen()),
+                    );
                     break;
                   case 2:
-                    // Navigator.push(context, MaterialPageRoute(builder: (context) => EstablishmentScreen()));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => EstablecimientoScreen()),
+                    );
                     break;
                   case 3:
-                    // Navigator.push(context, MaterialPageRoute(builder: (context) => SalePointScreen()));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => PuntoVentaScreen()),
+                    );
                     break;
                 }
               },

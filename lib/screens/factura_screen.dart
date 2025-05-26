@@ -227,7 +227,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 showDialog(
                   context: context,
                   builder: (_) => AlertDialog(
-                    title: Text('Selecciona un producto'),
+                    title: Text('Selecciona un producto'), 
                     content: SizedBox(
                       width: double.maxFinite,
                       height: 400,

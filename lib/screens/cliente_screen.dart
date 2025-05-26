@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:facturador_app/widgets/custom_button.dart';
-import 'new_register_screen.dart';
+import 'nuevo_registro_screen.dart';
 
-class ClientScreen extends StatefulWidget {
+class ClienteScreen extends StatefulWidget {
   @override
-  _ClientScreenState createState() => _ClientScreenState();
+  _ClienteScreenState createState() => _ClienteScreenState();
 }
 
-class _ClientScreenState extends State<ClientScreen> {
+class _ClienteScreenState extends State<ClienteScreen> {
   int _selectedDocumentType = -1; // -1: No seleccionado, 1: Cédula, 2: RUC, 3: Pasaporte
   final TextEditingController _nombresController = TextEditingController();
   final TextEditingController _apellidosController = TextEditingController();
@@ -42,7 +42,7 @@ class _ClientScreenState extends State<ClientScreen> {
                   icon: Icon(Icons.arrow_back, color: Colors.white),
                   onPressed: () => Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(builder: (_) => NewRegisterScreen()),
+                    MaterialPageRoute(builder: (_) => NuevoRegistroScreen()),
                   ),
                 ),
                 Text(
