@@ -445,7 +445,7 @@ class SyncScreen extends StatelessWidget {
                   child: ElevatedButton.icon(
                     icon: Icon(Icons.inventory),
                     label: Text("Actividades Económicas"),
-                    onPressed: () => obtenerProductos().then((_) {
+                    onPressed: () => obtenerActividadesEconomicas().then((_) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Actividades económicas sincronizadas")));
                     }),
                   ),
@@ -467,7 +467,7 @@ class SyncScreen extends StatelessWidget {
                   child: ElevatedButton.icon(
                     icon: Icon(Icons.inventory),
                     label: Text("Provincias"),
-                    onPressed: () => obtenerProductos().then((_) {
+                    onPressed: () => obtenerProvincias().then((_) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Provincias sincronizadas")));
                     }),
                   ),
@@ -489,7 +489,7 @@ class SyncScreen extends StatelessWidget {
                   child: ElevatedButton.icon(
                     icon: Icon(Icons.inventory),
                     label: Text("Cantones"),
-                    onPressed: () => obtenerProductos().then((_) {
+                    onPressed: () => obtenerCantones().then((_) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Cantones sincronizados")));
                     }),
                   ),
