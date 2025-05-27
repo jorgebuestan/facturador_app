@@ -3,6 +3,7 @@ import '../helpers/DatabaseHelper.dart';
 import '../models/cliente.dart';
 import '../models/producto.dart';
 import '../widgets/cliente_modal.dart';
+import '../widgets/editar_producto_modal.dart';
 
 class FacturaScreen extends StatefulWidget {
   @override
@@ -12,40 +13,43 @@ class FacturaScreen extends StatefulWidget {
 class _FacturaScreenState extends State<FacturaScreen> {
   Cliente? clienteSeleccionado;
   List<Producto> productos = [];
-
-  String? establecimientoSeleccionado;
-  String? puntoVentaSeleccionado;
-  List<Map<String, dynamic>> establecimientos = [];
-  List<Map<String, dynamic>> puntosDeVenta = [];
+  List<Map<String, dynamic>> listaIvas = [];
+  List<Map<String, dynamic>> puntosCombinados = [];
+  int? puntoSeleccionadoId;
+  List<Map<String, dynamic>> formasPago = [];
+  int? formaPagoSeleccionadaId;
 
   @override
   void initState() {
     super.initState();
-    cargarEstablecimientos();
+     print("🟢 initState ejecutado"); // <--- Confirmación
+    cargarIvas();
+    cargarPuntos();
+    cargarFormasPago();
   }
 
-  Future<void> cargarEstablecimientos() async {
+  Future<void> cargarIvas() async {
     final db = await DatabaseHelper.database;
-    final est = await db.query('establecimientos');
+    final result = await db.query('cantidad_iva');
     setState(() {
-      establecimientos = est;
+      listaIvas = result;
     });
   }
 
-  Future<void> cargarPuntosVenta(String numeroEstablecimiento) async {
+  Future<void> cargarPuntos() async {
     final db = await DatabaseHelper.database;
-    final numero = int.tryParse(numeroEstablecimiento);
-    if (numero == null) return;
-
-    final puntos = await db.query(
-      'puntos_venta',
-      where: 'numero_establecimiento = ?',
-      whereArgs: [numero],
-    );
-
+    final puntos = await db.query('puntos_venta');
     setState(() {
-      puntosDeVenta = puntos;
-      puntoVentaSeleccionado = null;
+      puntosCombinados = puntos;
+    });
+  }
+
+  Future<void> cargarFormasPago() async {
+    final db = await DatabaseHelper.database;
+    final result = await db.query('forma_pago');
+    print("Formas de pago encontradas: $result"); // 👈 Agrega esto
+    setState(() {
+      formasPago = result;
     });
   }
 
@@ -54,14 +58,17 @@ class _FacturaScreenState extends State<FacturaScreen> {
   }
 
   double get subtotal => productos.fold(0, (s, p) => s + p.precio * p.cantidad);
-  double get iva => productos.fold(0, (s, p) => s + ((p.iva / 100) * p.precio * p.cantidad));
-  double get total => subtotal + iva;
+  double get totalIva => productos.fold(0, (s, p) => s + p.valorIva);
+  double get totalDescuento => productos.fold(0, (s, p) => s + p.descuento);
+  double get total => productos.fold(0, (s, p) => s + p.totalConIva);
 
   void guardarFactura() {
-    if (clienteSeleccionado == null ||
-        productos.isEmpty ||
-        establecimientoSeleccionado == null ||
-        puntoVentaSeleccionado == null) {
+    final puntoSeleccionado = puntosCombinados.firstWhere(
+      (p) => p['id'] == puntoSeleccionadoId,
+      orElse: () => {},
+    );
+
+    if (clienteSeleccionado == null || productos.isEmpty || puntoSeleccionado.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Completa todos los campos')),
       );
@@ -69,12 +76,12 @@ class _FacturaScreenState extends State<FacturaScreen> {
     }
 
     final facturaData = {
-      'establecimiento': establecimientoSeleccionado,
-      'punto_venta': puntoVentaSeleccionado,
+      'punto_venta': puntoSeleccionado,
       'cliente': clienteSeleccionado!.toJson(),
       'productos': productos.map((p) => p.toJson()).toList(),
       'subtotal': subtotal,
-      'iva': iva,
+      'iva': totalIva,
+      'descuento': totalDescuento,
       'total': total,
       'fecha': DateTime.now().toIso8601String(),
     };
@@ -85,222 +92,277 @@ class _FacturaScreenState extends State<FacturaScreen> {
     );
   }
 
+  void mostrarDesgloseFactura() {
+  // Agrupar IVA por porcentaje (excluyendo IVA 0%)
+  final Map<int, double> ivaAgrupado = {};
+  for (final p in productos) {
+    final porcentaje = (p.porcentajeIva * 100).round();
+    if (porcentaje == 0) continue;
+    ivaAgrupado.update(porcentaje, (value) => value + p.valorIva,
+        ifAbsent: () => p.valorIva);
+  }
+
+  final totalCalculado = subtotal + totalIva - totalDescuento;
+
+  showDialog(
+    context: context,
+    builder: (_) => AlertDialog(
+      title: Text('Total de la Factura'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [Expanded(child: Text('Subtotal')), Text('\$${subtotal.toStringAsFixed(2)}')]),
+          for (final entry in ivaAgrupado.entries)
+            Row(children: [
+              Expanded(child: Text('IVA ${entry.key}%')),
+              Text('\$${entry.value.toStringAsFixed(2)}')
+            ]),
+          Row(children: [Expanded(child: Text('Descuento')), Text('\$${totalDescuento.toStringAsFixed(2)}')]),
+          Divider(),
+          Row(
+            children: [
+              Expanded(child: Text('Total', style: TextStyle(fontWeight: FontWeight.bold))),
+              Text('\$${totalCalculado.toStringAsFixed(2)}', style: TextStyle(fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text('Cerrar')),
+      ],
+    ),
+  );
+}
+
+
+
+  Future<bool> confirmarSalida() async {
+    final salir = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('¿Seguro que desea Salir?'),
+        content: Text('Si sales, se perderán todos los datos ingresados.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text('Salir')),
+        ],
+      ),
+    );
+    return salir ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Facturación')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            DropdownButtonFormField<String>(
-              value: establecimientoSeleccionado,
-              decoration: InputDecoration(
-                labelText: 'Establecimiento',
-                border: OutlineInputBorder(),
+    return WillPopScope(
+      onWillPop: confirmarSalida,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Color(0xFF090452),
+          title: Text('Facturación'),
+          foregroundColor: Colors.white,
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              DropdownButtonFormField<int>(
+                value: puntoSeleccionadoId,
+                decoration: InputDecoration(labelText: 'Punto de Emisión', border: OutlineInputBorder()),
+                items: puntosCombinados.map((p) {
+                  final id = p['id'] as int;
+                  final establecimiento = p['numero_establecimiento'].toString().padLeft(3, '0');
+                  final punto = p['numero_punto_venta'].toString().padLeft(3, '0');
+                  return DropdownMenuItem(
+                    value: id,
+                    child: Text('$establecimiento - $punto'),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() => puntoSeleccionadoId = value);
+                },
               ),
-              items: establecimientos.map((e) {
-                return DropdownMenuItem(
-                  value: e['numero_establecimiento'].toString(),
-                  child: Container(
-                    width: MediaQuery.of(context).size.width * 0.7, // limitar ancho
-                    child: Text(
-                      e['nombre_comercial'] ?? '',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 16),
-                    ),
+              SizedBox(height: 12),
+             DropdownButtonFormField<int>(
+  value: formaPagoSeleccionadaId,
+  decoration: InputDecoration(
+    labelText: 'Forma de Pago',
+    border: OutlineInputBorder(),
+  ),
+  items: formasPago.map((f) {
+    final id = f['id'] as int;
+    final descripcion = f['descripcion'].toString();
+    return DropdownMenuItem<int>(
+      value: id,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              descripcion,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }).toList(),
+  onChanged: (value) {
+    setState(() => formaPagoSeleccionadaId = value);
+  },
+),
+
+              SizedBox(height: 12),
+              InkWell(
+                onTap: () async {
+                  final cliente = await showDialog<Cliente>(
+                    context: context,
+                    builder: (_) => ClienteModal(),
+                  );
+                  if (cliente != null) setState(() => clienteSeleccionado = cliente);
+                },
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: 'Cliente',
+                    border: OutlineInputBorder(),
+                    suffixIcon: Icon(Icons.search),
                   ),
-                );
-              }).toList(),
-              onChanged: (value) {
-                setState(() => establecimientoSeleccionado = value);
-                if (value != null) cargarPuntosVenta(value);
-              },
-            ),
-            SizedBox(height: 12),
-
-            DropdownButtonFormField<String>(
-              value: puntoVentaSeleccionado,
-              decoration: InputDecoration(
-                labelText: 'Punto de Venta',
-                border: OutlineInputBorder(),
-              ),
-              items: puntosDeVenta.map((p) {
-                return DropdownMenuItem(
-                  value: p['numero_punto_venta'].toString(),
-                  child: Text("Punto ${p['numero_punto_venta']} - ${p['nombre_comercial']}"),
-                );
-              }).toList(),
-              onChanged: (value) {
-                setState(() => puntoVentaSeleccionado = value);
-              },
-            ),
-            SizedBox(height: 12),
-
-            InkWell(
-              onTap: () async {
-                final cliente = await showDialog<Cliente>(
-                  context: context,
-                  builder: (_) => ClienteModal(),
-                );
-                if (cliente != null) setState(() => clienteSeleccionado = cliente);
-              },
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Cliente',
-                  border: OutlineInputBorder(),
-                  suffixIcon: Icon(Icons.search),
+                  child: Text(clienteSeleccionado?.nombre ?? 'Seleccionar cliente'),
                 ),
-                child: Text(clienteSeleccionado?.nombre ?? 'Seleccionar cliente'),
               ),
-            ),
-            SizedBox(height: 12),
-
-            ListView.builder(
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              itemCount: productos.length,
-              itemBuilder: (_, i) {
-                final p = productos[i];
-                return Card(
-                  margin: EdgeInsets.symmetric(vertical: 4),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(p.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
-                        SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                initialValue: p.cantidad.toString(),
-                                keyboardType: TextInputType.number,
-                                decoration: InputDecoration(labelText: 'Cantidad'),
-                                onChanged: (value) {
-                                  final cantidad = double.tryParse(value) ?? 1;
-                                  setState(() => productos[i].cantidad = cantidad);
-                                },
-                              ),
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                initialValue: p.precio.toStringAsFixed(2),
-                                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                                decoration: InputDecoration(labelText: 'Precio'),
-                                onChanged: (value) {
-                                  final precio = double.tryParse(value) ?? 0.0;
-                                  setState(() => productos[i].precio = precio);
-                                },
-                              ),
-                            ),
-                            SizedBox(width: 12),
-                            Column(
-                              children: [
-                                Text('IVA', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                Text('${p.iva}%', style: TextStyle(fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                            SizedBox(width: 12),
-                            IconButton(
-                              icon: Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => setState(() => productos.removeAt(i)),
-                            ),
-                          ],
-                        ),
-                      ],
+              SizedBox(height: 12),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: NeverScrollableScrollPhysics(),
+                itemCount: productos.length,
+                itemBuilder: (_, i) {
+                  final p = productos[i];
+                  return Card(
+                    margin: EdgeInsets.symmetric(vertical: 4),
+                    child: ListTile(
+                      title: Text(p.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Cantidad: ${p.cantidad}'),
+                          Text('Precio: \$${p.precio.toStringAsFixed(2)}'),
+                          Text('Descuento: \$${p.descuento.toStringAsFixed(2)}'),
+                          Text('IVA: ${(p.porcentajeIva * 100).toStringAsFixed(0)}%'),
+                          Text('Total: \$${p.totalConIva.toStringAsFixed(2)}'),
+                        ],
+                      ),
+                      trailing: IconButton(
+                        icon: Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => setState(() => productos.removeAt(i)),
+                      ),
+                      onTap: () async {
+                        final actualizado = await mostrarEditarProductoModal(context, p, listaIvas);
+                        if (actualizado != null) {
+                          setState(() => productos[i] = actualizado);
+                        }
+                      },
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
+              ElevatedButton.icon(
+                icon: Icon(Icons.add),
+                label: Text('Agregar Producto'),
+                onPressed: () async {
+                  final db = await DatabaseHelper.database;
+                  final data = await db.query('productos');
 
-            ElevatedButton.icon(
-              icon: Icon(Icons.add),
-              label: Text('Agregar Producto'),
-              onPressed: () async {
-                final db = await DatabaseHelper.database;
-                final data = await db.query('productos');
+                  showDialog(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: Text('Selecciona un producto'),
+                      content: SizedBox(
+                        width: double.maxFinite,
+                        height: 400,
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: data.length,
+                          itemBuilder: (_, i) {
+                            final item = data[i];
+                            try {
+                              final ivaRow = listaIvas.firstWhere(
+                                (e) => e['id'] == item['id_cantidad_iva'],
+                                orElse: () => {'valor': 0.0},
+                              );
 
-                showDialog(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: Text('Selecciona un producto'), 
-                    content: SizedBox(
-                      width: double.maxFinite,
-                      height: 400,
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: data.length,
-                        itemBuilder: (_, i) {
-                          final item = data[i];
-                          try {
-                            final producto = Producto(
-                              codigo: item['codigo'].toString(),
-                              descripcion: item['descripcion'].toString(),
-                              precio: (item['precio'] as num).toDouble(),
-                              cantidad: 1,
-                              iva: (item['iva'] != null ? item['iva'] as num : 0).toDouble(),
-                            );
+                              final producto = Producto(
+                                codigo: item['codigo'].toString(),
+                                descripcion: item['descripcion'].toString(),
+                                precio: (item['precio'] as num).toDouble(),
+                                cantidad: 1,
+                                descuento: 0.0,
+                                idCantidadIva: (item['id_cantidad_iva'] as int? ?? 0),
+                                porcentajeIva: (ivaRow['valor'] as num).toDouble(),
+                              );
 
-                            return Card(
-                              margin: EdgeInsets.symmetric(vertical: 6),
-                              elevation: 1,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: ListTile(
-                                title: Text(
-                                  producto.descripcion,
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                              return Card(
+                                margin: EdgeInsets.symmetric(vertical: 6),
+                                elevation: 1,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                subtitle: Text(
-                                  'Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${producto.iva.toStringAsFixed(1)}%',
+                                child: ListTile(
+                                  title: Text(producto.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
+                                  subtitle: Text('Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${(producto.porcentajeIva * 100).toStringAsFixed(0)}%'),
+                                  onTap: () {
+                                    Navigator.of(context).pop();
+                                    agregarProducto(producto);
+                                  },
                                 ),
-                                onTap: () {
-                                  Navigator.of(context).pop();
-                                  agregarProducto(producto);
-                                },
-                              ),
-                            );
-                          } catch (e) {
-                            return ListTile(
-                              title: Text('Producto inválido'),
-                              subtitle: Text('Error: $e'),
-                            );
-                          }
-                        },
+                              );
+                            } catch (e) {
+                              return ListTile(
+                                title: Text('Producto inválido'),
+                                subtitle: Text('Error: $e'),
+                              );
+                            }
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-
-            Divider(),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Subtotal: \$${subtotal.toStringAsFixed(2)}'),
-                Text('IVA: \$${iva.toStringAsFixed(2)}'),
-                Text('Total: \$${total.toStringAsFixed(2)}'),
-              ],
-            ),
-            SizedBox(height: 12),
-
-            ElevatedButton(
-              onPressed: guardarFactura,
-              child: Text('Generar Factura'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFFFF9600),
-                padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  );
+                },
               ),
-            ),
-          ],
+              Divider(),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: mostrarDesgloseFactura,
+                      child: Text('Ver más'),
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'Total: \$${total.toStringAsFixed(2)}',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: guardarFactura,
+                child: Text('Generar Factura'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Color(0xFFFF9600),
+                  padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

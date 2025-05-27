@@ -39,31 +39,34 @@ class SyncScreen extends StatelessWidget {
   }
 
   Future<void> sincronizarTodo(BuildContext context) async {
-    mostrarDialogoCarga(context);
-    try {
-      await obtenerClientes();
-      await obtenerProductos();
-      await obtenerEstablecimientos();
-      await obtenerPuntosVenta();
-      await obtenerFormasPago();
-      await obtenerActividadesEconomicas();
-      await obtenerProvincias();
-      await obtenerCantones();
-      await obtenerFacturas();
-      await obtenerNotasCredito();
-      await obtenerGuiasRemision();
-      
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Sincronización completada")),
-      );
-    } catch (e) {
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
-    }
+  mostrarDialogoCarga(context);
+  try {
+    await DatabaseHelper.resetDatabase(); // 🔁 Limpiar y preparar
+
+    await obtenerClientes();
+    await obtenerProductos();
+    await obtenerEstablecimientos();
+    await obtenerPuntosVenta();
+    await obtenerFormasPago();
+    await obtenerActividadesEconomicas();
+    await obtenerProvincias();
+    await obtenerCantones();
+    await obtenerFacturas();
+    await obtenerNotasCredito();
+    await obtenerGuiasRemision();
+
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Sincronización completada")),
+    );
+  } catch (e) {
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Error: $e")),
+    );
   }
+}
+
 
   Future<void> obtenerClientes() async {
     final auth = await _getAuth();
@@ -244,7 +247,7 @@ class SyncScreen extends StatelessWidget {
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['data']) {
-        await db.insert('formas_pago', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert('forma_pago', item, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
   }
@@ -543,7 +546,7 @@ class SyncScreen extends StatelessWidget {
                   child: ElevatedButton.icon(
                     icon: Icon(Icons.visibility),
                     label: Text("Ver"),
-                    onPressed: () => mostrarDatos(context, "formas_pago"),
+                    onPressed: () => mostrarDatos(context, "forma_pago"),
                   ),
                 ),
               ],

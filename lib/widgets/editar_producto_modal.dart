@@ -1,0 +1,107 @@
+
+import 'package:flutter/material.dart';
+import '../models/producto.dart';
+
+Future<Producto?> mostrarEditarProductoModal(
+  BuildContext context,
+  Producto producto,
+  List<Map<String, dynamic>> listaIvas,
+) async {
+  final cantidadController = TextEditingController(text: producto.cantidad.toString());
+  final precioController = TextEditingController(text: producto.precio.toStringAsFixed(2));
+  final descuentoController = TextEditingController(text: producto.descuento.toStringAsFixed(2));
+  int idIvaSeleccionado = producto.idCantidadIva;
+
+  final idsDisponibles = listaIvas.map((e) => e['id']).toList();
+  if (!idsDisponibles.contains(idIvaSeleccionado)) {
+    idIvaSeleccionado = idsDisponibles.first;
+  }
+
+  double obtenerPorcentajeIva(int id) {
+    return listaIvas.firstWhere((e) => e['id'] == id)['valor'] * 1.0;
+  }
+
+  return showDialog<Producto>(
+    context: context,
+    builder: (_) {
+      return AlertDialog(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Editar Producto', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(height: 4),
+            Text(producto.descripcion, style: TextStyle(fontSize: 14, color: Colors.grey[700])),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: cantidadController,
+                decoration: InputDecoration(labelText: 'Cantidad'),
+                keyboardType: TextInputType.number,
+              ),
+              TextField(
+                controller: precioController,
+                decoration: InputDecoration(labelText: 'Precio'),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+              ),
+              TextField(
+                controller: descuentoController,
+                decoration: InputDecoration(labelText: 'Descuento'),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+              ),
+              DropdownButtonFormField<int>(
+                value: idIvaSeleccionado,
+                items: listaIvas.map((iva) {
+                  return DropdownMenuItem<int>(
+                    value: iva['id'] as int,
+                    child: Text(iva['descripcion']),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    idIvaSeleccionado = value;
+                  }
+                },
+                decoration: InputDecoration(labelText: 'IVA'),
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Total: \$${((double.tryParse(precioController.text) ?? 0.0) * (double.tryParse(cantidadController.text) ?? 1) - (double.tryParse(descuentoController.text) ?? 0.0)) * (1 + obtenerPorcentajeIva(idIvaSeleccionado))}',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              )
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, null),
+            child: Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final nuevaCantidad = double.tryParse(cantidadController.text) ?? producto.cantidad;
+              final nuevoPrecio = double.tryParse(precioController.text) ?? producto.precio;
+              final nuevoDescuento = double.tryParse(descuentoController.text) ?? 0.0;
+              final nuevoIva = obtenerPorcentajeIva(idIvaSeleccionado);
+
+              Navigator.pop(
+                context,
+                producto.copyWith(
+                  cantidad: nuevaCantidad,
+                  precio: nuevoPrecio,
+                  descuento: nuevoDescuento,
+                  idCantidadIva: idIvaSeleccionado,
+                  porcentajeIva: nuevoIva,
+                ),
+              );
+            },
+            child: Text('Guardar'),
+          ),
+        ],
+      );
+    },
+  );
+}
