@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'package:facturador_app/config.dart';
 import '../helpers/DatabaseHelper.dart';
 import 'welcome_screen.dart';
+import '../helpers/sync_helper.dart';
+import '../helpers/device_init_helper.dart';
 
 class LoginScreen extends StatefulWidget {
   @override
@@ -22,128 +24,107 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = rucController.text.trim();
     final password = passwordController.text.trim();
 
-    print('[LOGIN] Iniciando proceso de login...');
-    print('[LOGIN] Email: ${email.isEmpty ? 'VACÍO' : 'PROVIDO'}');
-    print('[LOGIN] Password: ${password.isEmpty ? 'VACÍO' : 'PROVIDO'}');
-
     if (email.isEmpty || password.isEmpty) {
-      print('[LOGIN ERROR] Campos vacíos detectados');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Debes ingresar email y contraseña")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Debes ingresar email y contraseña")),
+        );
+      }
       return;
     }
 
-    print('[NAVIGATION] Mostrando LoadingScreen...');
-    Navigator.push(context, MaterialPageRoute(builder: (_) => LoadingScreen()));
+    // NUEVO: Detecta si es la PRIMERA VEZ usando DeviceInitHelper
+    final alreadyInitialized = await DeviceInitHelper.isDeviceInitialized();
+    final bool firstTime = !alreadyInitialized;
 
-    try {
-      print('[API] Realizando petición a /api/movil/login...');
-      final response = await http.post(
-        Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({'email': email, 'password': password}),
-      );
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LoadingScreen(
+          mode: firstTime ? LoadingMode.full : LoadingMode.partial,
+          onLoad: (updateProgress) async {
+            // --- LOGIN ---
+            updateProgress(0.01);
+            final response = await http.post(
+              Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+              },
+              body: jsonEncode({'email': email, 'password': password}),
+            );
+            updateProgress(0.05);
 
-      print('[API] Respuesta recibida. Status: ${response.statusCode}');
-      print('[API] Body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        print('[API] Datos decodificados: $data');
-
-        if (data['CodigoError'] == 200) {
-          print('[AUTH] Login exitoso, obteniendo token...');
-          final token = data['token'];
-          print('[AUTH] Token recibido: ${token != null ? 'VÁLIDO' : 'NULO'}');
-
-          print('[API] Obteniendo datos del usuario...');
-          final userResp = await http.post(
-            Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Accept': 'application/json',
-            },
-          );
-
-          print('[API] Respuesta de usuario. Status: ${userResp.statusCode}');
-          print('[API] Body usuario: ${userResp.body}');
-
-          if (userResp.statusCode == 200) {
-            final userData = jsonDecode(userResp.body);
-            print('[USER] Datos usuario: $userData');
-
-            final ruc = userData['user']['ruc'];
-            final diasExp = data['dias_expiracion'];
-            final fechaExp = data['fecha_expiracion_firma'];
-
-            print('[DB] Preparando transacción...');
-            final db = await DatabaseHelper.database;
-            
-            try {
-              await db.transaction((txn) async {
-                print('[DB] Eliminando datos antiguos...');
-                await txn.delete('auth');
-                
-                print('[DB] Insertando nuevos datos...');
-                await txn.insert('auth', {
-                  'email': email,
-                  'password': password,
-                  'token': token,
-                  'token_timestamp': DateTime.now().toIso8601String(),
-                  'ruc': ruc,
-                  'dias_expiracion': diasExp,
-                  'fecha_expiracion': fechaExp
-                });
-              });
-              print('[DB] Transacción completada con éxito');
-            } catch (dbError) {
-              print('[DB ERROR] Error en transacción: $dbError');
-              rethrow;
+            if (response.statusCode != 200) {
+              throw "Credenciales inválidas o error de autenticación";
             }
+            final data = jsonDecode(response.body);
 
-            print('[NAVIGATION] Esperando 3 segundos...');
-            await Future.delayed(Duration(seconds: 2));
-            
-            print('[NAVIGATION] Redirigiendo a DashboardScreen...');
-            Navigator.pushAndRemoveUntil(
-              context,
-              MaterialPageRoute(builder: (_) => DashboardScreen()),
-              (Route<dynamic> route) => false,
+            if (data['CodigoError'] != 200) {
+              throw data['DescripcionError'] ?? "Error en login";
+            }
+            final token = data['token'];
+            final userResp = await http.post(
+              Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
+              headers: {
+                'Authorization': 'Bearer $token',
+                'Accept': 'application/json',
+              },
             );
-            print('[NAVIGATION] Redirección completada');
-          } else {
-            print('[USER ERROR] Error al obtener datos del usuario');
-            Navigator.pop(context);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text("Error al obtener datos del usuario")),
-            );
-          }
-        } else {
-          print('[AUTH ERROR] Error en login: ${data['DescripcionError']}');
-          Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(data['DescripcionError'] ?? "Error en login")),
-          );
-        }
-      } else {
-        print('[API ERROR] Error en la petición: ${response.statusCode}');
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Credenciales inválidas o error de autenticación")),
-        );
-      }
-    } catch (e) {
-      print('[GLOBAL ERROR] Excepción capturada: $e');
-      print('[GLOBAL ERROR] StackTrace: ${e is Error ? e.stackTrace : ''}');
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error en la conexión: ${e.toString()}")),
+            updateProgress(0.1);
+
+            if (userResp.statusCode != 200) {
+              throw "Error al obtener datos del usuario";
+            }
+            final userData = jsonDecode(userResp.body);
+
+            // Guardar datos de usuario en la base local
+            final db = await DatabaseHelper.database;
+            await db.transaction((txn) async {
+              await txn.delete('auth');
+              await txn.insert('auth', {
+                'email': email,
+                'password': password,
+                'token': token,
+                'token_timestamp': DateTime.now().toIso8601String(),
+                'ruc': userData['user']['ruc'],
+                'dias_expiracion': data['dias_expiracion'],
+                'fecha_expiracion': data['fecha_expiracion_firma']
+              });
+            });
+
+            updateProgress(0.15);
+
+            // --- SINCRONIZACIÓN ---
+            if (firstTime) {
+              await SyncHelper.synchronize(SyncType.full, (double p) {
+                updateProgress(0.15 + p * 0.85);
+              });
+              await DeviceInitHelper.setDeviceInitialized(); // MARCA COMO INICIALIZADO
+            } else {
+              await SyncHelper.synchronize(SyncType.partial, (double p) {
+                updateProgress(0.15 + p * 0.85);
+              });
+            }
+            updateProgress(1.0);
+          },
+        ),
+      ),
+    );
+
+    if (result == true && mounted) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => DashboardScreen()),
+        (Route<dynamic> route) => false,
       );
     }
+  }
+
+  @override
+  void dispose() {
+    rucController.dispose();
+    passwordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -214,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     SizedBox(height: 40),
                     CustomButton(
-                      text: 'INICIAR SESIÓN', 
+                      text: 'INICIAR SESIÓN',
                       backgroundColor: Color(0xFFFF9600),
                       textColor: Color.fromARGB(255, 255, 255, 255),
                       onPressed: loginApi,

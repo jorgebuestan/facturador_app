@@ -3,37 +3,59 @@ import 'login_screen.dart';
 import 'dashboard_screen.dart';
 import '../helpers/DatabaseHelper.dart';
 import '../widgets/custom_button.dart';
+import 'loading_screen.dart';
+import '../helpers/sync_helper.dart';
 
 class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFFFF9600), // Fondo naranja fuerte
+      backgroundColor: Color(0xFFFF9600),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Logo
             Image.asset(
               'assets/images/logo_azul_blanco.png',
-              width: 250, // Tamaño del logo
+              width: 250,
               height: 150,
             ),
-            // Texto "BIENVENIDO A FAC PLUS"
-            SizedBox(height: 5), // Espacio antes del botón
-            // Botón para continuar
+            SizedBox(height: 5),
             CustomButton(
               text: 'INGRESAR',
-              backgroundColor: Color(0xFF10075B), // Color #10075b
+              backgroundColor: Color(0xFF10075B),
               textColor: Colors.white,
               onPressed: () async {
                 bool loggedIn = await isLoggedIn();
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => loggedIn ? DashboardScreen() : LoginScreen(),
-                  ),
-                );
+                if (loggedIn) {
+                  // Sincronización parcial y luego dashboard
+                  final result = await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LoadingScreen(
+                        mode: LoadingMode.partial,
+                        onLoad: (updateProgress) async {
+                          await SyncHelper.synchronize(
+                            SyncType.partial,
+                            (double p) => updateProgress(p),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                  if (result == true && context.mounted) {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => DashboardScreen()),
+                    );
+                  }
+                } else {
+                  // Flujo habitual: login
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => LoginScreen()),
+                  );
+                }
               },
             ),
           ],
