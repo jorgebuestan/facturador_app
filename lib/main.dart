@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/dashboard_screen.dart';
 import 'helpers/DatabaseHelper.dart';
 import 'screens/factura_screen.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'; 
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +17,20 @@ class FacPlusApp extends StatelessWidget {
     return MaterialApp(
       title: 'FacPlus',
       debugShowCheckedModeBanner: false,
+
+      // ✅ Añade esto para permitir el uso de DatePicker y otros widgets localizados
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('es', 'ES'), // español
+        Locale('en', 'US'), // inglés (opcional)
+      ],
+      locale: Locale('es', 'ES'), // ✅ Fuerza el idioma a español (puedes quitar si quieres automático)
+
+
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case '/dashboard':

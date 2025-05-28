@@ -18,6 +18,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
   int? puntoSeleccionadoId;
   List<Map<String, dynamic>> formasPago = [];
   int? formaPagoSeleccionadaId;
+  DateTime fechaFactura = DateTime.now();
 
   @override
   void initState() {
@@ -182,34 +183,62 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 },
               ),
               SizedBox(height: 12),
-             DropdownButtonFormField<int>(
-  value: formaPagoSeleccionadaId,
-  decoration: InputDecoration(labelText: 'Forma de Pago'),
-  isExpanded: true, // importante para evitar overflow
-  selectedItemBuilder: (context) {
-    return formasPago.map((f) {
-      final descripcion = f['descripcion'].toString();
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 250),
-        child: Text(
-          descripcion,
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-        ),
-      );
-    }).toList();
-  },
-  items: formasPago.map((f) {
-    final id = int.tryParse(f['id'].toString()) ?? 0;
-    final descripcion = f['descripcion'].toString();
-    return DropdownMenuItem<int>(
-      value: id,
-      child: Text(descripcion), // se muestra completo en el menú abierto
-    );
-  }).toList(),
-  onChanged: (val) => setState(() => formaPagoSeleccionadaId = val),
-),
-
+              DropdownButtonFormField<int>(
+                value: formaPagoSeleccionadaId,
+                decoration: InputDecoration(labelText: 'Forma de Pago'),
+                isExpanded: true, // importante para evitar overflow
+                selectedItemBuilder: (context) {
+                  return formasPago.map((f) {
+                    final descripcion = f['descripcion'].toString();
+                    return ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 250),
+                      child: Text(
+                        descripcion,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    );
+                  }).toList();
+                },
+                items: formasPago.map((f) {
+                  final id = int.tryParse(f['id'].toString()) ?? 0;
+                  final descripcion = f['descripcion'].toString();
+                  return DropdownMenuItem<int>(
+                    value: id,
+                    child: Text(descripcion), // se muestra completo en el menú abierto
+                  );
+                }).toList(),
+                onChanged: (val) => setState(() => formaPagoSeleccionadaId = val),
+              ),
+              SizedBox(height: 12),
+              InkWell(
+                onTap: () async {
+                  final DateTime? picked = await showDatePicker(
+                    context: context,
+                    initialDate: fechaFactura,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime.now(), // No permite fechas futuras
+                    helpText: 'Selecciona la fecha de la factura',
+                    locale: const Locale('es', 'ES'),
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      fechaFactura = picked;
+                    });
+                  }
+                },
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: 'Fecha de Factura',
+                    border: OutlineInputBorder(),
+                    suffixIcon: Icon(Icons.calendar_today),
+                  ),
+                  child: Text(
+                    '${fechaFactura.day.toString().padLeft(2, '0')}/${fechaFactura.month.toString().padLeft(2, '0')}/${fechaFactura.year}',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
               SizedBox(height: 12),
               InkWell(
                 onTap: () async {
