@@ -46,7 +46,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
 
   Future<void> cargarFormasPago() async {
     final db = await DatabaseHelper.database;
-    final result = await db.query('forma_pago');
+    final result = await db.query('formas_pago');
     print("Formas de pago encontradas: $result"); // 👈 Agrega esto
     setState(() {
       formasPago = result;
