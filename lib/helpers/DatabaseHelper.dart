@@ -620,7 +620,7 @@ class DatabaseHelper {
     }
   }
 
-  // Elimina y recrea la base (solo en desarrollo)
+  // Elimina y recrea la base (solo en desarrollo)  
   static Future<void> resetDatabase() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'facplus.db');
