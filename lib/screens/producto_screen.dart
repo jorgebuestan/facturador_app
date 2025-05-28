@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:facturador_app/widgets/custom_button.dart';
 import 'package:flutter/services.dart';
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
 import 'nuevo_registro_screen.dart';
 
 class ProductoScreen extends StatefulWidget {
@@ -18,7 +17,7 @@ class _ProductoScreenState extends State<ProductoScreen> {
   final TextEditingController _precioFinalController = TextEditingController();
 
   int? _selectedIvaId;
-  List<Map<String, dynamic>> _ivas = [
+  final List<Map<String, dynamic>> _ivas = [
     {'id': 1, 'valor': 0.0, 'descripcion': '0%'},
     {'id': 4, 'valor': 0.15, 'descripcion': '15%'},
     {'id': 5, 'valor': 0.05, 'descripcion': '5%'},

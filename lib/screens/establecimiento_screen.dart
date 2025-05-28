@@ -44,8 +44,6 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
 
   Future<void> _loadCantones(int provinciaId) async {
     try {
-      if (provinciaId == null) return;
-      
       setState(() {
         _cantones = []; // Limpiar lista antes de cargar
       });

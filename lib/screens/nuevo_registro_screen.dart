@@ -8,6 +8,10 @@ import 'dashboard_screen.dart';
 import 'cliente_screen.dart';
 
 class NuevoRegistroScreen extends StatefulWidget {
+  final int initialTab;
+
+  const NuevoRegistroScreen({super.key, this.initialTab = 0});
+
   @override
   _NuevoRegistroScreenState createState() => _NuevoRegistroScreenState();
 }
@@ -21,6 +25,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedOption = widget.initialTab; // Usa el valor pasado como parámetro
     _loadRecords();
   }
 
@@ -127,6 +132,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
                                   _loadRecords();
                                 },
                                 fontSize: 14,
+                                isBold: true, // Añade esta línea
                               ),
                             ),
                             SizedBox(
@@ -140,6 +146,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
                                   _loadRecords();
                                 },
                                 fontSize: 14,
+                                isBold: true, // Añade esta línea
                               ),
                             ),
                           ],
@@ -159,6 +166,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
                                   _loadRecords();
                                 },
                                 fontSize: 14,
+                                isBold: true, // Añade esta línea
                               ),
                             ),
                             SizedBox(
@@ -172,6 +180,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
                                   _loadRecords();
                                 },
                                 fontSize: 14,
+                                isBold: true, // Añade esta línea
                               ),
                             ),
                           ],
@@ -196,8 +205,9 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
                   ),
                   
                   // Encabezado de registros
+                  SizedBox(height: 16),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(24, 16, 16, 8),
+                    padding: EdgeInsets.fromLTRB(24, 16, 16, 4),
                     child: Row(
                       children: [
                         Image.asset(
@@ -286,6 +296,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
                 }
               },
               fontSize: 14,
+              isBold: true, // Añade esta línea para poner el texto en negrita
             ),
           ),
           SizedBox(height: 40),
