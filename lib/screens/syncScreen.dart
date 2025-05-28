@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:sqflite/sqflite.dart';
 import 'drawer_menu.dart';
 import 'package:facturador_app/config.dart';
-
+               
 class SyncScreen extends StatelessWidget {
   const SyncScreen({super.key});
 
