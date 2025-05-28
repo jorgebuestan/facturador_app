@@ -287,15 +287,5 @@ class DatabaseHelper {
     await db.execute('DROP TABLE IF EXISTS cantidad_iva');
     await _createTables(db);
   }
-
-  Future<void> saveToken(String token) async {
-    final db = await DatabaseHelper.database;
-    final existing = await db.query('auth', limit: 1);
-    if (existing.isEmpty) {
-      await db.insert('auth', {'token': token});
-    } else {
-      await db.update('auth', {'token': token});
-    }
-  }
-
+  
 }
