@@ -46,6 +46,20 @@ class DatabaseHelper {
   }
 
   static Future<void> _createTables(Database db) async {
+
+    await db.execute('''
+        CREATE TABLE IF NOT EXISTS auth (
+          id INTEGER PRIMARY KEY,
+          email TEXT,
+          password TEXT,
+          token TEXT,
+          token_timestamp TEXT,
+          ruc TEXT,
+          dias_expiracion INTEGER,
+          fecha_expiracion TEXT
+        )
+      ''');
+      
     await db.execute("""
       CREATE TABLE IF NOT EXISTS cantidad_iva (
         id INTEGER PRIMARY KEY,

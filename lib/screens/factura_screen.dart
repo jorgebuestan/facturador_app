@@ -184,30 +184,30 @@ class _FacturaScreenState extends State<FacturaScreen> {
               SizedBox(height: 12),
              DropdownButtonFormField<int>(
   value: formaPagoSeleccionadaId,
-  decoration: InputDecoration(
-    labelText: 'Forma de Pago',
-    border: OutlineInputBorder(),
-  ),
+  decoration: InputDecoration(labelText: 'Forma de Pago'),
+  isExpanded: true, // importante para evitar overflow
+  selectedItemBuilder: (context) {
+    return formasPago.map((f) {
+      final descripcion = f['descripcion'].toString();
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 250),
+        child: Text(
+          descripcion,
+          overflow: TextOverflow.ellipsis,
+          maxLines: 1,
+        ),
+      );
+    }).toList();
+  },
   items: formasPago.map((f) {
-    final id = f['id'] as int;
+    final id = int.tryParse(f['id'].toString()) ?? 0;
     final descripcion = f['descripcion'].toString();
     return DropdownMenuItem<int>(
       value: id,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              descripcion,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
+      child: Text(descripcion), // se muestra completo en el menú abierto
     );
   }).toList(),
-  onChanged: (value) {
-    setState(() => formaPagoSeleccionadaId = value);
-  },
+  onChanged: (val) => setState(() => formaPagoSeleccionadaId = val),
 ),
 
               SizedBox(height: 12),
