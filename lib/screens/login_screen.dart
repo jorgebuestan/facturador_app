@@ -84,11 +84,16 @@ class _LoginScreenState extends State<LoginScreen> {
               await txn.insert('auth', {
                 'email': email,
                 'password': password,
+                'ruc': userData['user']['ruc'],
+                'tipo_plan': data['tipo_plan'],
+                'fecha_expiracion_plan': data['fecha_expiracion_plan'],
+                'fecha_emision_firma': data['fecha_emision_firma'],
+                'fecha_expiracion_firma': data['fecha_expiracion_firma'],
+                'dias_expiracion': data['dias_expiracion'],
+                'autoridad_certificacion': data['autoridad_certificacion'],
                 'token': token,
                 'token_timestamp': DateTime.now().toIso8601String(),
-                'ruc': userData['user']['ruc'],
-                'dias_expiracion': data['dias_expiracion'],
-                'fecha_expiracion': data['fecha_expiracion_firma']
+                
               });
             });
 
@@ -169,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       controller: rucController,
                       decoration: InputDecoration(
-                        labelText: 'Ingresa tu correo electrónico',
+                        labelText: 'Ingresa tu correo electrónico o RUC',
                         border: UnderlineInputBorder(),
                       ),
                     ),

@@ -5,15 +5,17 @@ class CustomButton extends StatelessWidget {
   final Color backgroundColor;
   final Color textColor;
   final IconData? icon;
+  final Widget? child; // NUEVO
   final VoidCallback onPressed;
   final bool isBold;
   final double fontSize;
 
   const CustomButton({
-    required this.text,
+    this.text = "",
     required this.backgroundColor,
     required this.textColor,
     this.icon,
+    this.child, // NUEVO
     required this.onPressed,
     this.isBold = false,
     this.fontSize = 16,
@@ -21,7 +23,7 @@ class CustomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool onlyIcon = icon != null && text.isEmpty;
+    final bool onlyIcon = icon != null && text.isEmpty && child == null;
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
@@ -35,32 +37,34 @@ class CustomButton extends StatelessWidget {
         elevation: onlyIcon ? 0 : null,
         minimumSize: onlyIcon ? Size(48, 48) : null,
       ),
-      child: Row(
-        mainAxisAlignment: onlyIcon ? MainAxisAlignment.center : MainAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null)
-            Icon(
-              icon,
-              color: textColor,
-              size: onlyIcon ? 26 : 20,
+      child: child != null
+          ? child
+          : Row(
+              mainAxisAlignment: onlyIcon ? MainAxisAlignment.center : MainAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null)
+                  Icon(
+                    icon,
+                    color: textColor,
+                    size: onlyIcon ? 26 : 20,
+                  ),
+                if (icon != null && text.isNotEmpty) SizedBox(width: 10),
+                if (text.isNotEmpty)
+                  Flexible(
+                    child: Text(
+                      text,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: fontSize,
+                        fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          if (icon != null && text.isNotEmpty) SizedBox(width: 10),
-          if (text.isNotEmpty)
-            Flexible(
-              child: Text(
-                text,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: fontSize,
-                  fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

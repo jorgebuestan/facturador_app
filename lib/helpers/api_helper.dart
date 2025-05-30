@@ -30,6 +30,7 @@ class ApiHelper {
     final tokenTimestamp = DateTime.tryParse(tokenTimestampStr);
     if (tokenTimestamp == null) {
       await db.delete('auth');
+      await db.delete('user');
       await _showExpiredDialog(context);
       return null;
     }
@@ -37,6 +38,7 @@ class ApiHelper {
     final expiry = tokenTimestamp.add(Duration(hours: 24));
     if (now.isAfter(expiry)) {
       await db.delete('auth');
+      await db.delete('user');
       await _showExpiredDialog(context);
       return null;
     }
@@ -111,13 +113,22 @@ class ApiHelper {
         // Intentar decodificar el mensaje de error de la API
         try {
           final error = jsonDecode(response.body);
+          String? errorMsg;
+          if (error["message"] is Map) {
+            // Convierte el mapa de errores en un string legible
+            errorMsg = (error["message"] as Map).entries
+                .map((e) => "${e.key}: ${(e.value is List && e.value.isNotEmpty) ? e.value[0] : e.value}")
+                .join('\n');
+          } else if (error["message"] is List) {
+            errorMsg = (error["message"] as List).join('\n');
+          } else {
+            errorMsg = error["message"]?.toString() ?? error["DescripcionError"]?.toString();
+          }
           return ApiResult(
             success: false,
             statusCode: response.statusCode,
             errorTitle: error["DescripcionError"] ?? "Error",
-            errorMessage: error["message"] ??
-                error["DescripcionError"] ??
-                "Ocurrió un error inesperado.",
+            errorMessage: errorMsg ?? "Ocurrió un error inesperado.",
             data: error,
           );
         } catch (_) {
