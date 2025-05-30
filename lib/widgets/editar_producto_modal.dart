@@ -1,16 +1,22 @@
 
 import 'package:flutter/material.dart';
 import '../models/producto.dart';
+import 'package:flutter/services.dart';
 
 Future<Producto?> mostrarEditarProductoModal(
   BuildContext context,
   Producto producto,
   List<Map<String, dynamic>> listaIvas,
 ) async {
-  final cantidadController = TextEditingController(text: producto.cantidad.toString());
+  final cantidadController = TextEditingController(
+    text: producto.cantidad.toInt().toString(),
+  );
   final precioController = TextEditingController(text: producto.precio.toStringAsFixed(2));
-  final descuentoController = TextEditingController(text: producto.descuento.toStringAsFixed(2));
+  final descuentoController = TextEditingController(text: producto.descuento.toStringAsFixed(2)); 
   int idIvaSeleccionado = producto.idCantidadIva;
+  final descripcionAdicionalController = TextEditingController(
+    text: producto.descripcionAdicional ?? '',
+  );
 
   final idsDisponibles = listaIvas.map((e) => e['id']).toList();
   if (!idsDisponibles.contains(idIvaSeleccionado)) {
@@ -41,16 +47,32 @@ Future<Producto?> mostrarEditarProductoModal(
                 controller: cantidadController,
                 decoration: InputDecoration(labelText: 'Cantidad'),
                 keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
               ),
               TextField(
                 controller: precioController,
                 decoration: InputDecoration(labelText: 'Precio'),
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                  DecimalPointInputFormatter(),
+                ],
               ),
               TextField(
                 controller: descuentoController,
                 decoration: InputDecoration(labelText: 'Descuento'),
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                  DecimalPointInputFormatter(),
+                ],
+              ),
+              TextField(
+                controller: descripcionAdicionalController,
+                decoration: InputDecoration(labelText: 'Descripción adicional'),
+                keyboardType: TextInputType.text,
               ),
               DropdownButtonFormField<int>(
                 value: idIvaSeleccionado,
@@ -60,11 +82,7 @@ Future<Producto?> mostrarEditarProductoModal(
                     child: Text(iva['descripcion']),
                   );
                 }).toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    idIvaSeleccionado = value;
-                  }
-                },
+                onChanged: null, // ← Desactiva la edición
                 decoration: InputDecoration(labelText: 'IVA'),
               ),
               SizedBox(height: 12),
@@ -86,6 +104,7 @@ Future<Producto?> mostrarEditarProductoModal(
               final nuevoPrecio = double.tryParse(precioController.text) ?? producto.precio;
               final nuevoDescuento = double.tryParse(descuentoController.text) ?? 0.0;
               final nuevoIva = obtenerPorcentajeIva(idIvaSeleccionado);
+              final nuevaDescripcionAdicional = descripcionAdicionalController.text;
 
               Navigator.pop(
                 context,
@@ -95,6 +114,7 @@ Future<Producto?> mostrarEditarProductoModal(
                   descuento: nuevoDescuento,
                   idCantidadIva: idIvaSeleccionado,
                   porcentajeIva: nuevoIva,
+                  descripcionAdicional: nuevaDescripcionAdicional,
                 ),
               );
             },
@@ -104,4 +124,25 @@ Future<Producto?> mostrarEditarProductoModal(
       );
     },
   );
+}
+class DecimalPointInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final String newText = newValue.text;
+
+    // Bloquear comas
+    if (newText.contains(',')) {
+      return oldValue;
+    }
+
+    // Permitir solo un punto decimal
+    if ('.'.allMatches(newText).length > 1) {
+      return oldValue;
+    }
+
+    return newValue;
+  }
 }

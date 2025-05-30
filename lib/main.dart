@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/factura_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'; 
+import 'helpers/DatabaseHelper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await DatabaseHelper.resetDatabase();
   runApp(FacPlusApp());
 }
 

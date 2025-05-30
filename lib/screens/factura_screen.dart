@@ -4,6 +4,7 @@ import '../models/cliente.dart';
 import '../models/producto.dart';
 import '../widgets/cliente_modal.dart';
 import '../widgets/editar_producto_modal.dart';
+import 'listado_facturas.dart';
 
 class FacturaScreen extends StatefulWidget {
   @override
@@ -63,7 +64,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
   double get totalDescuento => productos.fold(0, (s, p) => s + p.descuento);
   double get total => productos.fold(0, (s, p) => s + p.totalConIva);
 
-  void guardarFactura() {
+  void guardarFactura() async {
+    final db = await DatabaseHelper.database;
+
     final puntoSeleccionado = puntosCombinados.firstWhere(
       (p) => p['id'] == puntoSeleccionadoId,
       orElse: () => {},
@@ -76,21 +79,75 @@ class _FacturaScreenState extends State<FacturaScreen> {
       return;
     }
 
-    final facturaData = {
-      'punto_venta': puntoSeleccionado,
-      'cliente': clienteSeleccionado!.toJson(),
-      'productos': productos.map((p) => p.toJson()).toList(),
-      'subtotal': subtotal,
-      'iva': totalIva,
-      'descuento': totalDescuento,
-      'total': total,
-      'fecha': DateTime.now().toIso8601String(),
-    };
+    try {
+      final facturaId = await db.insert('facturas', {
+        'id_usuario': 1, // Ajusta según tu sistema de usuarios
+        'id_tipo_comprobante': '01',
+        'numero_establecimiento': puntoSeleccionado['numero_establecimiento'],
+        'numero_punto_venta': puntoSeleccionado['numero_punto_venta'],
+        'secuencia': null, // <-- Guardar como NULL
+        'id_cliente': clienteSeleccionado!.id,
+        'id_forma_pago': formaPagoSeleccionadaId,
+        'subtotal': subtotal,
+        'descuento': totalDescuento,
+        'total_iva': totalIva,
+        'total_ice': 0.0,
+        'total_cobrar': total,
+        'firmado': 0,
+        'respuesta_sri': '',
+        'id_estado_documento': 1,
+        'autorizacion': '',
+        'fecha_factura': fechaFactura.toIso8601String(),
+        'observaciones': '',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
 
-    print(facturaData);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Factura lista para procesar')),
-    );
+      for (final p in productos) {
+        await db.insert('facturas_detalle', {
+          'id_factura': facturaId,
+          'id_producto': p.id, 
+          'descripcion_producto': p.descripcion,
+          'id_cantidad_iva': p.idCantidadIva,
+          'codigo_ice': '',
+          'cantidad_producto': p.cantidad,
+          'precio_individual': p.precio,
+          'valor_iva': p.valorIva,
+          'descuento': p.descuento,
+          'subtotal': p.subtotal,
+          'valor_ice': 0.0,
+          'created_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toIso8601String(),
+        });
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Factura guardada localmente')),
+      );
+
+      // Limpiar campos
+      setState(() {
+        productos.clear();
+        clienteSeleccionado = null;
+        formaPagoSeleccionadaId = null;
+      });
+
+      // Navegar a listado de facturas
+      /*Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ListadoFacturasScreen()),
+      );+*/
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => ListadoFacturasScreen()),
+      );
+
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al guardar factura: $e')),
+      );
+    }
   }
 
   void mostrarDesgloseFactura() {
@@ -271,11 +328,13 @@ class _FacturaScreenState extends State<FacturaScreen> {
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Cantidad: ${p.cantidad}'),
+                          Text('Cantidad: ${p.cantidad.toInt()}'),
                           Text('Precio: \$${p.precio.toStringAsFixed(2)}'),
                           Text('Descuento: \$${p.descuento.toStringAsFixed(2)}'),
                           Text('IVA: ${(p.porcentajeIva * 100).toStringAsFixed(0)}%'),
                           Text('Total: \$${p.totalConIva.toStringAsFixed(2)}'),
+                          if (p.descripcionAdicional != null && p.descripcionAdicional!.isNotEmpty)
+                            Text('Descripción adicional: ${p.descripcionAdicional}'),
                         ],
                       ),
                       trailing: IconButton(
@@ -318,6 +377,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                               );
 
                               final producto = Producto(
+                                id: item['id'] as int,
                                 codigo: item['codigo'].toString(),
                                 descripcion: item['descripcion'].toString(),
                                 precio: (item['precio'] as num).toDouble(),
@@ -325,6 +385,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                                 descuento: 0.0,
                                 idCantidadIva: (item['id_cantidad_iva'] as int? ?? 0),
                                 porcentajeIva: (ivaRow['valor'] as num).toDouble(),
+                                descripcionAdicional: item['descripcion_adicional']?.toString() ?? '',  
                               );
 
                               return Card(

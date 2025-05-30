@@ -1,14 +1,16 @@
-
 class Producto {
+  final int id;
   final String codigo;
   final String descripcion;
-  double cantidad;
   double precio;
+  double cantidad;
   double descuento;
   int idCantidadIva;
   double porcentajeIva;
+  String? descripcionAdicional;
 
   Producto({
+    required this.id,
     required this.codigo,
     required this.descripcion,
     this.cantidad = 1,
@@ -16,18 +18,19 @@ class Producto {
     this.descuento = 0.0,
     required this.idCantidadIva,
     required this.porcentajeIva,
+    this.descripcionAdicional,
   });
 
   double get subtotal => precio * cantidad;
-  double get valorDescontado => subtotal - descuento;
-  //double get valorIva => valorDescontado * porcentajeIva;
-  //double get totalConIva => valorDescontado + valorIva;
 
-  double redondear(double valor) => double.parse(valor.toStringAsFixed(2)); 
-  double get valorIva => redondear(precio * cantidad * porcentajeIva); 
-  double get totalConIva => redondear(precio * cantidad + valorIva - descuento);
+  double get valorIva =>
+      double.parse((subtotal * porcentajeIva).toStringAsFixed(2));
+
+  double get totalConIva =>
+      double.parse(((subtotal - descuento) + valorIva).toStringAsFixed(2));
 
   Producto copyWith({
+    int? id,
     String? codigo,
     String? descripcion,
     double? cantidad,
@@ -35,8 +38,10 @@ class Producto {
     double? descuento,
     int? idCantidadIva,
     double? porcentajeIva,
+    String? descripcionAdicional,
   }) {
     return Producto(
+      id: id ?? this.id,
       codigo: codigo ?? this.codigo,
       descripcion: descripcion ?? this.descripcion,
       cantidad: cantidad ?? this.cantidad,
@@ -44,11 +49,13 @@ class Producto {
       descuento: descuento ?? this.descuento,
       idCantidadIva: idCantidadIva ?? this.idCantidadIva,
       porcentajeIva: porcentajeIva ?? this.porcentajeIva,
+      descripcionAdicional: descripcionAdicional ?? this.descripcionAdicional,
     );
   }
 
   factory Producto.fromMap(Map<String, dynamic> map) {
     return Producto(
+      id: map['id'] ?? 0,
       codigo: map['codigo'].toString(),
       descripcion: map['descripcion'] ?? '',
       precio: double.tryParse(map['precio']?.toString() ?? '0') ?? 0,
@@ -56,16 +63,18 @@ class Producto {
       descuento: double.tryParse(map['descuento']?.toString() ?? '0') ?? 0,
       idCantidadIva: map['id_cantidad_iva'] ?? 1,
       porcentajeIva: double.tryParse(map['valor_iva']?.toString() ?? '0') ?? 0,
+      descripcionAdicional: map['descripcion_adicional']?.toString(),
     );
-  }
+  } 
 
-  Map<String, dynamic> toJson() => {
-    'codigo': codigo,
-    'descripcion': descripcion,
-    'cantidad': cantidad,
+  Map<String, dynamic> toJsonApi() => {
+    'id': id,
     'precio': precio,
+    'cantidad': cantidad.toInt(),
     'descuento': descuento,
+    'total_iva': valorIva,
+    'precio_total': totalConIva,
+    'descripcion_adicional': descripcionAdicional ?? '',
     'id_cantidad_iva': idCantidadIva,
-    'valor_iva': porcentajeIva,
   };
 }

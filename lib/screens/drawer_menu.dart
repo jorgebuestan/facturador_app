@@ -4,16 +4,16 @@ import '../helpers/DatabaseHelper.dart';
 import '../screens/login_screen.dart';
 import '../screens/nuevo_registro_screen.dart';
 import '../screens/factura_screen.dart';
+import '../screens/listado_facturas.dart';
+import '../screens/dashboard_screen.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
 
   Future<void> _logout(BuildContext context) async {
-    // Borra solo la sesión (tabla auth), NO borra la base de datos de negocio
     final db = await DatabaseHelper.database;
     await db.delete('auth');
 
-    // Redirige al login y elimina el stack previo
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => LoginScreen()),
       (Route<dynamic> route) => false,
@@ -38,8 +38,8 @@ class DrawerMenu extends StatelessWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
-              Navigator.of(dContext).pop(); // Cierra el diálogo
-              Navigator.of(context).pop(); // Cierra el drawer
+              Navigator.of(dContext).pop();
+              Navigator.of(context).pop();
               await _logout(context);
             },
             child: Text("Cerrar sesión"),
@@ -66,9 +66,9 @@ class DrawerMenu extends StatelessWidget {
                 children: [
                   Image.asset('assets/images/facplus_icon.png', height: 32),
                   SizedBox(width: 8),
-                  Text('FacPlus', 
+                  Text('FacPlus',
                     style: TextStyle(
-                      color: Colors.white, 
+                      color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -76,6 +76,16 @@ class DrawerMenu extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+          ListTile(
+            leading: Icon(Icons.dashboard),
+            title: Text('Menú principal', style: TextStyle(fontWeight: FontWeight.bold)),
+            onTap: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => DashboardScreen()),
+              );
+            },
           ),
           ListTile(
             leading: Icon(Icons.person),
@@ -136,15 +146,31 @@ class DrawerMenu extends StatelessWidget {
               ),
             ],
           ),
-          ListTile(
-            leading: Icon(Icons.receipt),
+          ExpansionTile(
+            leading: Icon(Icons.receipt_long),
             title: Text('Facturas', style: TextStyle(fontWeight: FontWeight.bold)),
-            onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => FacturaScreen()),
-              );
-            },
+            children: [
+              ListTile(
+                leading: Icon(Icons.add),
+                title: Text('Nueva factura', style: TextStyle(fontWeight: FontWeight.bold)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => FacturaScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.list),
+                title: Text('Ver emitidas', style: TextStyle(fontWeight: FontWeight.bold)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => ListadoFacturasScreen()),
+                  );
+                },
+              ),
+            ],
           ),
           ListTile(
             leading: Icon(Icons.note),
