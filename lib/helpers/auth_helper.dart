@@ -14,6 +14,7 @@ class AuthHelper {
     final tokenTimestamp = DateTime.tryParse(tokenTimestampStr);
     if (tokenTimestamp == null) {
       await db.delete('auth');
+      await db.delete('user');
       await _showExpiredDialog(context);
       return false;
     }
@@ -21,6 +22,7 @@ class AuthHelper {
     final expiry = tokenTimestamp.add(Duration(hours: 24));
     if (now.isAfter(expiry)) {
       await db.delete('auth');
+      await db.delete('user');
       await _showExpiredDialog(context);
       return false;
     }

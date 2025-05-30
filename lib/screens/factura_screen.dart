@@ -393,7 +393,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                                 elevation: 1,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
-                                ),
+                                ), 
                                 child: ListTile(
                                   title: Text(producto.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
                                   subtitle: Text('Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${(producto.porcentajeIva * 100).toStringAsFixed(0)}%'),

@@ -3,9 +3,10 @@ import '../screens/syncScreen.dart';
 import '../helpers/DatabaseHelper.dart';
 import '../screens/login_screen.dart';
 import '../screens/nuevo_registro_screen.dart';
-import '../screens/factura_screen.dart';
+import '../screens/factura_screen.dart'; 
 import '../screens/listado_facturas.dart';
-import '../screens/dashboard_screen.dart';
+import '../screens/dashboard_screen.dart'; 
+import '../screens/perfil_screen.dart';  
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
@@ -13,6 +14,7 @@ class DrawerMenu extends StatelessWidget {
   Future<void> _logout(BuildContext context) async {
     final db = await DatabaseHelper.database;
     await db.delete('auth');
+    await db.delete('user');
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => LoginScreen()),
@@ -90,7 +92,14 @@ class DrawerMenu extends StatelessWidget {
           ListTile(
             leading: Icon(Icons.person),
             title: Text('Perfil', style: TextStyle(fontWeight: FontWeight.bold)),
-            onTap: () {},
+            onTap: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => PerfilScreen(),
+                ),
+              );
+            },
           ),
           ExpansionTile(
             leading: Icon(Icons.folder),

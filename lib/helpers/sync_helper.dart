@@ -21,6 +21,7 @@ class SyncHelper {
     }
 
     if (type == SyncType.full) {
+      await obtenerPerfil(); nextStep();
       await obtenerClientes(); nextStep();
       await obtenerProductos(); nextStep();
       await obtenerEstablecimientos(); nextStep();
@@ -30,6 +31,7 @@ class SyncHelper {
       await obtenerProvincias(); nextStep();
       await obtenerCantones(); nextStep();
     } else {
+      await obtenerPerfil(); nextStep();
       await obtenerClientes(); nextStep();
       await obtenerProductos(); nextStep();
       await obtenerEstablecimientos(); nextStep();
@@ -44,6 +46,53 @@ class SyncHelper {
     final db = await DatabaseHelper.database;
     final auth = await db.query('auth', limit: 1);
     return auth.first;
+  }
+
+  static Future<void> obtenerPerfil() async {
+    final auth = await _getAuth();
+    final token = auth['token'];
+    final ruc = auth['ruc'];
+    final db = await DatabaseHelper.database;
+    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerPerfil");
+    final response = await http.post(
+      url,
+      body: jsonEncode({"ruc": ruc}),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final msg = data['message'];
+      // Armamos el mapa con solo los campos de la tabla
+      final userMap = {
+        "id": msg["id"],
+        "ruc": msg["ruc"],
+        "apellidos": msg["apellidos"],
+        "nombres": msg["nombres"],
+        "razon_social": msg["razon_social"],
+        "obligado_contabilidad": msg["obligado_contabilidad"],
+        "id_tipo_contribuyente": msg["id_tipo_contribuyente"],
+        "id_tipo_regimen": msg["id_tipo_regimen"],
+        "direccion": msg["direccion"],
+        "direccion_sucursal": msg["direccion_sucursal"],
+        "telefono": msg["telefono"],
+        "email": msg["email"],
+        "clave_firma": msg["clave_firma"],
+        "contribuyente_especial": msg["contribuyente_especial"],
+        "email_comprobante_electronico": msg["email_comprobante_electronico"],
+        "id_tipo_ambiente": msg["id_tipo_ambiente"],
+        "imprimir_ticket": msg["imprimir_ticket"],
+        "autorizar_comprobantes_automaticamente": msg["autorizar_comprobantes_automaticamente"],
+        "logo": data["logo"], // Usar el base64 del root, NO el de msg["logo"]
+        "extension_logo": data["extension_logo"],
+        "estado": msg["estado"],
+        "created_at": msg["created_at"],
+        "updated_at": msg["updated_at"],
+      };
+      await db.insert('user', userMap, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
   }
 
   static Future<void> obtenerClientes() async {

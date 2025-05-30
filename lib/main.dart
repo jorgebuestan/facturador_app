@@ -7,7 +7,11 @@ import 'helpers/DatabaseHelper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+<<<<<<< HEAD
   await DatabaseHelper.resetDatabase();
+=======
+  await DatabaseHelper.resetDatabase(); // Asegúrate de que la base de datos esté lista antes de iniciar la app
+>>>>>>> origin/jose
   runApp(FacPlusApp());
 }
 
@@ -18,7 +22,7 @@ class FacPlusApp extends StatelessWidget {
       title: 'FacPlus',
       debugShowCheckedModeBanner: false,
 
-      // ✅ Añade esto para permitir el uso de DatePicker y otros widgets localizados
+      // DatePicker y otros widgets localizados
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -28,8 +32,7 @@ class FacPlusApp extends StatelessWidget {
         Locale('es', 'ES'), // español
         Locale('en', 'US'), // inglés (opcional)
       ],
-      locale: Locale('es', 'ES'), // ✅ Fuerza el idioma a español (puedes quitar si quieres automático)
-
+      locale: Locale('es', 'ES'), // Fuerza el idioma a español
 
       onGenerateRoute: (settings) {
         switch (settings.name) {

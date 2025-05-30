@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:facturador_app/widgets/custom_button.dart';
 import '../helpers/DatabaseHelper.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:sqflite/sqflite.dart';
 import 'drawer_menu.dart';
 import 'package:facturador_app/config.dart';
 import 'dashboard_screen.dart';
+import 'package:facturador_app/helpers/api_helper.dart';
 
 class SyncScreen extends StatelessWidget {
   const SyncScreen({super.key});
@@ -70,30 +70,27 @@ class SyncScreen extends StatelessWidget {
     _mostrarDialogoCarga(context, "Sincronizando clientes...");
     try {
       final auth = await _getAuth();
-      final token = auth['token'];
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
 
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerClientes");
-      final response = await http.post(
-        url,
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerClientes",
         body: jsonEncode({"ruc": ruc}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var cliente in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var cliente in result.data['message']) {
           await db.insert('clientes', cliente, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Clientes sincronizados")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Clientes sincronizados")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -106,30 +103,27 @@ class SyncScreen extends StatelessWidget {
     _mostrarDialogoCarga(context, "Sincronizando productos...");
     try {
       final auth = await _getAuth();
-      final token = auth['token'];
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
 
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerProductos");
-      final response = await http.post(
-        url,
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerProductos",
         body: jsonEncode({"ruc": ruc}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('productos', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Productos sincronizados")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Productos sincronizados")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -142,30 +136,27 @@ class SyncScreen extends StatelessWidget {
     _mostrarDialogoCarga(context, "Sincronizando establecimientos...");
     try {
       final auth = await _getAuth();
-      final token = auth['token'];
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
 
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos");
-      final response = await http.post(
-        url,
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos",
         body: jsonEncode({"ruc": ruc}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('establecimientos', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Establecimientos sincronizados")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Establecimientos sincronizados")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -177,29 +168,24 @@ class SyncScreen extends StatelessWidget {
   Future<void> _obtenerActividadesEconomicas(BuildContext context) async {
     _mostrarDialogoCarga(context, "Sincronizando actividades económicas...");
     try {
-      final auth = await _getAuth();
-      final token = auth['token'];
       final db = await DatabaseHelper.database;
-
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas");
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas",
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('actividades_economicas', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Actividades económicas sincronizadas")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Actividades económicas sincronizadas")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -211,29 +197,24 @@ class SyncScreen extends StatelessWidget {
   Future<void> _obtenerProvincias(BuildContext context) async {
     _mostrarDialogoCarga(context, "Sincronizando provincias...");
     try {
-      final auth = await _getAuth();
-      final token = auth['token'];
       final db = await DatabaseHelper.database;
-
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerProvincias");
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerProvincias",
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('provincias', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Provincias sincronizadas")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Provincias sincronizadas")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -245,29 +226,24 @@ class SyncScreen extends StatelessWidget {
   Future<void> _obtenerCantones(BuildContext context) async {
     _mostrarDialogoCarga(context, "Sincronizando cantones...");
     try {
-      final auth = await _getAuth();
-      final token = auth['token'];
       final db = await DatabaseHelper.database;
-
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerCantones");
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerCantones",
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('cantones', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Cantones sincronizados")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Cantones sincronizados")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -280,30 +256,27 @@ class SyncScreen extends StatelessWidget {
     _mostrarDialogoCarga(context, "Sincronizando puntos de venta...");
     try {
       final auth = await _getAuth();
-      final token = auth['token'];
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
 
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerPuntosVenta");
-      final response = await http.post(
-        url,
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerPuntosVenta",
         body: jsonEncode({"ruc": ruc}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('puntos_venta', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Puntos de venta sincronizados")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Puntos de venta sincronizados")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -315,29 +288,24 @@ class SyncScreen extends StatelessWidget {
   Future<void> _obtenerFormasPago(BuildContext context) async {
     _mostrarDialogoCarga(context, "Sincronizando formas de pago...");
     try {
-      final auth = await _getAuth();
-      final token = auth['token'];
       final db = await DatabaseHelper.database;
-
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerFormasPago");
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/ObtenerFormasPago",
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['data']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['data']) {
           await db.insert('formas_pago', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Formas de pago sincronizadas")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Formas de pago sincronizadas")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -350,30 +318,27 @@ class SyncScreen extends StatelessWidget {
     _mostrarDialogoCarga(context, "Sincronizando facturas...");
     try {
       final auth = await _getAuth();
-      final token = auth['token'];
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
 
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarFacturas");
-      final response = await http.post(
-        url,
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/BuscarFacturas",
         body: jsonEncode({"ruc": ruc}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Facturas sincronizadas")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Facturas sincronizadas")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -386,30 +351,27 @@ class SyncScreen extends StatelessWidget {
     _mostrarDialogoCarga(context, "Sincronizando notas de crédito...");
     try {
       final auth = await _getAuth();
-      final token = auth['token'];
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
 
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarNotasCredito");
-      final response = await http.post(
-        url,
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/BuscarNotasCredito",
         body: jsonEncode({"ruc": ruc}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('notas_credito', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Notas de crédito sincronizadas")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Notas de crédito sincronizadas")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -422,36 +384,49 @@ class SyncScreen extends StatelessWidget {
     _mostrarDialogoCarga(context, "Sincronizando guías de remisión...");
     try {
       final auth = await _getAuth();
-      final token = auth['token'];
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
 
-      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarGuiasRemision");
-      final response = await http.post(
-        url,
+      final result = await ApiHelper.post(
+        context,
+        "${AppConfig.baseUrl}/api/movil/BuscarGuiasRemision",
         body: jsonEncode({"ruc": ruc}),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
-        },
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        for (var item in data['message']) {
+      Navigator.of(context).pop();
+
+      if (result.success) {
+        for (var item in result.data['message']) {
           await db.insert('guias_remision', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Guías de remisión sincronizadas")),
+        );
+      } else {
+        _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Guías de remisión sincronizadas")),
-      );
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Error al sincronizar guías de remisión: $e")),
       );
     }
+  }
+
+  void _mostrarErrorDialog(BuildContext context, String? title, String? message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title ?? "Error"),
+        content: Text(message ?? "Ocurrió un error inesperado."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text("Aceptar"),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _mostrarDatos(BuildContext context, String tabla) async {

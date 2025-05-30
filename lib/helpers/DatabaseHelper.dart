@@ -37,11 +37,46 @@ class DatabaseHelper {
           id INTEGER PRIMARY KEY,
           email TEXT,
           password TEXT,
-          token TEXT,
-          token_timestamp TEXT,
           ruc TEXT,
+          tipo_plan TEXT,
+          fecha_expiracion_plan TEXT,
+          fecha_emision_firma TEXT,
+          fecha_expiracion_firma TEXT,
           dias_expiracion INTEGER,
-          fecha_expiracion TEXT
+          transacciones_disponibles INTEGER,
+          transacciones_totales INTEGER,
+          transacciones_consumidas INTEGER,
+          autoridad_certificacion TEXT,
+          token TEXT,
+          token_timestamp TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS user (
+          id INTEGER PRIMARY KEY,
+          ruc TEXT,
+          apellidos TEXT,
+          nombres TEXT,
+          razon_social TEXT,
+          obligado_contabilidad BOOLEAN,
+          id_tipo_contribuyente INTEGER,
+          id_tipo_regimen INTEGER,
+          direccion TEXT,
+          direccion_sucursal TEXT,
+          telefono TEXT,
+          email TEXT,
+          clave_firma TEXT,
+          contribuyente_especial BOOLEAN,
+          email_comprobante_electronico TEXT,
+          id_tipo_ambiente INTEGER,
+          imprimir_ticket BOOLEAN,
+          autorizar_comprobantes_automaticamente BOOLEAN,
+          logo TEXT,
+          extension_logo TEXT,
+          estado INTEGER,
+          created_at TEXT,
+          updated_at TEXT
         )
       ''');
 
@@ -159,6 +194,7 @@ class DatabaseHelper {
           nombre_comercial TEXT,
           direccion TEXT,
           logo TEXT,
+          extension_logo TEXT,
           estado BOOLEAN,
           created_at TEXT,
           updated_at TEXT
@@ -312,17 +348,52 @@ class DatabaseHelper {
 
   static Future<void> _createTables(Database db) async {
     await db.execute('''
-      CREATE TABLE IF NOT EXISTS auth (
-        id INTEGER PRIMARY KEY,
-        email TEXT,
-        password TEXT,
-        token TEXT,
-        token_timestamp TEXT,
-        ruc TEXT,
-        dias_expiracion INTEGER,
-        fecha_expiracion TEXT
-      )
-    ''');
+        CREATE TABLE IF NOT EXISTS auth (
+          id INTEGER PRIMARY KEY,
+          email TEXT,
+          password TEXT,
+          ruc TEXT,
+          tipo_plan TEXT,
+          fecha_expiracion_plan TEXT,
+          fecha_emision_firma TEXT,
+          fecha_expiracion_firma TEXT,
+          dias_expiracion INTEGER,
+          transacciones_disponibles INTEGER,
+          transacciones_totales INTEGER,
+          transacciones_consumidas INTEGER,
+          autoridad_certificacion TEXT,
+          token TEXT,
+          token_timestamp TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS user (
+          id INTEGER PRIMARY KEY,
+          ruc TEXT,
+          apellidos TEXT,
+          nombres TEXT,
+          razon_social TEXT,
+          obligado_contabilidad BOOLEAN,
+          id_tipo_contribuyente INTEGER,
+          id_tipo_regimen INTEGER,
+          direccion TEXT,
+          direccion_sucursal TEXT,
+          telefono TEXT,
+          email TEXT,
+          clave_firma TEXT,
+          contribuyente_especial BOOLEAN,
+          email_comprobante_electronico TEXT,
+          id_tipo_ambiente INTEGER,
+          imprimir_ticket BOOLEAN,
+          autorizar_comprobantes_automaticamente BOOLEAN,
+          logo TEXT,
+          extension_logo TEXT,
+          estado INTEGER,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''');
 
     await db.execute('''
       CREATE TABLE IF NOT EXISTS clientes (
@@ -438,6 +509,7 @@ class DatabaseHelper {
           nombre_comercial TEXT,
           direccion TEXT,
           logo TEXT,
+          extension_logo TEXT,
           estado BOOLEAN,
           created_at TEXT,
           updated_at TEXT
