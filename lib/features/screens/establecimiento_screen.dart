@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:facturador_app/widgets/custom_button.dart';
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/helpers/api_helper.dart';
-import 'package:facturador_app/config.dart';
+import 'package:facturador_app/app/shared/widgets/custom_button.dart';
+import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/helpers/api_helper.dart';
+import 'package:facturador_app/app/constant/config.dart';
 import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 import 'dart:convert';
@@ -66,7 +66,8 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       );
       if (result.isNotEmpty) {
         _selectedActividadId = actividadId.toString();
-        _actividadController.text = (result.first['descripcion'] ?? '').toString();
+        _actividadController.text =
+            (result.first['descripcion'] ?? '').toString();
       } else {
         _selectedActividadId = null;
         _actividadController.text = '';
@@ -100,12 +101,14 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       });
 
       final db = await DatabaseHelper.database;
-      final results = await db.query(
-        'cantones',
-        where: 'id_provincia = ?',
-        whereArgs: [provinciaId],
-        orderBy: 'nombre ASC'
-      ).timeout(Duration(seconds: 5));
+      final results = await db
+          .query(
+            'cantones',
+            where: 'id_provincia = ?',
+            whereArgs: [provinciaId],
+            orderBy: 'nombre ASC',
+          )
+          .timeout(Duration(seconds: 5));
 
       if (mounted && provinciaId == _selectedProvinciaId) {
         setState(() {
@@ -169,50 +172,57 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
   void _showErrorDialog(String campo, String mensaje) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error, color: Colors.red, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  "Error en $campo",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.red),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.red,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.6,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error, color: Colors.red, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      "Error en $campo",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.red,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.red,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
@@ -220,73 +230,96 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.check_circle, color: Colors.green, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  widget.establecimiento != null ? "¡Modificación exitosa!" : "¡Registro exitoso!",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.green[800]),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx); // Cierra el diálogo
-                      onAccept(); // Ejecuta la acción de aceptar
-                    },
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.green,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.5,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      widget.establecimiento != null
+                          ? "¡Modificación exitosa!"
+                          : "¡Registro exitoso!",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.green[800],
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(ctx); // Cierra el diálogo
+                          onAccept(); // Ejecuta la acción de aceptar
+                        },
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.green,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
   void _saveEstablecimiento() async {
     // Validaciones
     if (_numeroController.text.trim().isEmpty) {
-      _showErrorDialog("Número", "Debe ingresar el número del establecimiento.");
+      _showErrorDialog(
+        "Número",
+        "Debe ingresar el número del establecimiento.",
+      );
       return;
     }
     int? numeroEstablecimiento = int.tryParse(_numeroController.text.trim());
-    if (numeroEstablecimiento == null || numeroEstablecimiento < 1 || numeroEstablecimiento > 999) {
-      _showErrorDialog("Número", "El número de establecimiento debe ser un número entre 1 y 999.");
+    if (numeroEstablecimiento == null ||
+        numeroEstablecimiento < 1 ||
+        numeroEstablecimiento > 999) {
+      _showErrorDialog(
+        "Número",
+        "El número de establecimiento debe ser un número entre 1 y 999.",
+      );
       return;
     }
     if (_nombreController.text.trim().isEmpty) {
-      _showErrorDialog("Nombre Comercial", "Debe ingresar el nombre comercial.");
+      _showErrorDialog(
+        "Nombre Comercial",
+        "Debe ingresar el nombre comercial.",
+      );
       return;
     }
     if (_selectedActividadId == null) {
-      _showErrorDialog("Actividad Económica", "Debe seleccionar una actividad económica de la lista.");
+      _showErrorDialog(
+        "Actividad Económica",
+        "Debe seleccionar una actividad económica de la lista.",
+      );
       return;
     }
     if (_selectedProvinciaId == null) {
@@ -307,7 +340,10 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       return;
     }
     if (telefono1.length != 10 || !RegExp(r'^\d{10}$').hasMatch(telefono1)) {
-      _showErrorDialog("Teléfono 1", "El teléfono debe tener exactamente 10 dígitos numéricos.");
+      _showErrorDialog(
+        "Teléfono 1",
+        "El teléfono debe tener exactamente 10 dígitos numéricos.",
+      );
       return;
     }
     String email = _emailController.text.trim();
@@ -316,7 +352,10 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       return;
     }
     if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w{2,}$").hasMatch(email)) {
-      _showErrorDialog("Email", "El correo electrónico ingresado no es válido.");
+      _showErrorDialog(
+        "Email",
+        "El correo electrónico ingresado no es válido.",
+      );
       return;
     }
 
@@ -339,16 +378,20 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
     String telefono2 = _telefono2Controller.text.trim();
     if (telefono2.isNotEmpty) {
       if (telefono2.length != 10 || !RegExp(r'^\d{10}$').hasMatch(telefono2)) {
-        _showErrorDialog("Teléfono 2", "El teléfono 2 debe tener exactamente 10 dígitos numéricos o dejarse vacío.");
+        _showErrorDialog(
+          "Teléfono 2",
+          "El teléfono 2 debe tener exactamente 10 dígitos numéricos o dejarse vacío.",
+        );
         return;
       }
       body["telefono2"] = telefono2;
     }
 
     final isModificacion = widget.establecimiento != null;
-    final endpoint = isModificacion
-        ? "${AppConfig.baseUrl}/api/movil/ActualizarEstablecimiento"
-        : "${AppConfig.baseUrl}/api/movil/RegistrarEstablecimiento";
+    final endpoint =
+        isModificacion
+            ? "${AppConfig.baseUrl}/api/movil/ActualizarEstablecimiento"
+            : "${AppConfig.baseUrl}/api/movil/RegistrarEstablecimiento";
 
     final result = await ApiHelper.post(
       context,
@@ -381,7 +424,11 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
           whereArgs: [numeroEstablecimiento],
         );
       } else {
-        await db.insert('establecimientos', establecimientoSqlite, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'establecimientos',
+          establecimientoSqlite,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
 
       _showSuccessDialog(
@@ -432,13 +479,18 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
               children: [
                 IconButton(
                   icon: Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => NuevoRegistroScreen(initialTab: 2)),
-                  ),
+                  onPressed:
+                      () => Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NuevoRegistroScreen(initialTab: 2),
+                        ),
+                      ),
                 ),
                 Text(
-                  widget.establecimiento != null ? 'Modificar \nEstablecimiento' : 'Nuevo Establecimiento',
+                  widget.establecimiento != null
+                      ? 'Modificar \nEstablecimiento'
+                      : 'Nuevo Establecimiento',
                   textAlign: TextAlign.center, // <-- Agrega esto
                   style: TextStyle(
                     color: Colors.white,
@@ -447,7 +499,11 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: Image.asset('assets/images/ayuda.png', width: 24, height: 24),
+                  icon: Image.asset(
+                    'assets/images/ayuda.png',
+                    width: 24,
+                    height: 24,
+                  ),
                   onPressed: () {},
                 ),
               ],
@@ -504,13 +560,19 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                         borderRadius: BorderRadius.circular(8),
                         borderSide: BorderSide(color: Color(0xFF090452)),
                       ),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      suffixIcon: _loadingActividades
-                          ? Padding(
-                              padding: EdgeInsets.all(12),
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : null,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      suffixIcon:
+                          _loadingActividades
+                              ? Padding(
+                                padding: EdgeInsets.all(12),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : null,
                     ),
                     onChanged: _searchActividades,
                   ),
@@ -536,8 +598,10 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                             subtitle: Text(actividad['codigo']),
                             onTap: () {
                               setState(() {
-                                _selectedActividadId = actividad['id'].toString();
-                                _actividadController.text = actividad['descripcion'];
+                                _selectedActividadId =
+                                    actividad['id'].toString();
+                                _actividadController.text =
+                                    actividad['descripcion'];
                                 _actividadesSugeridas = [];
                               });
                             },
@@ -563,37 +627,43 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                   _loadingProvincias
                       ? CircularProgressIndicator()
                       : DropdownButtonFormField<int>(
-                          value: _selectedProvinciaId,
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Color(0xFF090452)),
-                            ),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        value: _selectedProvinciaId,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(color: Color(0xFF090452)),
                           ),
-                          isExpanded: true,
-                          items: _provincias.map((provincia) {
-                            return DropdownMenuItem<int>(
-                              value: provincia['id'],
-                              child: Container(
-                                constraints: BoxConstraints(maxWidth: maxPopupWidth),
-                                child: Text(
-                                  provincia['nombre'],
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedProvinciaId = value;
-                              _selectedCantonId = null;
-                            });
-                            _loadCantones(value!);
-                          },
-                          hint: Text('Seleccione una provincia'),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                         ),
+                        isExpanded: true,
+                        items:
+                            _provincias.map((provincia) {
+                              return DropdownMenuItem<int>(
+                                value: provincia['id'],
+                                child: Container(
+                                  constraints: BoxConstraints(
+                                    maxWidth: maxPopupWidth,
+                                  ),
+                                  child: Text(
+                                    provincia['nombre'],
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedProvinciaId = value;
+                            _selectedCantonId = null;
+                          });
+                          _loadCantones(value!);
+                        },
+                        hint: Text('Seleccione una provincia'),
+                      ),
                   SizedBox(height: 16),
                   _buildCantonDropdown(),
                   SizedBox(height: 16),
@@ -615,7 +685,11 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   ),
                   SizedBox(height: 16),
-                  _buildTextField('Email', _emailController, keyboardType: TextInputType.emailAddress),
+                  _buildTextField(
+                    'Email',
+                    _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
                   SizedBox(height: 32),
                   Container(
                     height: 2,
@@ -712,43 +786,45 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
         SizedBox(height: 8),
         _cantones.isEmpty
             ? Container(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: CircularProgressIndicator(),
-                ),
-              )
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator()),
+            )
             : DropdownButtonFormField<int>(
-                value: _selectedCantonId,
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Color(0xFF090452)),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              value: _selectedCantonId,
+              decoration: InputDecoration(
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(color: Color(0xFF090452)),
                 ),
-                isExpanded: true,
-                items: _cantones.map((canton) {
-                  return DropdownMenuItem<int>(
-                    value: canton['id'],
-                    child: Container(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.of(context).size.width * 0.8,
-                      ),
-                      child: Text(
-                        canton['nombre'],
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    ),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _selectedCantonId = value;
-                  });
-                },
-                hint: Text('Seleccione un cantón'),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
+              isExpanded: true,
+              items:
+                  _cantones.map((canton) {
+                    return DropdownMenuItem<int>(
+                      value: canton['id'],
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.8,
+                        ),
+                        child: Text(
+                          canton['nombre'],
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  _selectedCantonId = value;
+                });
+              },
+              hint: Text('Seleccione un cantón'),
+            ),
       ],
     );
   }

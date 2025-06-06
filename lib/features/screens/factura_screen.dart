@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../helpers/DatabaseHelper.dart';
-import '../models/cliente.dart';
-import '../models/producto.dart';
-import '../widgets/cliente_modal.dart';
-import '../widgets/editar_producto_modal.dart';
+import '../../controller/models/cliente.dart';
+import '../../controller/models/producto.dart';
+import '../../app/shared/widgets/cliente_modal.dart';
+import '../../app/shared/widgets/editar_producto_modal.dart';
 import 'listado_facturas.dart';
 
 class FacturaScreen extends StatefulWidget {
@@ -24,7 +24,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
   @override
   void initState() {
     super.initState();
-     print("🟢 initState ejecutado"); // <--- Confirmación
+    print("🟢 initState ejecutado"); // <--- Confirmación
     cargarIvas();
     cargarPuntos();
     cargarFormasPago();
@@ -72,10 +72,12 @@ class _FacturaScreenState extends State<FacturaScreen> {
       orElse: () => {},
     );
 
-    if (clienteSeleccionado == null || productos.isEmpty || puntoSeleccionado.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Completa todos los campos')),
-      );
+    if (clienteSeleccionado == null ||
+        productos.isEmpty ||
+        puntoSeleccionado.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Completa todos los campos')));
       return;
     }
 
@@ -106,7 +108,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
       for (final p in productos) {
         await db.insert('facturas_detalle', {
           'id_factura': facturaId,
-          'id_producto': p.id, 
+          'id_producto': p.id,
           'descripcion_producto': p.descripcion,
           'id_cantidad_iva': p.idCantidadIva,
           'codigo_ice': '',
@@ -121,9 +123,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
         });
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Factura guardada localmente')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Factura guardada localmente')));
 
       // Limpiar campos
       setState(() {
@@ -142,69 +144,100 @@ class _FacturaScreenState extends State<FacturaScreen> {
         context,
         MaterialPageRoute(builder: (_) => ListadoFacturasScreen()),
       );
-
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al guardar factura: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error al guardar factura: $e')));
     }
   }
 
   void mostrarDesgloseFactura() {
-  // Agrupar IVA por porcentaje (excluyendo IVA 0%)
-  final Map<int, double> ivaAgrupado = {};
-  for (final p in productos) {
-    final porcentaje = (p.porcentajeIva * 100).round();
-    if (porcentaje == 0) continue;
-    ivaAgrupado.update(porcentaje, (value) => value + p.valorIva,
-        ifAbsent: () => p.valorIva);
-  }
+    // Agrupar IVA por porcentaje (excluyendo IVA 0%)
+    final Map<int, double> ivaAgrupado = {};
+    for (final p in productos) {
+      final porcentaje = (p.porcentajeIva * 100).round();
+      if (porcentaje == 0) continue;
+      ivaAgrupado.update(
+        porcentaje,
+        (value) => value + p.valorIva,
+        ifAbsent: () => p.valorIva,
+      );
+    }
 
-  final totalCalculado = subtotal + totalIva - totalDescuento;
+    final totalCalculado = subtotal + totalIva - totalDescuento;
 
-  showDialog(
-    context: context,
-    builder: (_) => AlertDialog(
-      title: Text('Total de la Factura'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(children: [Expanded(child: Text('Subtotal')), Text('\$${subtotal.toStringAsFixed(2)}')]),
-          for (final entry in ivaAgrupado.entries)
-            Row(children: [
-              Expanded(child: Text('IVA ${entry.key}%')),
-              Text('\$${entry.value.toStringAsFixed(2)}')
-            ]),
-          Row(children: [Expanded(child: Text('Descuento')), Text('\$${totalDescuento.toStringAsFixed(2)}')]),
-          Divider(),
-          Row(
-            children: [
-              Expanded(child: Text('Total', style: TextStyle(fontWeight: FontWeight.bold))),
-              Text('\$${totalCalculado.toStringAsFixed(2)}', style: TextStyle(fontWeight: FontWeight.bold)),
+    showDialog(
+      context: context,
+      builder:
+          (_) => AlertDialog(
+            title: Text('Total de la Factura'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text('Subtotal')),
+                    Text('\$${subtotal.toStringAsFixed(2)}'),
+                  ],
+                ),
+                for (final entry in ivaAgrupado.entries)
+                  Row(
+                    children: [
+                      Expanded(child: Text('IVA ${entry.key}%')),
+                      Text('\$${entry.value.toStringAsFixed(2)}'),
+                    ],
+                  ),
+                Row(
+                  children: [
+                    Expanded(child: Text('Descuento')),
+                    Text('\$${totalDescuento.toStringAsFixed(2)}'),
+                  ],
+                ),
+                Divider(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Total',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    Text(
+                      '\$${totalCalculado.toStringAsFixed(2)}',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text('Cerrar'),
+              ),
             ],
           ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text('Cerrar')),
-      ],
-    ),
-  );
-}
-
-
+    );
+  }
 
   Future<bool> confirmarSalida() async {
     final salir = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('¿Seguro que desea Salir?'),
-        content: Text('Si sales, se perderán todos los datos ingresados.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text('Salir')),
-        ],
-      ),
+      builder:
+          (context) => AlertDialog(
+            title: Text('¿Seguro que desea Salir?'),
+            content: Text('Si sales, se perderán todos los datos ingresados.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text('Cancelar'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text('Salir'),
+              ),
+            ],
+          ),
     );
     return salir ?? false;
   }
@@ -225,16 +258,25 @@ class _FacturaScreenState extends State<FacturaScreen> {
             children: [
               DropdownButtonFormField<int>(
                 value: puntoSeleccionadoId,
-                decoration: InputDecoration(labelText: 'Punto de Emisión', border: OutlineInputBorder()),
-                items: puntosCombinados.map((p) {
-                  final id = p['id'] as int;
-                  final establecimiento = p['numero_establecimiento'].toString().padLeft(3, '0');
-                  final punto = p['numero_punto_venta'].toString().padLeft(3, '0');
-                  return DropdownMenuItem(
-                    value: id,
-                    child: Text('$establecimiento - $punto'),
-                  );
-                }).toList(),
+                decoration: InputDecoration(
+                  labelText: 'Punto de Emisión',
+                  border: OutlineInputBorder(),
+                ),
+                items:
+                    puntosCombinados.map((p) {
+                      final id = p['id'] as int;
+                      final establecimiento = p['numero_establecimiento']
+                          .toString()
+                          .padLeft(3, '0');
+                      final punto = p['numero_punto_venta'].toString().padLeft(
+                        3,
+                        '0',
+                      );
+                      return DropdownMenuItem(
+                        value: id,
+                        child: Text('$establecimiento - $punto'),
+                      );
+                    }).toList(),
                 onChanged: (value) {
                   setState(() => puntoSeleccionadoId = value);
                 },
@@ -257,15 +299,19 @@ class _FacturaScreenState extends State<FacturaScreen> {
                     );
                   }).toList();
                 },
-                items: formasPago.map((f) {
-                  final id = int.tryParse(f['id'].toString()) ?? 0;
-                  final descripcion = f['descripcion'].toString();
-                  return DropdownMenuItem<int>(
-                    value: id,
-                    child: Text(descripcion), // se muestra completo en el menú abierto
-                  );
-                }).toList(),
-                onChanged: (val) => setState(() => formaPagoSeleccionadaId = val),
+                items:
+                    formasPago.map((f) {
+                      final id = int.tryParse(f['id'].toString()) ?? 0;
+                      final descripcion = f['descripcion'].toString();
+                      return DropdownMenuItem<int>(
+                        value: id,
+                        child: Text(
+                          descripcion,
+                        ), // se muestra completo en el menú abierto
+                      );
+                    }).toList(),
+                onChanged:
+                    (val) => setState(() => formaPagoSeleccionadaId = val),
               ),
               SizedBox(height: 12),
               InkWell(
@@ -303,7 +349,8 @@ class _FacturaScreenState extends State<FacturaScreen> {
                     context: context,
                     builder: (_) => ClienteModal(),
                   );
-                  if (cliente != null) setState(() => clienteSeleccionado = cliente);
+                  if (cliente != null)
+                    setState(() => clienteSeleccionado = cliente);
                 },
                 child: InputDecorator(
                   decoration: InputDecoration(
@@ -311,7 +358,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
                     border: OutlineInputBorder(),
                     suffixIcon: Icon(Icons.search),
                   ),
-                  child: Text(clienteSeleccionado?.nombre ?? 'Seleccionar cliente'),
+                  child: Text(
+                    clienteSeleccionado?.nombre ?? 'Seleccionar cliente',
+                  ),
                 ),
               ),
               SizedBox(height: 12),
@@ -324,17 +373,27 @@ class _FacturaScreenState extends State<FacturaScreen> {
                   return Card(
                     margin: EdgeInsets.symmetric(vertical: 4),
                     child: ListTile(
-                      title: Text(p.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
+                      title: Text(
+                        p.descripcion,
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Cantidad: ${p.cantidad.toInt()}'),
                           Text('Precio: \$${p.precio.toStringAsFixed(2)}'),
-                          Text('Descuento: \$${p.descuento.toStringAsFixed(2)}'),
-                          Text('IVA: ${(p.porcentajeIva * 100).toStringAsFixed(0)}%'),
+                          Text(
+                            'Descuento: \$${p.descuento.toStringAsFixed(2)}',
+                          ),
+                          Text(
+                            'IVA: ${(p.porcentajeIva * 100).toStringAsFixed(0)}%',
+                          ),
                           Text('Total: \$${p.totalConIva.toStringAsFixed(2)}'),
-                          if (p.descripcionAdicional != null && p.descripcionAdicional!.isNotEmpty)
-                            Text('Descripción adicional: ${p.descripcionAdicional}'),
+                          if (p.descripcionAdicional != null &&
+                              p.descripcionAdicional!.isNotEmpty)
+                            Text(
+                              'Descripción adicional: ${p.descripcionAdicional}',
+                            ),
                         ],
                       ),
                       trailing: IconButton(
@@ -342,7 +401,11 @@ class _FacturaScreenState extends State<FacturaScreen> {
                         onPressed: () => setState(() => productos.removeAt(i)),
                       ),
                       onTap: () async {
-                        final actualizado = await mostrarEditarProductoModal(context, p, listaIvas);
+                        final actualizado = await mostrarEditarProductoModal(
+                          context,
+                          p,
+                          listaIvas,
+                        );
                         if (actualizado != null) {
                           setState(() => productos[i] = actualizado);
                         }
@@ -360,59 +423,72 @@ class _FacturaScreenState extends State<FacturaScreen> {
 
                   showDialog(
                     context: context,
-                    builder: (_) => AlertDialog(
-                      title: Text('Selecciona un producto'),
-                      content: SizedBox(
-                        width: double.maxFinite,
-                        height: 400,
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: data.length,
-                          itemBuilder: (_, i) {
-                            final item = data[i];
-                            try {
-                              final ivaRow = listaIvas.firstWhere(
-                                (e) => e['id'] == item['id_cantidad_iva'],
-                                orElse: () => {'valor': 0.0},
-                              );
+                    builder:
+                        (_) => AlertDialog(
+                          title: Text('Selecciona un producto'),
+                          content: SizedBox(
+                            width: double.maxFinite,
+                            height: 400,
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: data.length,
+                              itemBuilder: (_, i) {
+                                final item = data[i];
+                                try {
+                                  final ivaRow = listaIvas.firstWhere(
+                                    (e) => e['id'] == item['id_cantidad_iva'],
+                                    orElse: () => {'valor': 0.0},
+                                  );
 
-                              final producto = Producto(
-                                id: item['id'] as int,
-                                codigo: item['codigo'].toString(),
-                                descripcion: item['descripcion'].toString(),
-                                precio: (item['precio'] as num).toDouble(),
-                                cantidad: 1,
-                                descuento: 0.0,
-                                idCantidadIva: (item['id_cantidad_iva'] as int? ?? 0),
-                                porcentajeIva: (ivaRow['valor'] as num).toDouble(),
-                                descripcionAdicional: item['descripcion_adicional']?.toString() ?? '',  
-                              );
+                                  final producto = Producto(
+                                    id: item['id'] as int,
+                                    codigo: item['codigo'].toString(),
+                                    descripcion: item['descripcion'].toString(),
+                                    precio: (item['precio'] as num).toDouble(),
+                                    cantidad: 1,
+                                    descuento: 0.0,
+                                    idCantidadIva:
+                                        (item['id_cantidad_iva'] as int? ?? 0),
+                                    porcentajeIva:
+                                        (ivaRow['valor'] as num).toDouble(),
+                                    descripcionAdicional:
+                                        item['descripcion_adicional']
+                                            ?.toString() ??
+                                        '',
+                                  );
 
-                              return Card(
-                                margin: EdgeInsets.symmetric(vertical: 6),
-                                elevation: 1,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ), 
-                                child: ListTile(
-                                  title: Text(producto.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
-                                  subtitle: Text('Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${(producto.porcentajeIva * 100).toStringAsFixed(0)}%'),
-                                  onTap: () {
-                                    Navigator.of(context).pop();
-                                    agregarProducto(producto);
-                                  },
-                                ),
-                              );
-                            } catch (e) {
-                              return ListTile(
-                                title: Text('Producto inválido'),
-                                subtitle: Text('Error: $e'),
-                              );
-                            }
-                          },
+                                  return Card(
+                                    margin: EdgeInsets.symmetric(vertical: 6),
+                                    elevation: 1,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: ListTile(
+                                      title: Text(
+                                        producto.descripcion,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        'Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${(producto.porcentajeIva * 100).toStringAsFixed(0)}%',
+                                      ),
+                                      onTap: () {
+                                        Navigator.of(context).pop();
+                                        agregarProducto(producto);
+                                      },
+                                    ),
+                                  );
+                                } catch (e) {
+                                  return ListTile(
+                                    title: Text('Producto inválido'),
+                                    subtitle: Text('Error: $e'),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
                   );
                 },
               ),
@@ -428,14 +504,20 @@ class _FacturaScreenState extends State<FacturaScreen> {
                       style: TextButton.styleFrom(padding: EdgeInsets.zero),
                     ),
                     Container(
-                      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                      padding: EdgeInsets.symmetric(
+                        vertical: 8,
+                        horizontal: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.grey[200],
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         'Total: \$${total.toStringAsFixed(2)}',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
                   ],
@@ -448,7 +530,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Color(0xFFFF9600),
                   padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ],

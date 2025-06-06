@@ -1,8 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:facturador_app/config.dart';
-import '../helpers/DatabaseHelper.dart';
+import 'package:facturador_app/app/constant/config.dart';
+import 'DatabaseHelper.dart';
 
 enum SyncType { full, partial }
 
@@ -21,25 +21,42 @@ class SyncHelper {
     }
 
     if (type == SyncType.full) {
-      await obtenerPerfil(); nextStep();
-      await obtenerClientes(); nextStep();
-      await obtenerProductos(); nextStep();
-      await obtenerEstablecimientos(); nextStep();
-      await obtenerPuntosVenta(); nextStep();
-      await obtenerFormasPago(); nextStep();
-      await obtenerActividadesEconomicas(); nextStep();
-      await obtenerProvincias(); nextStep();
-      await obtenerCantones(); nextStep();
+      await obtenerPerfil();
+      nextStep();
+      await obtenerClientes();
+      nextStep();
+      await obtenerProductos();
+      nextStep();
+      await obtenerEstablecimientos();
+      nextStep();
+      await obtenerPuntosVenta();
+      nextStep();
+      await obtenerFormasPago();
+      nextStep();
+      await obtenerActividadesEconomicas();
+      nextStep();
+      await obtenerProvincias();
+      nextStep();
+      await obtenerCantones();
+      nextStep();
     } else {
-      await obtenerPerfil(); nextStep();
-      await obtenerClientes(); nextStep();
-      await obtenerProductos(); nextStep();
-      await obtenerEstablecimientos(); nextStep();
-      await obtenerPuntosVenta(); nextStep();
+      await obtenerPerfil();
+      nextStep();
+      await obtenerClientes();
+      nextStep();
+      await obtenerProductos();
+      nextStep();
+      await obtenerEstablecimientos();
+      nextStep();
+      await obtenerPuntosVenta();
+      nextStep();
     }
-    await obtenerFacturas(); nextStep();
-    await obtenerNotasCredito(); nextStep();
-    await obtenerGuiasRemision(); nextStep();
+    await obtenerFacturas();
+    nextStep();
+    await obtenerNotasCredito();
+    nextStep();
+    await obtenerGuiasRemision();
+    nextStep();
   }
 
   static Future<Map<String, dynamic>> _getAuth() async {
@@ -59,7 +76,7 @@ class SyncHelper {
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
@@ -84,14 +101,19 @@ class SyncHelper {
         "email_comprobante_electronico": msg["email_comprobante_electronico"],
         "id_tipo_ambiente": msg["id_tipo_ambiente"],
         "imprimir_ticket": msg["imprimir_ticket"],
-        "autorizar_comprobantes_automaticamente": msg["autorizar_comprobantes_automaticamente"],
+        "autorizar_comprobantes_automaticamente":
+            msg["autorizar_comprobantes_automaticamente"],
         "logo": data["logo"], // Usar el base64 del root, NO el de msg["logo"]
         "extension_logo": data["extension_logo"],
         "estado": msg["estado"],
         "created_at": msg["created_at"],
         "updated_at": msg["updated_at"],
       };
-      await db.insert('user', userMap, conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert(
+        'user',
+        userMap,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
     }
   }
 
@@ -106,13 +128,17 @@ class SyncHelper {
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var cliente in data['message']) {
-        await db.insert('clientes', cliente, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'clientes',
+          cliente,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -128,13 +154,17 @@ class SyncHelper {
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('productos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'productos',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -144,19 +174,25 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos");
+    final url = Uri.parse(
+      "${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos",
+    );
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('establecimientos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'establecimientos',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -172,13 +208,17 @@ class SyncHelper {
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('puntos_venta', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'puntos_venta',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -192,13 +232,17 @@ class SyncHelper {
       url,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['data']) {
-        await db.insert('formas_pago', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'formas_pago',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -207,18 +251,24 @@ class SyncHelper {
     final auth = await _getAuth();
     final token = auth['token'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas");
+    final url = Uri.parse(
+      "${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas",
+    );
     final response = await http.post(
       url,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('actividades_economicas', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'actividades_economicas',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -232,13 +282,17 @@ class SyncHelper {
       url,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('provincias', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'provincias',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -252,13 +306,17 @@ class SyncHelper {
       url,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('cantones', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'cantones',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -274,13 +332,17 @@ class SyncHelper {
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'facturas',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -296,13 +358,17 @@ class SyncHelper {
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('notas_credito', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'notas_credito',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }
@@ -318,13 +384,17 @@ class SyncHelper {
       body: jsonEncode({"ruc": ruc}),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
+        'Authorization': 'Bearer $token',
       },
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
-        await db.insert('guias_remision', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'guias_remision',
+          item,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
     }
   }

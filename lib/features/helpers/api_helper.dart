@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/screens/welcome_screen.dart';
+import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/welcome_screen.dart';
 
 class ApiResult {
   final bool success;
@@ -49,24 +49,25 @@ class ApiHelper {
     await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (dContext) => AlertDialog(
-        title: Text("Sesión expirada"),
-        content: Text(
-          "Tu sesión ha expirado. Por favor, vuelve a iniciar sesión para continuar utilizando la aplicación.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dContext).pop();
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => WelcomeScreen()),
-                (route) => false,
-              );
-            },
-            child: Text("Aceptar"),
+      builder:
+          (dContext) => AlertDialog(
+            title: Text("Sesión expirada"),
+            content: Text(
+              "Tu sesión ha expirado. Por favor, vuelve a iniciar sesión para continuar utilizando la aplicación.",
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dContext).pop();
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => WelcomeScreen()),
+                    (route) => false,
+                  );
+                },
+                child: Text("Aceptar"),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -85,7 +86,8 @@ class ApiHelper {
         return ApiResult(
           success: false,
           errorTitle: "Sesión expirada",
-          errorMessage: "Tu sesión ha expirado. Por favor, inicia sesión nuevamente.",
+          errorMessage:
+              "Tu sesión ha expirado. Por favor, inicia sesión nuevamente.",
         );
       }
     }
@@ -117,12 +119,17 @@ class ApiHelper {
           if (error["message"] is Map) {
             // Convierte el mapa de errores en un string legible
             errorMsg = (error["message"] as Map).entries
-                .map((e) => "${e.key}: ${(e.value is List && e.value.isNotEmpty) ? e.value[0] : e.value}")
+                .map(
+                  (e) =>
+                      "${e.key}: ${(e.value is List && e.value.isNotEmpty) ? e.value[0] : e.value}",
+                )
                 .join('\n');
           } else if (error["message"] is List) {
             errorMsg = (error["message"] as List).join('\n');
           } else {
-            errorMsg = error["message"]?.toString() ?? error["DescripcionError"]?.toString();
+            errorMsg =
+                error["message"]?.toString() ??
+                error["DescripcionError"]?.toString();
           }
           return ApiResult(
             success: false,
@@ -136,7 +143,8 @@ class ApiHelper {
             success: false,
             statusCode: response.statusCode,
             errorTitle: "Error",
-            errorMessage: response.reasonPhrase ?? "Ocurrió un error inesperado.",
+            errorMessage:
+                response.reasonPhrase ?? "Ocurrió un error inesperado.",
           );
         }
       }

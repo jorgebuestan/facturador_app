@@ -1,6 +1,5 @@
-
 import 'package:flutter/material.dart';
-import '../models/producto.dart';
+import '../../../controller/models/producto.dart';
 import 'package:flutter/services.dart';
 
 Future<Producto?> mostrarEditarProductoModal(
@@ -11,8 +10,12 @@ Future<Producto?> mostrarEditarProductoModal(
   final cantidadController = TextEditingController(
     text: producto.cantidad.toInt().toString(),
   );
-  final precioController = TextEditingController(text: producto.precio.toStringAsFixed(2));
-  final descuentoController = TextEditingController(text: producto.descuento.toStringAsFixed(2)); 
+  final precioController = TextEditingController(
+    text: producto.precio.toStringAsFixed(2),
+  );
+  final descuentoController = TextEditingController(
+    text: producto.descuento.toStringAsFixed(2),
+  );
   int idIvaSeleccionado = producto.idCantidadIva;
   final descripcionAdicionalController = TextEditingController(
     text: producto.descripcionAdicional ?? '',
@@ -34,9 +37,15 @@ Future<Producto?> mostrarEditarProductoModal(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Editar Producto', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'Editar Producto',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             SizedBox(height: 4),
-            Text(producto.descripcion, style: TextStyle(fontSize: 14, color: Colors.grey[700])),
+            Text(
+              producto.descripcion,
+              style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+            ),
           ],
         ),
         content: SingleChildScrollView(
@@ -47,9 +56,7 @@ Future<Producto?> mostrarEditarProductoModal(
                 controller: cantidadController,
                 decoration: InputDecoration(labelText: 'Cantidad'),
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               ),
               TextField(
                 controller: precioController,
@@ -76,12 +83,13 @@ Future<Producto?> mostrarEditarProductoModal(
               ),
               DropdownButtonFormField<int>(
                 value: idIvaSeleccionado,
-                items: listaIvas.map((iva) {
-                  return DropdownMenuItem<int>(
-                    value: iva['id'] as int,
-                    child: Text(iva['descripcion']),
-                  );
-                }).toList(),
+                items:
+                    listaIvas.map((iva) {
+                      return DropdownMenuItem<int>(
+                        value: iva['id'] as int,
+                        child: Text(iva['descripcion']),
+                      );
+                    }).toList(),
                 onChanged: null, // ← Desactiva la edición
                 decoration: InputDecoration(labelText: 'IVA'),
               ),
@@ -89,7 +97,7 @@ Future<Producto?> mostrarEditarProductoModal(
               Text(
                 'Total: \$${((double.tryParse(precioController.text) ?? 0.0) * (double.tryParse(cantidadController.text) ?? 1) - (double.tryParse(descuentoController.text) ?? 0.0)) * (1 + obtenerPorcentajeIva(idIvaSeleccionado))}',
                 style: TextStyle(fontWeight: FontWeight.bold),
-              )
+              ),
             ],
           ),
         ),
@@ -100,11 +108,15 @@ Future<Producto?> mostrarEditarProductoModal(
           ),
           ElevatedButton(
             onPressed: () {
-              final nuevaCantidad = double.tryParse(cantidadController.text) ?? producto.cantidad;
-              final nuevoPrecio = double.tryParse(precioController.text) ?? producto.precio;
-              final nuevoDescuento = double.tryParse(descuentoController.text) ?? 0.0;
+              final nuevaCantidad =
+                  double.tryParse(cantidadController.text) ?? producto.cantidad;
+              final nuevoPrecio =
+                  double.tryParse(precioController.text) ?? producto.precio;
+              final nuevoDescuento =
+                  double.tryParse(descuentoController.text) ?? 0.0;
               final nuevoIva = obtenerPorcentajeIva(idIvaSeleccionado);
-              final nuevaDescripcionAdicional = descripcionAdicionalController.text;
+              final nuevaDescripcionAdicional =
+                  descripcionAdicionalController.text;
 
               Navigator.pop(
                 context,
@@ -125,6 +137,7 @@ Future<Producto?> mostrarEditarProductoModal(
     },
   );
 }
+
 class DecimalPointInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:facturador_app/widgets/custom_button.dart';
+import 'package:facturador_app/app/shared/widgets/custom_button.dart';
 import 'package:flutter/services.dart';
 import 'nuevo_registro_screen.dart';
-import 'package:facturador_app/helpers/api_helper.dart';
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/config.dart';
+import 'package:facturador_app/features/helpers/api_helper.dart';
+import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/app/constant/config.dart';
 import 'package:sqflite/sqflite.dart';
 import 'dart:convert';
 
 class ProductoScreen extends StatefulWidget {
-  final Map<String, dynamic>? producto; // Nuevo: recibe producto a modificar, si es null es registro nuevo
+  final Map<String, dynamic>?
+  producto; // Nuevo: recibe producto a modificar, si es null es registro nuevo
 
   const ProductoScreen({Key? key, this.producto}) : super(key: key);
 
@@ -21,7 +22,8 @@ class _ProductoScreenState extends State<ProductoScreen> {
   int _selectedTipoProducto = 2; // 1: Servicio, 2: Bienes (por defecto)
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _codigoController = TextEditingController();
-  final TextEditingController _precioUnitarioController = TextEditingController();
+  final TextEditingController _precioUnitarioController =
+      TextEditingController();
   final TextEditingController _totalIvaController = TextEditingController();
   final TextEditingController _precioFinalController = TextEditingController();
 
@@ -71,7 +73,8 @@ class _ProductoScreenState extends State<ProductoScreen> {
 
     try {
       final precioUnitario = double.parse(_precioUnitarioController.text);
-      final iva = _ivas.firstWhere((iva) => iva['id'] == _selectedIvaId)['valor'];
+      final iva =
+          _ivas.firstWhere((iva) => iva['id'] == _selectedIvaId)['valor'];
       final totalIva = precioUnitario * iva;
       final precioFinal = precioUnitario + totalIva;
 
@@ -108,50 +111,57 @@ class _ProductoScreenState extends State<ProductoScreen> {
   void _showErrorDialog(String campo, String mensaje) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error, color: Colors.red, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  "Error en $campo",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.red),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.red,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.6,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error, color: Colors.red, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      "Error en $campo",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.red,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.red,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
@@ -159,73 +169,93 @@ class _ProductoScreenState extends State<ProductoScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.check_circle, color: Colors.green, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  widget.producto != null ? "¡Modificación exitosa!" : "¡Registro exitoso!",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.green[800]),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx); // Cierra el diálogo
-                      onAccept(); // Ejecuta la acción de aceptar
-                    },
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.green,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.5,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      widget.producto != null
+                          ? "¡Modificación exitosa!"
+                          : "¡Registro exitoso!",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.green[800],
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(ctx); // Cierra el diálogo
+                          onAccept(); // Ejecuta la acción de aceptar
+                        },
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.green,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
   void _saveProducto() async {
     // Validaciones
     if (_nombreController.text.trim().isEmpty) {
-      _showErrorDialog("Nombre del producto", "Debe ingresar el nombre del producto.");
+      _showErrorDialog(
+        "Nombre del producto",
+        "Debe ingresar el nombre del producto.",
+      );
       return;
     }
     if (_codigoController.text.trim().isEmpty) {
-      _showErrorDialog("Código del producto", "Debe ingresar el código del producto.");
+      _showErrorDialog(
+        "Código del producto",
+        "Debe ingresar el código del producto.",
+      );
       return;
     }
     if (_precioUnitarioController.text.trim().isEmpty) {
       _showErrorDialog("Precio unitario", "Debe ingresar el precio unitario.");
       return;
     }
-    double? precioUnitario = double.tryParse(_precioUnitarioController.text.trim());
+    double? precioUnitario = double.tryParse(
+      _precioUnitarioController.text.trim(),
+    );
     if (precioUnitario == null || precioUnitario < 0) {
-      _showErrorDialog("Precio unitario", "El precio debe ser un número válido y positivo.");
+      _showErrorDialog(
+        "Precio unitario",
+        "El precio debe ser un número válido y positivo.",
+      );
       return;
     }
     precioUnitario = double.parse(precioUnitario.toStringAsFixed(2));
@@ -237,7 +267,10 @@ class _ProductoScreenState extends State<ProductoScreen> {
     double? totalIva = double.tryParse(_totalIvaController.text);
     double? precioFinal = double.tryParse(_precioFinalController.text);
     if (totalIva == null || precioFinal == null) {
-      _showErrorDialog("Cálculo de IVA/Precio Final", "No se pudo calcular el IVA o el precio final.");
+      _showErrorDialog(
+        "Cálculo de IVA/Precio Final",
+        "No se pudo calcular el IVA o el precio final.",
+      );
       return;
     }
     totalIva = double.parse(totalIva.toStringAsFixed(2));
@@ -261,9 +294,10 @@ class _ProductoScreenState extends State<ProductoScreen> {
     };
 
     final isModificacion = widget.producto != null;
-    final endpoint = isModificacion
-        ? "${AppConfig.baseUrl}/api/movil/ActualizarProducto"
-        : "${AppConfig.baseUrl}/api/movil/RegistrarProducto";
+    final endpoint =
+        isModificacion
+            ? "${AppConfig.baseUrl}/api/movil/ActualizarProducto"
+            : "${AppConfig.baseUrl}/api/movil/RegistrarProducto";
 
     final result = await ApiHelper.post(
       context,
@@ -293,7 +327,11 @@ class _ProductoScreenState extends State<ProductoScreen> {
           whereArgs: [_codigoController.text.trim()],
         );
       } else {
-        await db.insert('productos', productoSqlite, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'productos',
+          productoSqlite,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
 
       _showSuccessDialog(
@@ -343,13 +381,18 @@ class _ProductoScreenState extends State<ProductoScreen> {
               children: [
                 IconButton(
                   icon: Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => NuevoRegistroScreen(initialTab: 1)),
-                  ),
+                  onPressed:
+                      () => Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NuevoRegistroScreen(initialTab: 1),
+                        ),
+                      ),
                 ),
                 Text(
-                  widget.producto != null ? 'Modificar Producto' : 'Nuevo Producto',
+                  widget.producto != null
+                      ? 'Modificar Producto'
+                      : 'Nuevo Producto',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 20,
@@ -357,7 +400,11 @@ class _ProductoScreenState extends State<ProductoScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: Image.asset('assets/images/ayuda.png', width: 24, height: 24),
+                  icon: Image.asset(
+                    'assets/images/ayuda.png',
+                    width: 24,
+                    height: 24,
+                  ),
                   onPressed: () {},
                 ),
               ],
@@ -397,12 +444,14 @@ class _ProductoScreenState extends State<ProductoScreen> {
                           child: CustomButton(
                             text: 'Bienes',
                             isBold: true,
-                            backgroundColor: _selectedTipoProducto == 2
-                                ? Color(0xFFFF9600)
-                                : Color(0xFFCDE3FF),
-                            textColor: _selectedTipoProducto == 2
-                                ? Colors.white
-                                : Color(0xFFFF9600),
+                            backgroundColor:
+                                _selectedTipoProducto == 2
+                                    ? Color(0xFFFF9600)
+                                    : Color(0xFFCDE3FF),
+                            textColor:
+                                _selectedTipoProducto == 2
+                                    ? Colors.white
+                                    : Color(0xFFFF9600),
                             onPressed: () {
                               setState(() {
                                 _selectedTipoProducto = 2;
@@ -418,12 +467,14 @@ class _ProductoScreenState extends State<ProductoScreen> {
                           child: CustomButton(
                             text: 'Servicio',
                             isBold: true,
-                            backgroundColor: _selectedTipoProducto == 1
-                                ? Color(0xFFFF9600)
-                                : Color(0xFFCDE3FF),
-                            textColor: _selectedTipoProducto == 1
-                                ? Colors.white
-                                : Color(0xFF000D5C),
+                            backgroundColor:
+                                _selectedTipoProducto == 1
+                                    ? Color(0xFFFF9600)
+                                    : Color(0xFFCDE3FF),
+                            textColor:
+                                _selectedTipoProducto == 1
+                                    ? Colors.white
+                                    : Color(0xFF000D5C),
                             onPressed: () {
                               setState(() {
                                 _selectedTipoProducto = 1;
@@ -450,9 +501,13 @@ class _ProductoScreenState extends State<ProductoScreen> {
                     'Precio de venta unitario (sin IVA)',
                     _precioUnitarioController,
                     maxLength: 15,
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'^\d*\.?\d{0,2}'),
+                      ),
                     ],
                   ),
                   SizedBox(height: 16),
@@ -473,14 +528,18 @@ class _ProductoScreenState extends State<ProductoScreen> {
                         borderRadius: BorderRadius.circular(8),
                         borderSide: BorderSide(color: Color(0xFF090452)),
                       ),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                     ),
-                    items: _ivas.map((iva) {
-                      return DropdownMenuItem<int>(
-                        value: iva['id'],
-                        child: Text(iva['descripcion']),
-                      );
-                    }).toList(),
+                    items:
+                        _ivas.map((iva) {
+                          return DropdownMenuItem<int>(
+                            value: iva['id'],
+                            child: Text(iva['descripcion']),
+                          );
+                        }).toList(),
                     onChanged: (value) {
                       setState(() {
                         _selectedIvaId = value;

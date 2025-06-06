@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'login_screen.dart';
 import 'dashboard_screen.dart';
 import '../helpers/DatabaseHelper.dart';
-import '../widgets/custom_button.dart';
+import '../../app/shared/widgets/custom_button.dart';
 import 'loading_screen.dart';
 import '../helpers/sync_helper.dart';
 
@@ -32,15 +32,16 @@ class WelcomeScreen extends StatelessWidget {
                   final result = await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => LoadingScreen(
-                        mode: LoadingMode.partial,
-                        onLoad: (updateProgress) async {
-                          await SyncHelper.synchronize(
-                            SyncType.partial,
-                            (double p) => updateProgress(p),
-                          );
-                        },
-                      ),
+                      builder:
+                          (_) => LoadingScreen(
+                            mode: LoadingMode.partial,
+                            onLoad: (updateProgress) async {
+                              await SyncHelper.synchronize(
+                                SyncType.partial,
+                                (double p) => updateProgress(p),
+                              );
+                            },
+                          ),
                     ),
                   );
                   if (result == true && context.mounted) {

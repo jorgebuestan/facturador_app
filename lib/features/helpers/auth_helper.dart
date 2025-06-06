@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/screens/welcome_screen.dart';
+import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/welcome_screen.dart';
 
 class AuthHelper {
   /// Verifica si el token está vigente. Si no lo está, muestra alerta,
@@ -33,25 +33,26 @@ class AuthHelper {
     await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (dContext) => AlertDialog(
-        title: Text("Sesión expirada"),
-        content: Text(
-          "Tu sesión ha expirado. Por favor, vuelve a iniciar sesión para continuar utilizando la aplicación.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dContext).pop();
-              // Limpia el stack y vuelve al WelcomeScreen
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => WelcomeScreen()),
-                (route) => false,
-              );
-            },
-            child: Text("Aceptar"),
+      builder:
+          (dContext) => AlertDialog(
+            title: Text("Sesión expirada"),
+            content: Text(
+              "Tu sesión ha expirado. Por favor, vuelve a iniciar sesión para continuar utilizando la aplicación.",
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dContext).pop();
+                  // Limpia el stack y vuelve al WelcomeScreen
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => WelcomeScreen()),
+                    (route) => false,
+                  );
+                },
+                child: Text("Aceptar"),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 }

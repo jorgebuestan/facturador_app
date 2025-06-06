@@ -1,10 +1,10 @@
-import 'package:facturador_app/widgets/custom_button.dart';
+import 'package:facturador_app/app/shared/widgets/custom_button.dart';
 import 'package:flutter/material.dart';
 import 'dashboard_screen.dart';
 import 'loading_screen.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:facturador_app/config.dart';
+import 'package:facturador_app/app/constant/config.dart';
 import '../helpers/DatabaseHelper.dart';
 import 'welcome_screen.dart';
 import '../helpers/sync_helper.dart';
@@ -39,80 +39,80 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => LoadingScreen(
-          mode: firstTime ? LoadingMode.full : LoadingMode.partial,
-          onLoad: (updateProgress) async {
-            // --- LOGIN ---
-            updateProgress(0.01);
-            final response = await http.post(
-              Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
+        builder:
+            (_) => LoadingScreen(
+              mode: firstTime ? LoadingMode.full : LoadingMode.partial,
+              onLoad: (updateProgress) async {
+                // --- LOGIN ---
+                updateProgress(0.01);
+                final response = await http.post(
+                  Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                  },
+                  body: jsonEncode({'email': email, 'password': password}),
+                );
+                updateProgress(0.05);
+
+                if (response.statusCode != 200) {
+                  throw "Credenciales inválidas o error de autenticación";
+                }
+                final data = jsonDecode(response.body);
+
+                if (data['CodigoError'] != 200) {
+                  throw data['DescripcionError'] ?? "Error en login";
+                }
+                final token = data['token'];
+                final userResp = await http.post(
+                  Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
+                  headers: {
+                    'Authorization': 'Bearer $token',
+                    'Accept': 'application/json',
+                  },
+                );
+                updateProgress(0.1);
+
+                if (userResp.statusCode != 200) {
+                  throw "Error al obtener datos del usuario";
+                }
+                final userData = jsonDecode(userResp.body);
+
+                // Guardar datos de usuario en la base local
+                final db = await DatabaseHelper.database;
+                await db.transaction((txn) async {
+                  await txn.delete('auth');
+                  await txn.insert('auth', {
+                    'email': email,
+                    'password': password,
+                    'ruc': userData['user']['ruc'],
+                    'tipo_plan': data['tipo_plan'],
+                    'fecha_expiracion_plan': data['fecha_expiracion_plan'],
+                    'fecha_emision_firma': data['fecha_emision_firma'],
+                    'fecha_expiracion_firma': data['fecha_expiracion_firma'],
+                    'dias_expiracion': data['dias_expiracion'],
+                    'autoridad_certificacion': data['autoridad_certificacion'],
+                    'token': token,
+                    'token_timestamp': DateTime.now().toIso8601String(),
+                  });
+                });
+
+                updateProgress(0.15);
+
+                // --- SINCRONIZACIÓN ---
+                if (firstTime) {
+                  await SyncHelper.synchronize(SyncType.full, (double p) {
+                    updateProgress(0.15 + p * 0.85);
+                  });
+                  await DeviceInitHelper.setDeviceInitialized(); // MARCA COMO INICIALIZADO
+                } else {
+                  await SyncHelper.synchronize(SyncType.partial, (double p) {
+                    updateProgress(0.15 + p * 0.85);
+                  });
+                }
+                updateProgress(1.0);
               },
-              body: jsonEncode({'email': email, 'password': password}),
-            );
-            updateProgress(0.05);
-
-            if (response.statusCode != 200) {
-              throw "Credenciales inválidas o error de autenticación";
-            }
-            final data = jsonDecode(response.body);
-
-            if (data['CodigoError'] != 200) {
-              throw data['DescripcionError'] ?? "Error en login";
-            }
-            final token = data['token'];
-            final userResp = await http.post(
-              Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
-              headers: {
-                'Authorization': 'Bearer $token',
-                'Accept': 'application/json',
-              },
-            );
-            updateProgress(0.1);
-
-            if (userResp.statusCode != 200) {
-              throw "Error al obtener datos del usuario";
-            }
-            final userData = jsonDecode(userResp.body);
-
-            // Guardar datos de usuario en la base local
-            final db = await DatabaseHelper.database;
-            await db.transaction((txn) async {
-              await txn.delete('auth');
-              await txn.insert('auth', {
-                'email': email,
-                'password': password,
-                'ruc': userData['user']['ruc'],
-                'tipo_plan': data['tipo_plan'],
-                'fecha_expiracion_plan': data['fecha_expiracion_plan'],
-                'fecha_emision_firma': data['fecha_emision_firma'],
-                'fecha_expiracion_firma': data['fecha_expiracion_firma'],
-                'dias_expiracion': data['dias_expiracion'],
-                'autoridad_certificacion': data['autoridad_certificacion'],
-                'token': token,
-                'token_timestamp': DateTime.now().toIso8601String(),
-                
-              });
-            });
-
-            updateProgress(0.15);
-
-            // --- SINCRONIZACIÓN ---
-            if (firstTime) {
-              await SyncHelper.synchronize(SyncType.full, (double p) {
-                updateProgress(0.15 + p * 0.85);
-              });
-              await DeviceInitHelper.setDeviceInitialized(); // MARCA COMO INICIALIZADO
-            } else {
-              await SyncHelper.synchronize(SyncType.partial, (double p) {
-                updateProgress(0.15 + p * 0.85);
-              });
-            }
-            updateProgress(1.0);
-          },
-        ),
+            ),
       ),
     );
 
@@ -187,7 +187,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: UnderlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
                             color: Colors.grey,
                           ),
                           onPressed: () {
@@ -211,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-          )
+          ),
         ],
       ),
     );

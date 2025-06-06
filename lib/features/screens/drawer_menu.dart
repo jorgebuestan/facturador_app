@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import '../screens/syncScreen.dart';
+import 'syncScreen.dart';
 import '../helpers/DatabaseHelper.dart';
-import '../screens/login_screen.dart';
-import '../screens/nuevo_registro_screen.dart';
-import '../screens/factura_screen.dart'; 
-import '../screens/listado_facturas.dart';
-import '../screens/dashboard_screen.dart'; 
-import '../screens/perfil_screen.dart';  
+import 'login_screen.dart';
+import 'nuevo_registro_screen.dart';
+import 'factura_screen.dart';
+import 'listado_facturas.dart';
+import 'dashboard_screen.dart';
+import 'perfil_screen.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
@@ -26,28 +26,29 @@ class DrawerMenu extends StatelessWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (dContext) => AlertDialog(
-        title: Text("Cerrar sesión"),
-        content: Text("¿Estás seguro que deseas cerrar sesión?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dContext).pop(),
-            child: Text("Cancelar"),
+      builder:
+          (dContext) => AlertDialog(
+            title: Text("Cerrar sesión"),
+            content: Text("¿Estás seguro que deseas cerrar sesión?"),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dContext).pop(),
+                child: Text("Cancelar"),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  Navigator.of(dContext).pop();
+                  Navigator.of(context).pop();
+                  await _logout(context);
+                },
+                child: Text("Cerrar sesión"),
+              ),
+            ],
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              Navigator.of(dContext).pop();
-              Navigator.of(context).pop();
-              await _logout(context);
-            },
-            child: Text("Cerrar sesión"),
-          ),
-        ],
-      ),
     );
   }
 
@@ -68,7 +69,8 @@ class DrawerMenu extends StatelessWidget {
                 children: [
                   Image.asset('assets/images/facplus_icon.png', height: 32),
                   SizedBox(width: 8),
-                  Text('FacPlus',
+                  Text(
+                    'FacPlus',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -81,7 +83,10 @@ class DrawerMenu extends StatelessWidget {
           ),
           ListTile(
             leading: Icon(Icons.dashboard),
-            title: Text('Menú principal', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Menú principal',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             onTap: () {
               Navigator.of(context).pop();
               Navigator.of(context).pushReplacement(
@@ -91,23 +96,30 @@ class DrawerMenu extends StatelessWidget {
           ),
           ListTile(
             leading: Icon(Icons.person),
-            title: Text('Perfil', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Perfil',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             onTap: () {
               Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => PerfilScreen(),
-                ),
-              );
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (context) => PerfilScreen()));
             },
           ),
           ExpansionTile(
             leading: Icon(Icons.folder),
-            title: Text('Registros', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Registros',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             children: [
               ListTile(
                 leading: Icon(Icons.group),
-                title: Text('Clientes', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  'Clientes',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
@@ -119,7 +131,10 @@ class DrawerMenu extends StatelessWidget {
               ),
               ListTile(
                 leading: Icon(Icons.shopping_cart),
-                title: Text('Productos', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  'Productos',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
@@ -131,7 +146,10 @@ class DrawerMenu extends StatelessWidget {
               ),
               ListTile(
                 leading: Icon(Icons.store),
-                title: Text('Establecimientos', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  'Establecimientos',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
@@ -143,7 +161,10 @@ class DrawerMenu extends StatelessWidget {
               ),
               ListTile(
                 leading: Icon(Icons.point_of_sale),
-                title: Text('Puntos de Venta', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  'Puntos de Venta',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
@@ -157,11 +178,17 @@ class DrawerMenu extends StatelessWidget {
           ),
           ExpansionTile(
             leading: Icon(Icons.receipt_long),
-            title: Text('Facturas', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Facturas',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             children: [
               ListTile(
                 leading: Icon(Icons.add),
-                title: Text('Nueva factura', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  'Nueva factura',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
@@ -171,11 +198,16 @@ class DrawerMenu extends StatelessWidget {
               ),
               ListTile(
                 leading: Icon(Icons.list),
-                title: Text('Ver emitidas', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  'Ver emitidas',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (context) => ListadoFacturasScreen()),
+                    MaterialPageRoute(
+                      builder: (context) => ListadoFacturasScreen(),
+                    ),
                   );
                 },
               ),
@@ -183,33 +215,48 @@ class DrawerMenu extends StatelessWidget {
           ),
           ListTile(
             leading: Icon(Icons.note),
-            title: Text('Notas de Crédito', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Notas de Crédito',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             onTap: () {},
           ),
           ListTile(
             leading: Icon(Icons.local_shipping),
-            title: Text('Guías de remisión', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Guías de remisión',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             onTap: () {},
           ),
           ListTile(
             leading: Icon(Icons.bar_chart),
-            title: Text('Reportes', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Reportes',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             onTap: () {},
           ),
           Divider(),
           ListTile(
             leading: Icon(Icons.sync),
-            title: Text('Sincronización', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Sincronización',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             onTap: () {
               Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => SyncScreen()),
-              );
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (context) => SyncScreen()));
             },
           ),
           ListTile(
             leading: Icon(Icons.logout),
-            title: Text('Cerrar sesión', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              'Cerrar sesión',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             onTap: () => _confirmLogout(context),
           ),
         ],

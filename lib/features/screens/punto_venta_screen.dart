@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:facturador_app/widgets/custom_button.dart';
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/helpers/api_helper.dart';
-import 'package:facturador_app/config.dart';
+import 'package:facturador_app/app/shared/widgets/custom_button.dart';
+import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/helpers/api_helper.dart';
+import 'package:facturador_app/app/constant/config.dart';
 import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:image_picker/image_picker.dart';
@@ -23,9 +23,11 @@ class PuntoVentaScreen extends StatefulWidget {
 class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
   int? _selectedTipoComprobante;
   int? _selectedEstablecimiento;
-  final TextEditingController _numeroPuntoVentaController = TextEditingController();
+  final TextEditingController _numeroPuntoVentaController =
+      TextEditingController();
   final TextEditingController _secuenciaController = TextEditingController();
-  final TextEditingController _nombreComercialController = TextEditingController();
+  final TextEditingController _nombreComercialController =
+      TextEditingController();
   final TextEditingController _direccionController = TextEditingController();
 
   final List<Map<String, dynamic>> _tiposComprobante = [
@@ -55,7 +57,8 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
       final pv = widget.puntoVenta!;
       _selectedTipoComprobante = pv['id_tipo_comprobante'];
       _selectedEstablecimiento = pv['numero_establecimiento'];
-      _numeroPuntoVentaController.text = (pv['numero_punto_venta'] ?? '').toString();
+      _numeroPuntoVentaController.text =
+          (pv['numero_punto_venta'] ?? '').toString();
       _secuenciaController.text = (pv['secuencia'] ?? '').toString();
       _nombreComercialController.text = pv['nombre_comercial'] ?? '';
       _direccionController.text = pv['direccion'] ?? '';
@@ -68,7 +71,10 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
 
   Future<void> _loadEstablecimientos() async {
     final db = await DatabaseHelper.database;
-    final results = await db.query('establecimientos', orderBy: 'numero_establecimiento ASC');
+    final results = await db.query(
+      'establecimientos',
+      orderBy: 'numero_establecimiento ASC',
+    );
     setState(() {
       _establecimientos = results;
       _loadingEstablecimientos = false;
@@ -104,7 +110,10 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
   Future<void> _pickImage() async {
     final status = await Permission.photos.request();
     if (!status.isGranted) {
-      _showErrorDialog("Permisos", "Debes conceder permisos para acceder a tus imágenes.");
+      _showErrorDialog(
+        "Permisos",
+        "Debes conceder permisos para acceder a tus imágenes.",
+      );
       return;
     }
 
@@ -124,13 +133,17 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
         String fileName = pickedFile.path.split(Platform.pathSeparator).last;
         String extension = '';
         if (fileName.contains('.')) {
-          extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
+          extension =
+              fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
         }
 
         // Validar extensión
         const allowedExt = {'jpeg', 'jpg', 'png', 'webp', 'gif'};
         if (extension.isEmpty || !allowedExt.contains(extension)) {
-          _showErrorDialog("Logo", "Formato de imagen no soportado. Use JPEG, PNG, WEBP o GIF.");
+          _showErrorDialog(
+            "Logo",
+            "Formato de imagen no soportado. Use JPEG, PNG, WEBP o GIF.",
+          );
           return;
         }
 
@@ -144,7 +157,7 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
           'jpeg': 'image/jpeg',
           'png': 'image/png',
           'webp': 'image/webp',
-          'gif': 'image/gif'
+          'gif': 'image/gif',
         };
 
         String mime = mimeTypes[extension] ?? 'image/jpeg';
@@ -156,7 +169,10 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
           _logoExtension = extension;
         });
       } catch (e) {
-        _showErrorDialog("Error", "No se pudo procesar la imagen: ${e.toString()}");
+        _showErrorDialog(
+          "Error",
+          "No se pudo procesar la imagen: ${e.toString()}",
+        );
       }
     }
   }
@@ -170,10 +186,7 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
         height: 140,
         decoration: BoxDecoration(
           color: Colors.grey[100],
-          image: DecorationImage(
-            image: imageProvider,
-            fit: BoxFit.cover,
-          ),
+          image: DecorationImage(image: imageProvider, fit: BoxFit.cover),
           borderRadius: BorderRadius.circular(12),
         ),
       );
@@ -240,50 +253,57 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
   void _showErrorDialog(String campo, String mensaje) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error, color: Colors.red, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  "Error en $campo",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.red),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.red,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.6,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error, color: Colors.red, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      "Error en $campo",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.red,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.red,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
@@ -291,73 +311,98 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.check_circle, color: Colors.green, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  _isModificacion ? "¡Modificación exitosa!" : "¡Registro exitoso!",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.green[800]),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      onAccept();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.green,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.5,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      _isModificacion
+                          ? "¡Modificación exitosa!"
+                          : "¡Registro exitoso!",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.green[800],
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          onAccept();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.green,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
   void _savePuntoVenta() async {
     // Validaciones
     if (_selectedTipoComprobante == null) {
-      _showErrorDialog("Tipo de Comprobante", "Debe seleccionar el tipo de comprobante.");
+      _showErrorDialog(
+        "Tipo de Comprobante",
+        "Debe seleccionar el tipo de comprobante.",
+      );
       return;
     }
     if (_selectedEstablecimiento == null) {
-      _showErrorDialog("Establecimiento", "Debe seleccionar un establecimiento.");
+      _showErrorDialog(
+        "Establecimiento",
+        "Debe seleccionar un establecimiento.",
+      );
       return;
     }
     if (_numeroPuntoVentaController.text.trim().isEmpty) {
-      _showErrorDialog("Número de punto de venta", "Debe ingresar el número de punto de venta.");
+      _showErrorDialog(
+        "Número de punto de venta",
+        "Debe ingresar el número de punto de venta.",
+      );
       return;
     }
-    int? numeroPuntoVenta = int.tryParse(_numeroPuntoVentaController.text.trim());
-    if (numeroPuntoVenta == null || numeroPuntoVenta < 1 || numeroPuntoVenta > 999) {
-      _showErrorDialog("Número de punto de venta", "El número debe ser un número entre 1 y 999.");
+    int? numeroPuntoVenta = int.tryParse(
+      _numeroPuntoVentaController.text.trim(),
+    );
+    if (numeroPuntoVenta == null ||
+        numeroPuntoVenta < 1 ||
+        numeroPuntoVenta > 999) {
+      _showErrorDialog(
+        "Número de punto de venta",
+        "El número debe ser un número entre 1 y 999.",
+      );
       return;
     }
     if (_secuenciaController.text.trim().isEmpty) {
@@ -366,11 +411,17 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
     }
     int? secuencia = int.tryParse(_secuenciaController.text.trim());
     if (secuencia == null || secuencia < 1 || secuencia > 999999999) {
-      _showErrorDialog("Secuencia", "La secuencia debe ser un número entre 1 y 999999999.");
+      _showErrorDialog(
+        "Secuencia",
+        "La secuencia debe ser un número entre 1 y 999999999.",
+      );
       return;
     }
     if (_nombreComercialController.text.trim().isEmpty) {
-      _showErrorDialog("Nombre Comercial", "Debe ingresar el nombre comercial.");
+      _showErrorDialog(
+        "Nombre Comercial",
+        "Debe ingresar el nombre comercial.",
+      );
       return;
     }
     if (_direccionController.text.trim().isEmpty) {
@@ -391,7 +442,9 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
       "direccion": _direccionController.text.trim(),
     };
 
-    if (_logoBase64 != null && _logoBase64!.isNotEmpty && _logoExtension != null) {
+    if (_logoBase64 != null &&
+        _logoBase64!.isNotEmpty &&
+        _logoExtension != null) {
       body["logo"] = _logoBase64;
       body["extension_logo"] = _logoExtension;
     }
@@ -399,9 +452,10 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
       body["secuencia"] = secuencia;
     }
 
-    final endpoint = _isModificacion
-        ? "${AppConfig.baseUrl}/api/movil/ActualizarPuntoVenta"
-        : "${AppConfig.baseUrl}/api/movil/RegistrarPuntoVenta";
+    final endpoint =
+        _isModificacion
+            ? "${AppConfig.baseUrl}/api/movil/ActualizarPuntoVenta"
+            : "${AppConfig.baseUrl}/api/movil/RegistrarPuntoVenta";
 
     final result = await ApiHelper.post(
       context,
@@ -420,7 +474,9 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
         "secuencia": secuencia,
       };
       // Añade logo y extension_logo si hay imagen
-      if (_logoBase64 != null && _logoBase64!.isNotEmpty && _logoExtension != null) {
+      if (_logoBase64 != null &&
+          _logoBase64!.isNotEmpty &&
+          _logoExtension != null) {
         puntoVentaSqlite["logo"] = _logoBase64;
         puntoVentaSqlite["extension_logo"] = _logoExtension;
       }
@@ -429,11 +485,20 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
         await db.update(
           'puntos_venta',
           puntoVentaSqlite,
-          where: 'numero_punto_venta = ? AND numero_establecimiento = ? AND id_tipo_comprobante = ?',
-          whereArgs: [numeroPuntoVenta, _selectedEstablecimiento, _selectedTipoComprobante],
+          where:
+              'numero_punto_venta = ? AND numero_establecimiento = ? AND id_tipo_comprobante = ?',
+          whereArgs: [
+            numeroPuntoVenta,
+            _selectedEstablecimiento,
+            _selectedTipoComprobante,
+          ],
         );
       } else {
-        await db.insert('puntos_venta', puntoVentaSqlite, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+          'puntos_venta',
+          puntoVentaSqlite,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
 
       _showSuccessDialog(
@@ -484,13 +549,18 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
               children: [
                 IconButton(
                   icon: Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => NuevoRegistroScreen(initialTab: 3)),
-                  ),
+                  onPressed:
+                      () => Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NuevoRegistroScreen(initialTab: 3),
+                        ),
+                      ),
                 ),
                 Text(
-                  _isModificacion ? 'Modificar \n Punto de Venta' : 'Nuevo Punto de Venta',
+                  _isModificacion
+                      ? 'Modificar \n Punto de Venta'
+                      : 'Nuevo Punto de Venta',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
@@ -499,7 +569,11 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: Image.asset('assets/images/ayuda.png', width: 24, height: 24),
+                  icon: Image.asset(
+                    'assets/images/ayuda.png',
+                    width: 24,
+                    height: 24,
+                  ),
                   onPressed: () {},
                 ),
               ],
@@ -523,7 +597,10 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
                           _selectedImage != null
                               ? 'Archivo: ${_selectedImage!.path.split('/').last}'
                               : '',
-                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
                         ),
                       ),
                     ),
@@ -543,20 +620,27 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
                         borderRadius: BorderRadius.circular(8),
                         borderSide: BorderSide(color: Color(0xFF090452)),
                       ),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                     ),
                     isExpanded: true,
-                    items: _tiposComprobante.map((tipo) {
-                      return DropdownMenuItem<int>(
-                        value: tipo['id'],
-                        child: Text(tipo['nombre']),
-                      );
-                    }).toList(),
-                    onChanged: _isModificacion ? null : (value) {
-                      setState(() {
-                        _selectedTipoComprobante = value;
-                      });
-                    },
+                    items:
+                        _tiposComprobante.map((tipo) {
+                          return DropdownMenuItem<int>(
+                            value: tipo['id'],
+                            child: Text(tipo['nombre']),
+                          );
+                        }).toList(),
+                    onChanged:
+                        _isModificacion
+                            ? null
+                            : (value) {
+                              setState(() {
+                                _selectedTipoComprobante = value;
+                              });
+                            },
                     hint: Text('Seleccione el tipo de comprobante'),
                   ),
                   SizedBox(height: 16),
@@ -571,37 +655,47 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
                   _loadingEstablecimientos
                       ? CircularProgressIndicator()
                       : DropdownButtonFormField<int>(
-                          value: _selectedEstablecimiento,
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Color(0xFF090452)),
-                            ),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        value: _selectedEstablecimiento,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(color: Color(0xFF090452)),
                           ),
-                          isExpanded: true,
-                          items: _establecimientos.map((est) {
-                            final numero = est['numero_establecimiento'] as int;
-                            final nombre = est['nombre_comercial'] as String;
-                            return DropdownMenuItem<int>(
-                              value: numero,
-                              child: Container(
-                                constraints: BoxConstraints(maxWidth: maxPopupWidth),
-                                child: Text(
-                                  _formatEstablecimiento(numero, nombre),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: _isModificacion ? null : (value) {
-                            setState(() {
-                              _selectedEstablecimiento = value;
-                            });
-                          },
-                          hint: Text('Seleccione un establecimiento'),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                         ),
+                        isExpanded: true,
+                        items:
+                            _establecimientos.map((est) {
+                              final numero =
+                                  est['numero_establecimiento'] as int;
+                              final nombre = est['nombre_comercial'] as String;
+                              return DropdownMenuItem<int>(
+                                value: numero,
+                                child: Container(
+                                  constraints: BoxConstraints(
+                                    maxWidth: maxPopupWidth,
+                                  ),
+                                  child: Text(
+                                    _formatEstablecimiento(numero, nombre),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                        onChanged:
+                            _isModificacion
+                                ? null
+                                : (value) {
+                                  setState(() {
+                                    _selectedEstablecimiento = value;
+                                  });
+                                },
+                        hint: Text('Seleccione un establecimiento'),
+                      ),
                   SizedBox(height: 16),
                   _buildTextField(
                     'Número de punto de venta (3 dígitos)',

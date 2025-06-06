@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:facturador_app/widgets/custom_button.dart';
+import 'package:facturador_app/app/shared/widgets/custom_button.dart';
 import 'package:flutter/services.dart';
-import 'package:facturador_app/helpers/api_helper.dart';
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/config.dart';
+import 'package:facturador_app/features/helpers/api_helper.dart';
+import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/app/constant/config.dart';
 import 'package:sqflite/sqflite.dart';
 import 'dart:convert';
 import 'nuevo_registro_screen.dart';
 
 class ClienteScreen extends StatefulWidget {
-  final Map<String, dynamic>? cliente; // Nuevo: recibe cliente a modificar, si es null es registro nuevo
+  final Map<String, dynamic>?
+  cliente; // Nuevo: recibe cliente a modificar, si es null es registro nuevo
 
   const ClienteScreen({Key? key, this.cliente}) : super(key: key);
 
@@ -107,13 +108,18 @@ class _ClienteScreenState extends State<ClienteScreen> {
                 children: [
                   IconButton(
                     icon: Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () => Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => NuevoRegistroScreen(initialTab: 0)),
-                    ),
+                    onPressed:
+                        () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => NuevoRegistroScreen(initialTab: 0),
+                          ),
+                        ),
                   ),
                   Text(
-                    widget.cliente != null ? 'Modificar Cliente' : 'Nuevo Cliente',
+                    widget.cliente != null
+                        ? 'Modificar Cliente'
+                        : 'Nuevo Cliente',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -121,7 +127,11 @@ class _ClienteScreenState extends State<ClienteScreen> {
                     ),
                   ),
                   IconButton(
-                    icon: Image.asset('assets/images/ayuda.png', width: 24, height: 24),
+                    icon: Image.asset(
+                      'assets/images/ayuda.png',
+                      width: 24,
+                      height: 24,
+                    ),
                     onPressed: () {},
                   ),
                 ],
@@ -170,7 +180,10 @@ class _ClienteScreenState extends State<ClienteScreen> {
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(color: Color(0xFF090452)),
                         ),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                       ),
                       style: TextStyle(color: Colors.white),
                       icon: Icon(Icons.arrow_drop_down, color: Colors.white),
@@ -209,7 +222,8 @@ class _ClienteScreenState extends State<ClienteScreen> {
                         setState(() {
                           _selectedDocumentType = value!;
                           _documentoController.clear();
-                          if (_selectedDocumentType == 1 || _selectedDocumentType == 3) {
+                          if (_selectedDocumentType == 1 ||
+                              _selectedDocumentType == 3) {
                             _nombresFocus.requestFocus();
                           } else if (_selectedDocumentType == 2) {
                             _razonSocialFocus.requestFocus();
@@ -219,18 +233,35 @@ class _ClienteScreenState extends State<ClienteScreen> {
                     ),
                     SizedBox(height: 20),
 
-                    if (_selectedDocumentType == 1 || _selectedDocumentType == 3) ...[
-                      _buildTextField('Nombres', _nombresController, focusNode: _nombresFocus),
+                    if (_selectedDocumentType == 1 ||
+                        _selectedDocumentType == 3) ...[
+                      _buildTextField(
+                        'Nombres',
+                        _nombresController,
+                        focusNode: _nombresFocus,
+                      ),
                       SizedBox(height: 16),
-                      _buildTextField('Apellidos', _apellidosController, focusNode: _apellidosFocus),
+                      _buildTextField(
+                        'Apellidos',
+                        _apellidosController,
+                        focusNode: _apellidosFocus,
+                      ),
                     ] else if (_selectedDocumentType == 2) ...[
-                      _buildTextField('Razón Social', _razonSocialController, focusNode: _razonSocialFocus),
+                      _buildTextField(
+                        'Razón Social',
+                        _razonSocialController,
+                        focusNode: _razonSocialFocus,
+                      ),
                     ],
 
                     SizedBox(height: 16),
                     _buildDocumentoField(),
                     SizedBox(height: 16),
-                    _buildTextField('Dirección', _direccionController, focusNode: _direccionFocus),
+                    _buildTextField(
+                      'Dirección',
+                      _direccionController,
+                      focusNode: _direccionFocus,
+                    ),
                     SizedBox(height: 16),
                     _buildTelefonoField(),
                     SizedBox(height: 16),
@@ -260,11 +291,17 @@ class _ClienteScreenState extends State<ClienteScreen> {
                         SizedBox(
                           width: buttonWidth,
                           child: CustomButton(
-                            text: widget.cliente != null ? 'Guardar' : 'Registrar',
+                            text:
+                                widget.cliente != null
+                                    ? 'Guardar'
+                                    : 'Registrar',
                             backgroundColor: Color(0xFFFF9600),
                             textColor: Colors.white,
                             isBold: true,
-                            onPressed: widget.cliente != null ? _updateClient : _registerClient,
+                            onPressed:
+                                widget.cliente != null
+                                    ? _updateClient
+                                    : _registerClient,
                             fontSize: 14,
                           ),
                         ),
@@ -280,7 +317,11 @@ class _ClienteScreenState extends State<ClienteScreen> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, {FocusNode? focusNode}) {
+  Widget _buildTextField(
+    String label,
+    TextEditingController controller, {
+    FocusNode? focusNode,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -306,7 +347,8 @@ class _ClienteScreenState extends State<ClienteScreen> {
           onSubmitted: (_) {
             if (focusNode == _nombresFocus) {
               _apellidosFocus.requestFocus();
-            } else if (focusNode == _apellidosFocus || focusNode == _razonSocialFocus) {
+            } else if (focusNode == _apellidosFocus ||
+                focusNode == _razonSocialFocus) {
               _documentoFocus.requestFocus();
             } else if (focusNode == _documentoFocus) {
               _direccionFocus.requestFocus();
@@ -328,19 +370,25 @@ class _ClienteScreenState extends State<ClienteScreen> {
     int? maxLength;
 
     if (_selectedDocumentType == 1) {
-      inputFormatters = [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)];
+      inputFormatters = [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(10),
+      ];
       keyboardType = TextInputType.number;
       hint = 'Ingrese el número de cédula (10 dígitos)';
       maxLength = 10;
     } else if (_selectedDocumentType == 2) {
-      inputFormatters = [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(13)];
+      inputFormatters = [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(13),
+      ];
       keyboardType = TextInputType.number;
       hint = 'Ingrese el número de RUC (13 dígitos)';
       maxLength = 13;
     } else if (_selectedDocumentType == 3) {
       inputFormatters = [
         FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
-        LengthLimitingTextInputFormatter(9)
+        LengthLimitingTextInputFormatter(9),
       ];
       keyboardType = TextInputType.text;
       hint = 'Ingrese el número de pasaporte (hasta 9 caracteres)';
@@ -468,7 +516,10 @@ class _ClienteScreenState extends State<ClienteScreen> {
   void _updateClient() async {
     // Validaciones previas iguales a registrar
     if (_selectedDocumentType == -1) {
-      _showErrorDialog("Tipo de documento", "Debe seleccionar un tipo de documento.");
+      _showErrorDialog(
+        "Tipo de documento",
+        "Debe seleccionar un tipo de documento.",
+      );
       return;
     }
 
@@ -495,17 +546,27 @@ class _ClienteScreenState extends State<ClienteScreen> {
     }
 
     if (_selectedDocumentType == 1 && (doc.length != 10 || !_isNumeric(doc))) {
-      _showErrorDialog("Cédula", "El número de cédula debe tener 10 dígitos numéricos.");
+      _showErrorDialog(
+        "Cédula",
+        "El número de cédula debe tener 10 dígitos numéricos.",
+      );
       return;
     }
 
     if (_selectedDocumentType == 2 && (doc.length != 13 || !_isNumeric(doc))) {
-      _showErrorDialog("RUC", "El número de RUC debe tener 13 dígitos numéricos.");
+      _showErrorDialog(
+        "RUC",
+        "El número de RUC debe tener 13 dígitos numéricos.",
+      );
       return;
     }
 
-    if (_selectedDocumentType == 3 && (doc.length > 9 || !_isAlphaNumeric(doc))) {
-      _showErrorDialog("Pasaporte", "El número de pasaporte debe ser alfanumérico y hasta 9 caracteres.");
+    if (_selectedDocumentType == 3 &&
+        (doc.length > 9 || !_isAlphaNumeric(doc))) {
+      _showErrorDialog(
+        "Pasaporte",
+        "El número de pasaporte debe ser alfanumérico y hasta 9 caracteres.",
+      );
       return;
     }
 
@@ -521,7 +582,10 @@ class _ClienteScreenState extends State<ClienteScreen> {
     }
 
     if (telefono.length != 10 || !_isNumeric(telefono)) {
-      _showErrorDialog("Teléfono", "El número de teléfono debe tener 10 dígitos numéricos.");
+      _showErrorDialog(
+        "Teléfono",
+        "El número de teléfono debe tener 10 dígitos numéricos.",
+      );
       return;
     }
 
@@ -532,7 +596,10 @@ class _ClienteScreenState extends State<ClienteScreen> {
     }
 
     if (!_isValidEmail(email)) {
-      _showErrorDialog("Email", "El correo electrónico ingresado no es válido.");
+      _showErrorDialog(
+        "Email",
+        "El correo electrónico ingresado no es válido.",
+      );
       return;
     }
 
@@ -548,7 +615,7 @@ class _ClienteScreenState extends State<ClienteScreen> {
       "direccion": _direccionController.text.trim(),
       "telefono": telefono,
       "email": email,
-      "estado": 1
+      "estado": 1,
     };
 
     if (_selectedDocumentType == 1 || _selectedDocumentType == 3) {
@@ -592,21 +659,21 @@ class _ClienteScreenState extends State<ClienteScreen> {
       );
 
       // Mostrar diálogo de éxito y navegar al regresar
-      _showSuccessDialog(
-        "El cliente fue modificado exitosamente.",
-        () {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (_) => NuevoRegistroScreen(initialTab: 0), // 0 = pestaña de Clientes
-            ),
-          );
-        },
-      );
+      _showSuccessDialog("El cliente fue modificado exitosamente.", () {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder:
+                (_) => NuevoRegistroScreen(
+                  initialTab: 0,
+                ), // 0 = pestaña de Clientes
+          ),
+        );
+      });
     } else {
       _showErrorDialog(
         result.errorTitle ?? "Error",
-        result.errorMessage ?? "Ocurrió un error al modificar el cliente."
+        result.errorMessage ?? "Ocurrió un error al modificar el cliente.",
       );
     }
   }
@@ -620,50 +687,57 @@ class _ClienteScreenState extends State<ClienteScreen> {
   void _showErrorDialog(String campo, String mensaje) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error, color: Colors.red, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  "Error en $campo",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.red),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.red,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.6,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error, color: Colors.red, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      "Error en $campo",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.red,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.red,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
@@ -671,53 +745,62 @@ class _ClienteScreenState extends State<ClienteScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
-          padding: EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.check_circle, color: Colors.green, size: 48),
-                SizedBox(height: 16),
-                Text(
-                  widget.cliente != null ? "¡Modificación exitosa!" : "¡Registro exitoso!",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.green[800]),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16),
-                Center(
-                  child: Text(
-                    mensaje,
-                    style: TextStyle(fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx); // Cierra el diálogo
-                      onAccept(); // Ejecuta la acción de aceptar
-                    },
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.green,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      textStyle: TextStyle(fontSize: 16),
+      builder:
+          (ctx) => Dialog(
+            backgroundColor: Colors.white,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.5,
+              ),
+              padding: EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      widget.cliente != null
+                          ? "¡Modificación exitosa!"
+                          : "¡Registro exitoso!",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                        color: Colors.green[800],
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    child: Text("Aceptar"),
-                  ),
+                    SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        mensaje,
+                        style: TextStyle(fontSize: 16),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(ctx); // Cierra el diálogo
+                          onAccept(); // Ejecuta la acción de aceptar
+                        },
+                        style: ElevatedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.green,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          textStyle: TextStyle(fontSize: 16),
+                        ),
+                        child: Text("Aceptar"),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 

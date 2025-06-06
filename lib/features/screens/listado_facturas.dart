@@ -1,0 +1,566 @@
+import 'package:flutter/material.dart';
+import '../helpers/DatabaseHelper.dart';
+import 'drawer_menu.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:facturador_app/app/constant/config.dart';
+
+class ListadoFacturasScreen extends StatefulWidget {
+  @override
+  _ListadoFacturasScreenState createState() => _ListadoFacturasScreenState();
+}
+
+class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
+  List<Map<String, dynamic>> facturas = [];
+
+  @override
+  void initState() {
+    super.initState();
+    cargarFacturas();
+  }
+
+  Future<void> cargarFacturas() async {
+    final db = await DatabaseHelper.database;
+    final result = await db.rawQuery('''
+      SELECT f.*, 
+            CASE 
+              WHEN c.id_tipo_documento = 2 THEN c.razon_social 
+              ELSE (c.nombres || ' ' || c.apellidos)
+            END AS nombre_cliente
+      FROM facturas f
+      LEFT JOIN clientes c ON c.id = f.id_cliente
+      ORDER BY f.fecha_factura DESC
+    ''');
+    setState(() => facturas = result);
+  }
+
+  Future<void> mostrarDetalleFactura(int idFactura) async {
+    final db = await DatabaseHelper.database;
+    final detalleLocal = await db.query(
+      'facturas_detalle',
+      where: 'id_factura = ?',
+      whereArgs: [idFactura],
+    );
+    final factura = await db.query(
+      'facturas',
+      where: 'id = ?',
+      whereArgs: [idFactura],
+      limit: 1,
+    );
+
+    List<Map<String, dynamic>> detalles = detalleLocal;
+
+    if (detalleLocal.isEmpty) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder:
+            (_) => AlertDialog(
+              content: Row(
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(width: 16),
+                  Expanded(child: Text('Sincronizando detalle desde API...')),
+                ],
+              ),
+            ),
+      );
+
+      try {
+        final authData = await db.query('auth', limit: 1);
+        final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
+        final token = authData.isNotEmpty ? authData.first['token'] : null;
+
+        if (ruc != null && token != null && factura.isNotEmpty) {
+          final f = factura.first;
+
+          final uri = Uri.parse(
+            "${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura",
+          );
+          final response = await http.post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'ruc': ruc,
+              'numero_establecimiento': f['numero_establecimiento'],
+              'numero_punto_venta': f['numero_punto_venta'],
+              'numero_secuencial': f['secuencia'],
+            }),
+          );
+
+          if (response.statusCode == 200) {
+            final data = jsonDecode(response.body);
+            if (data['CodigoError'] == 200 &&
+                data.containsKey('0') &&
+                data['0'] is List) {
+              detalles = List<Map<String, dynamic>>.from(data['0']);
+
+              for (var d in detalles) {
+                await db.insert('facturas_detalle', {
+                  'id_factura': idFactura,
+                  'id_producto': d['id_producto'] ?? 0,
+                  'descripcion_producto': d['descripcion_producto'] ?? '',
+                  'id_cantidad_iva': d['id_cantidad_iva'] ?? 0,
+                  'codigo_ice': d['codigo_ice'] ?? '',
+                  'cantidad_producto': d['cantidad_producto'] ?? 0,
+                  'precio_individual': d['precio_individual'] ?? 0,
+                  'valor_iva': d['valor_iva'] ?? 0,
+                  'descuento': d['descuento'] ?? 0,
+                  'subtotal': d['subtotal'] ?? 0,
+                  'valor_ice': d['valor_ice'] ?? 0,
+                  'created_at': DateTime.now().toIso8601String(),
+                  'updated_at': DateTime.now().toIso8601String(),
+                });
+              }
+            }
+          }
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al sincronizar detalle: $e')),
+        );
+      }
+
+      Navigator.of(context).pop();
+    }
+
+    showDialog(
+      context: context,
+      builder:
+          (_) => AlertDialog(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Detalle de Factura'),
+                if (factura.isNotEmpty && factura.first['secuencia'] != null)
+                  Text(
+                    '${(factura.first['numero_establecimiento'] ?? '').toString().padLeft(3, '0')}-'
+                    '${(factura.first['numero_punto_venta'] ?? '').toString().padLeft(3, '0')}-'
+                    '${(factura.first['secuencia'] ?? '').toString().padLeft(9, '0')}',
+                    style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                  ),
+              ],
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              child:
+                  detalles.isEmpty
+                      ? Text('No hay detalles disponibles.')
+                      : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Divider(thickness: 1),
+                          ...detalles.map(
+                            (item) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4.0,
+                                  ),
+                                  child: Text(
+                                    (item['descripcion_producto']?.toString() ??
+                                            '')
+                                        .toUpperCase(),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                buildRow(
+                                  'Cantidad:',
+                                  '${item['cantidad_producto']}',
+                                ),
+                                buildRow(
+                                  'Precio:',
+                                  '\$${item['precio_individual']}',
+                                ),
+                                buildRow(
+                                  'Descuento:',
+                                  '\$${item['descuento']}',
+                                ),
+                                buildRow('IVA:', '\$${item['valor_iva']}'),
+                                buildRow('Subtotal:', '\$${item['subtotal']}'),
+                                Divider(thickness: 1),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text('Cerrar'),
+              ),
+            ],
+          ),
+    );
+  }
+
+  double getIVA(double base, double porcentaje) {
+    return double.parse((base * porcentaje).toStringAsFixed(2));
+  }
+
+  double getPorcentajeIVA(int idCantidadIva) {
+    switch (idCantidadIva) {
+      case 2:
+        return 0.0;
+      case 3:
+        return 0.12;
+      case 4:
+        return 0.15;
+      case 5:
+        return 0.05;
+      default:
+        return 0.0;
+    }
+  }
+
+  double redondearPHP(double valor) {
+    return (valor * 100).round() / 100;
+  }
+
+  Future<void> enviarFacturaAlSRI(Map<String, dynamic> factura) async {
+    final db = await DatabaseHelper.database;
+    final authData = await db.query('auth', limit: 1);
+    final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
+    final token = authData.isNotEmpty ? authData.first['token'] : null;
+
+    final detalles = await db.query(
+      'facturas_detalle',
+      where: 'id_factura = ?',
+      whereArgs: [factura['id']],
+    );
+    if (ruc == null || token == null || detalles.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo enviar: datos incompletos')),
+      );
+      return;
+    }
+
+    final productos =
+        detalles.map((d) {
+          final precio =
+              double.tryParse(d['precio_individual'].toString()) ?? 0.0;
+          final cantidad =
+              double.tryParse(d['cantidad_producto'].toString()) ?? 0.0;
+          final descuento = double.tryParse(d['descuento'].toString()) ?? 0.0;
+          final idIva = int.tryParse(d['id_cantidad_iva'].toString()) ?? 1;
+
+          final porcentajeIva = getPorcentajeIVA(idIva);
+          final base = precio * cantidad;
+          final iva = redondearPHP(base * porcentajeIva);
+          final total = redondearPHP(base + iva - descuento);
+
+          return {
+            'id': d['id_producto'],
+            'cantidad': cantidad,
+            'precio': precio,
+            'total_iva': iva,
+            'precio_total': total,
+            'descuento': descuento,
+            'descripcion_adicional': '',
+            'id_cantidad_iva': idIva,
+          };
+        }).toList();
+
+    final fechaFormateada =
+        DateTime.parse(
+          factura['fecha_factura'],
+        ).toIso8601String().split('T').first;
+
+    final cliente = await db.query(
+      'clientes',
+      where: 'id = ?',
+      whereArgs: [factura['id_cliente']],
+      limit: 1,
+    );
+
+    final documentoCliente =
+        cliente.isNotEmpty ? cliente.first['documento'] : null;
+
+    if (documentoCliente == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('❌ No se encontró documento del cliente.')),
+      );
+      return;
+    }
+
+    final body = {
+      'ruc': ruc,
+      'documento_cliente': documentoCliente,
+      'numero_establecimiento': factura['numero_establecimiento'],
+      'numero_punto_venta': factura['numero_punto_venta'],
+      'fecha_emision': fechaFormateada,
+      'id_forma_pago': factura['id_forma_pago'],
+      'observaciones': 'Obs',
+      'productos': jsonEncode(productos),
+    };
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Enviando factura al SRI...')));
+
+    print('📤 Enviando body: ${jsonEncode(body)}');
+
+    final response = await http.post(
+      Uri.parse("${AppConfig.baseUrl}/api/movil/CrearFactura"),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+
+    print(
+      '📥 Respuesta CrearFactura: ${response.statusCode} => ${response.body}',
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['CodigoError'] == 200 && data['data']?['factura'] != null) {
+        final facturaCreada = data['data']['factura'];
+
+        await db.update(
+          'facturas',
+          {
+            'autorizacion': facturaCreada['autorizacion'],
+            'secuencia': facturaCreada['secuencia'],
+          },
+          where: 'id = ?',
+          whereArgs: [factura['id']],
+        );
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Factura enviada, procesando...')),
+        );
+
+        final procesarBody = {
+          'ruc': ruc,
+          'numero_establecimiento': factura['numero_establecimiento'],
+          'numero_punto_venta': factura['numero_punto_venta'],
+          'numero_secuencial': facturaCreada['secuencia'],
+          'accion': 1,
+          'motivo_anulacion': 'Envío al SRI',
+        };
+
+        print('📤 Enviando ProcesarFactura: ${jsonEncode(procesarBody)}');
+
+        final procesarResponse = await http.post(
+          Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode(procesarBody),
+        );
+
+        print(
+          '📥 Respuesta ProcesarFactura: ${procesarResponse.statusCode} => ${procesarResponse.body}',
+        );
+
+        if (procesarResponse.statusCode == 200) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('✅ Factura firmada. Enviando al SRI...')),
+          );
+
+          // Segundo envío con acción = 2
+          final segundaAccion = {
+            'ruc': ruc,
+            'numero_establecimiento': factura['numero_establecimiento'],
+            'numero_punto_venta': factura['numero_punto_venta'],
+            'numero_secuencial': facturaCreada['secuencia'],
+            'accion': 2,
+            'motivo_anulacion': 'Envío al SRI',
+          };
+
+          print('📤 Enviando segunda acción: ${jsonEncode(segundaAccion)}');
+
+          final segundaRespuesta = await http.post(
+            Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(segundaAccion),
+          );
+
+          print(
+            '📥 Respuesta segunda acción: ${segundaRespuesta.statusCode} => ${segundaRespuesta.body}',
+          );
+
+          if (segundaRespuesta.statusCode == 200) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  '✅ Factura procesada completamente (acción 1 y 2).',
+                ),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('⚠️ Procesada acción 1 pero falló acción 2.'),
+              ),
+            );
+          }
+
+          cargarFacturas();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('❌ Error al procesar factura.')),
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '❌ Error al crear factura: ${data['DescripcionError']}',
+            ),
+          ),
+        );
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
+      );
+    }
+  }
+
+  String formatoFecha(String fechaCompleta) {
+    try {
+      return DateTime.parse(fechaCompleta).toIso8601String().split('T').first;
+    } catch (_) {
+      return fechaCompleta;
+    }
+  }
+
+  Widget buildRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(flex: 3, child: Text(label, style: TextStyle(fontSize: 15))),
+          Expanded(
+            flex: 5,
+            child: Text(
+              value,
+              style: TextStyle(fontSize: 15),
+              textAlign: TextAlign.right,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      drawer: DrawerMenu(),
+      backgroundColor: Colors.white,
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => Navigator.pushNamed(context, '/factura'),
+        backgroundColor: Color(0xFFFF9600),
+        child: Icon(Icons.add),
+      ),
+      body: Builder(
+        builder:
+            (context) => Column(
+              children: [
+                Container(
+                  color: Color(0xFF090452),
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.of(context).padding.top + 12,
+                    bottom: 12,
+                    left: 16,
+                    right: 16,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: () => Scaffold.of(context).openDrawer(),
+                        child: Image.asset(
+                          'assets/images/facplus_icon.png',
+                          height: 36,
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            'Facturas Generadas',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 36),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: facturas.length,
+                    separatorBuilder:
+                        (_, __) =>
+                            Divider(color: Colors.grey.shade300, height: 1),
+                    itemBuilder: (_, i) {
+                      final f = facturas[i];
+                      final firmada = f['firmado'] == 1;
+                      final tieneAutorizacion =
+                          f['autorizacion'] != null &&
+                          f['autorizacion'].toString().isNotEmpty;
+
+                      return Card(
+                        margin: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: ListTile(
+                          title: Text(
+                            f['nombre_cliente']?.toString() ?? 'Sin nombre',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: Text(
+                            'Fecha: ${formatoFecha(f['fecha_factura'])}\n'
+                            'Total: \$${f['total_cobrar']}'
+                            '${(f['secuencia'] != null && f['secuencia'].toString().isNotEmpty) ? '\nN°: ${f['numero_establecimiento'].toString().padLeft(3, '0')}-'
+                                    '${f['numero_punto_venta'].toString().padLeft(3, '0')}-'
+                                    '${f['secuencia'].toString().padLeft(9, '0')}' : ''}',
+                          ),
+                          onTap: () => mostrarDetalleFactura(f['id']),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (!firmada && !tieneAutorizacion)
+                                IconButton(
+                                  icon: Icon(Icons.send, color: Colors.orange),
+                                  tooltip: 'Enviar SRI',
+                                  onPressed: () => enviarFacturaAlSRI(f),
+                                ),
+                              Icon(
+                                firmada ? Icons.verified : Icons.error_outline,
+                                color: firmada ? Colors.green : Colors.orange,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+      ),
+    );
+  }
+}

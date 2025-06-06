@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:facturador_app/widgets/custom_button.dart';
+import 'package:facturador_app/app/shared/widgets/custom_button.dart';
 import '../helpers/DatabaseHelper.dart';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'drawer_menu.dart';
-import 'package:facturador_app/config.dart';
+import 'package:facturador_app/app/constant/config.dart';
 import 'dashboard_screen.dart';
-import 'package:facturador_app/helpers/api_helper.dart';
+import 'package:facturador_app/features/helpers/api_helper.dart';
 
 class SyncScreen extends StatelessWidget {
   const SyncScreen({super.key});
@@ -21,21 +21,24 @@ class SyncScreen extends StatelessWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 20),
-              Text(mensaje, style: TextStyle(fontSize: 16)),
-            ],
+      builder:
+          (_) => Dialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 20),
+                  Text(mensaje, style: TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
     );
   }
 
@@ -55,14 +58,14 @@ class SyncScreen extends StatelessWidget {
       await _obtenerGuiasRemision(context);
 
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Sincronización completada")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Sincronización completada")));
     } catch (e) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Error: $e")));
     }
   }
 
@@ -83,11 +86,15 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var cliente in result.data['message']) {
-          await db.insert('clientes', cliente, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'clientes',
+            cliente,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Clientes sincronizados")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Clientes sincronizados")));
       } else {
         _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
@@ -116,11 +123,15 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('productos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'productos',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Productos sincronizados")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Productos sincronizados")));
       } else {
         _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
@@ -149,7 +160,11 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('establecimientos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'establecimientos',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Establecimientos sincronizados")),
@@ -178,7 +193,11 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('actividades_economicas', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'actividades_economicas',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Actividades económicas sincronizadas")),
@@ -189,7 +208,9 @@ class SyncScreen extends StatelessWidget {
     } catch (e) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error al sincronizar actividades económicas: $e")),
+        SnackBar(
+          content: Text("Error al sincronizar actividades económicas: $e"),
+        ),
       );
     }
   }
@@ -207,11 +228,15 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('provincias', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'provincias',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Provincias sincronizadas")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Provincias sincronizadas")));
       } else {
         _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
@@ -236,11 +261,15 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('cantones', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'cantones',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Cantones sincronizados")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Cantones sincronizados")));
       } else {
         _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
@@ -269,7 +298,11 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('puntos_venta', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'puntos_venta',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Puntos de venta sincronizados")),
@@ -298,11 +331,15 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['data']) {
-          await db.insert('formas_pago', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'formas_pago',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Formas de pago sincronizadas")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Formas de pago sincronizadas")));
       } else {
         _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
@@ -331,11 +368,15 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'facturas',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Facturas sincronizadas")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Facturas sincronizadas")));
       } else {
         _mostrarErrorDialog(context, result.errorTitle, result.errorMessage);
       }
@@ -364,7 +405,11 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('notas_credito', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'notas_credito',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Notas de crédito sincronizadas")),
@@ -397,7 +442,11 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
-          await db.insert('guias_remision', item, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+            'guias_remision',
+            item,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Guías de remisión sincronizadas")),
@@ -413,19 +462,24 @@ class SyncScreen extends StatelessWidget {
     }
   }
 
-  void _mostrarErrorDialog(BuildContext context, String? title, String? message) {
+  void _mostrarErrorDialog(
+    BuildContext context,
+    String? title,
+    String? message,
+  ) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title ?? "Error"),
-        content: Text(message ?? "Ocurrió un error inesperado."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text("Aceptar"),
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(title ?? "Error"),
+            content: Text(message ?? "Ocurrió un error inesperado."),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text("Aceptar"),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -435,34 +489,40 @@ class SyncScreen extends StatelessWidget {
 
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Text("Datos de $tabla"),
-        content: data.isEmpty
-            ? Text("Sin registros.")
-            : SizedBox(
-                width: double.maxFinite,
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: data.length,
-                  separatorBuilder: (_, __) => Divider(),
-                  itemBuilder: (_, index) {
-                    final row = data[index];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: row.entries.map((e) {
-                        return Text("${e.key}: ${e.value}", style: TextStyle(fontSize: 14));
-                      }).toList(),
-                    );
-                  },
-                ),
+      builder:
+          (_) => AlertDialog(
+            title: Text("Datos de $tabla"),
+            content:
+                data.isEmpty
+                    ? Text("Sin registros.")
+                    : SizedBox(
+                      width: double.maxFinite,
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: data.length,
+                        separatorBuilder: (_, __) => Divider(),
+                        itemBuilder: (_, index) {
+                          final row = data[index];
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children:
+                                row.entries.map((e) {
+                                  return Text(
+                                    "${e.key}: ${e.value}",
+                                    style: TextStyle(fontSize: 14),
+                                  );
+                                }).toList(),
+                          );
+                        },
+                      ),
+                    ),
+            actions: [
+              TextButton(
+                child: Text("Cerrar"),
+                onPressed: () => Navigator.of(context).pop(),
               ),
-        actions: [
-          TextButton(
-            child: Text("Cerrar"),
-            onPressed: () => Navigator.of(context).pop(),
-          )
-        ],
-      ),
+            ],
+          ),
     );
   }
 
@@ -557,10 +617,11 @@ class SyncScreen extends StatelessWidget {
                 children: [
                   IconButton(
                     icon: Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () => Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => DashboardScreen()),
-                    ),
+                    onPressed:
+                        () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => DashboardScreen()),
+                        ),
                   ),
                   Text(
                     'Sincronización',
@@ -571,7 +632,11 @@ class SyncScreen extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    icon: Image.asset('assets/images/ayuda.png', width: 24, height: 24),
+                    icon: Image.asset(
+                      'assets/images/ayuda.png',
+                      width: 24,
+                      height: 24,
+                    ),
                     onPressed: () {},
                   ),
                 ],
@@ -603,11 +668,18 @@ class SyncScreen extends StatelessWidget {
                               Expanded(
                                 flex: 7,
                                 child: CustomButton(
-                                  text: _truncateWithEllipsis(opt['title'] as String, 22),
+                                  text: _truncateWithEllipsis(
+                                    opt['title'] as String,
+                                    22,
+                                  ),
                                   backgroundColor: Color(0xFFCDE3FF),
                                   textColor: Color(0xFF090452),
                                   icon: opt['icon'] as IconData?,
-                                  onPressed: () => (opt['syncFunction'] as Future<void> Function(BuildContext))(context),
+                                  onPressed:
+                                      () => (opt['syncFunction']
+                                          as Future<void> Function(
+                                            BuildContext,
+                                          ))(context),
                                   fontSize: 15,
                                   isBold: true, // <--- NEGRITA!
                                 ),
@@ -621,7 +693,11 @@ class SyncScreen extends StatelessWidget {
                                   icon: Icons.visibility,
                                   backgroundColor: Color(0xFFEDF2FA),
                                   textColor: Color(0xFF090452),
-                                  onPressed: () => _mostrarDatos(context, opt['tableName']! as String),
+                                  onPressed:
+                                      () => _mostrarDatos(
+                                        context,
+                                        opt['tableName']! as String,
+                                      ),
                                   isBold: true,
                                   fontSize: 15,
                                 ),
@@ -642,6 +718,8 @@ class SyncScreen extends StatelessWidget {
   }
 
   String _truncateWithEllipsis(String text, int maxLength) {
-    return text.length <= maxLength ? text : '${text.substring(0, maxLength - 3)}...';
+    return text.length <= maxLength
+        ? text
+        : '${text.substring(0, maxLength - 3)}...';
   }
 }
