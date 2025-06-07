@@ -628,7 +628,7 @@ class _ClienteScreenState extends State<ClienteScreen> {
     // Enviar a la API
     final result = await ApiHelper.post(
       context,
-      "${AppConfig.baseUrl}/api/movil/ActualizarCliente",
+      "${ApiConstants.baseUrl}/api/movil/ActualizarCliente",
       body: jsonEncode(body),
     );
 

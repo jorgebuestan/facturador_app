@@ -78,7 +78,7 @@ class SyncScreen extends StatelessWidget {
 
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerClientes",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerClientes",
         body: jsonEncode({"ruc": ruc}),
       );
 
@@ -115,7 +115,7 @@ class SyncScreen extends StatelessWidget {
 
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerProductos",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerProductos",
         body: jsonEncode({"ruc": ruc}),
       );
 
@@ -152,7 +152,7 @@ class SyncScreen extends StatelessWidget {
 
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerEstablecimientos",
         body: jsonEncode({"ruc": ruc}),
       );
 
@@ -186,7 +186,7 @@ class SyncScreen extends StatelessWidget {
       final db = await DatabaseHelper.database;
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerActividadesEconomicas",
       );
 
       Navigator.of(context).pop();
@@ -221,7 +221,7 @@ class SyncScreen extends StatelessWidget {
       final db = await DatabaseHelper.database;
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerProvincias",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerProvincias",
       );
 
       Navigator.of(context).pop();
@@ -254,7 +254,7 @@ class SyncScreen extends StatelessWidget {
       final db = await DatabaseHelper.database;
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerCantones",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerCantones",
       );
 
       Navigator.of(context).pop();
@@ -290,7 +290,7 @@ class SyncScreen extends StatelessWidget {
 
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerPuntosVenta",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerPuntosVenta",
         body: jsonEncode({"ruc": ruc}),
       );
 
@@ -324,7 +324,7 @@ class SyncScreen extends StatelessWidget {
       final db = await DatabaseHelper.database;
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ObtenerFormasPago",
+        "${ApiConstants.baseUrl}/api/movil/ObtenerFormasPago",
       );
 
       Navigator.of(context).pop();
@@ -360,7 +360,7 @@ class SyncScreen extends StatelessWidget {
 
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/BuscarFacturas",
+        "${ApiConstants.baseUrl}/api/movil/BuscarFacturas",
         body: jsonEncode({"ruc": ruc}),
       );
 
@@ -397,7 +397,7 @@ class SyncScreen extends StatelessWidget {
 
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/BuscarNotasCredito",
+        "${ApiConstants.baseUrl}/api/movil/BuscarNotasCredito",
         body: jsonEncode({"ruc": ruc}),
       );
 
@@ -434,7 +434,7 @@ class SyncScreen extends StatelessWidget {
 
       final result = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/BuscarGuiasRemision",
+        "${ApiConstants.baseUrl}/api/movil/BuscarGuiasRemision",
         body: jsonEncode({"ruc": ruc}),
       );
 

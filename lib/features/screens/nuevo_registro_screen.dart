@@ -850,7 +850,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
 
     switch (_selectedOption) {
       case 0: // Cliente
-        endpoint = "${AppConfig.baseUrl}/api/movil/ActualizarEstadoCliente";
+        endpoint = "${ApiConstants.baseUrl}/api/movil/ActualizarEstadoCliente";
         body = {
           "ruc": ruc,
           "documento": record["documento"],
@@ -858,7 +858,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
         };
         break;
       case 1: // Producto
-        endpoint = "${AppConfig.baseUrl}/api/movil/ActualizarEstadoProducto";
+        endpoint = "${ApiConstants.baseUrl}/api/movil/ActualizarEstadoProducto";
         body = {
           "ruc": ruc,
           "codigo_producto": record["codigo"],
@@ -867,7 +867,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
         break;
       case 2: // Establecimiento
         endpoint =
-            "${AppConfig.baseUrl}/api/movil/ActualizarEstadoEstablecimiento";
+            "${ApiConstants.baseUrl}/api/movil/ActualizarEstadoEstablecimiento";
         body = {
           "ruc": ruc,
           "numero_establecimiento": record["numero_establecimiento"],
@@ -875,7 +875,8 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
         };
         break;
       case 3: // Punto de venta
-        endpoint = "${AppConfig.baseUrl}/api/movil/ActualizarEstadoPuntoVenta";
+        endpoint =
+            "${ApiConstants.baseUrl}/api/movil/ActualizarEstadoPuntoVenta";
         body = {
           "ruc": ruc,
           "id_tipo_comprobante": record["id_tipo_comprobante"],

@@ -1,30 +1,55 @@
 import 'package:flutter/material.dart';
 
-class InternetScreen extends StatelessWidget {
-  const InternetScreen({super.key});
+class InternetDisconnectedDialog extends StatelessWidget {
+  const InternetDisconnectedDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: Colors.transparent, // fondo transparente
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        color: Colors.white.withValues(alpha: 0.96), // fondo con transparencia
+        child: SafeArea(
+          child: Stack(
             children: [
-              Icon(Icons.wifi_off, color: Colors.grey, size: 80),
-              const SizedBox(height: 24),
-              Text(
-                'Con conexión a Internet',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 48,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Ingreso no disponible',
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Seguimos trabajando para restablecer todos los servicios.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16, color: Colors.black87),
+                    ),
+                  ],
                 ),
-                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 32),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: IconButton(
+                  icon: const Icon(Icons.close, size: 30, color: Colors.black),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
             ],
           ),
         ),

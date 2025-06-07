@@ -390,8 +390,8 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
     final isModificacion = widget.establecimiento != null;
     final endpoint =
         isModificacion
-            ? "${AppConfig.baseUrl}/api/movil/ActualizarEstablecimiento"
-            : "${AppConfig.baseUrl}/api/movil/RegistrarEstablecimiento";
+            ? "${ApiConstants.baseUrl}/api/movil/ActualizarEstablecimiento"
+            : "${ApiConstants.baseUrl}/api/movil/RegistrarEstablecimiento";
 
     final result = await ApiHelper.post(
       context,

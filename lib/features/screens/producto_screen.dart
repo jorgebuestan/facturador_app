@@ -296,8 +296,8 @@ class _ProductoScreenState extends State<ProductoScreen> {
     final isModificacion = widget.producto != null;
     final endpoint =
         isModificacion
-            ? "${AppConfig.baseUrl}/api/movil/ActualizarProducto"
-            : "${AppConfig.baseUrl}/api/movil/RegistrarProducto";
+            ? "${ApiConstants.baseUrl}/api/movil/ActualizarProducto"
+            : "${ApiConstants.baseUrl}/api/movil/RegistrarProducto";
 
     final result = await ApiHelper.post(
       context,

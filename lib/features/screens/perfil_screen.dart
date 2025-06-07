@@ -561,7 +561,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
       final modificarFirmaResult = await ApiHelper.post(
         context,
-        "${AppConfig.baseUrl}/api/movil/ModificarFirma",
+        "${ApiConstants.baseUrl}/api/movil/ModificarFirma",
         body: jsonEncode(modificarFirmaBody),
       );
 
@@ -629,7 +629,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
     final result = await ApiHelper.post(
       context,
-      "${AppConfig.baseUrl}/api/movil/GestionarPerfil",
+      "${ApiConstants.baseUrl}/api/movil/GestionarPerfil",
       body: jsonEncode(body),
     );
 

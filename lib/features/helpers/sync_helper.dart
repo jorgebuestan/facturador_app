@@ -70,7 +70,7 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerPerfil");
+    final url = Uri.parse("${ApiConstants.baseUrl}/api/movil/ObtenerPerfil");
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -122,7 +122,7 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerClientes");
+    final url = Uri.parse("${ApiConstants.baseUrl}/api/movil/ObtenerClientes");
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -148,7 +148,7 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerProductos");
+    final url = Uri.parse("${ApiConstants.baseUrl}/api/movil/ObtenerProductos");
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -175,7 +175,7 @@ class SyncHelper {
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
     final url = Uri.parse(
-      "${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos",
+      "${ApiConstants.baseUrl}/api/movil/ObtenerEstablecimientos",
     );
     final response = await http.post(
       url,
@@ -202,7 +202,9 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerPuntosVenta");
+    final url = Uri.parse(
+      "${ApiConstants.baseUrl}/api/movil/ObtenerPuntosVenta",
+    );
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -227,7 +229,9 @@ class SyncHelper {
     final auth = await _getAuth();
     final token = auth['token'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerFormasPago");
+    final url = Uri.parse(
+      "${ApiConstants.baseUrl}/api/movil/ObtenerFormasPago",
+    );
     final response = await http.post(
       url,
       headers: {
@@ -252,7 +256,7 @@ class SyncHelper {
     final token = auth['token'];
     final db = await DatabaseHelper.database;
     final url = Uri.parse(
-      "${AppConfig.baseUrl}/api/movil/ObtenerActividadesEconomicas",
+      "${ApiConstants.baseUrl}/api/movil/ObtenerActividadesEconomicas",
     );
     final response = await http.post(
       url,
@@ -277,7 +281,9 @@ class SyncHelper {
     final auth = await _getAuth();
     final token = auth['token'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerProvincias");
+    final url = Uri.parse(
+      "${ApiConstants.baseUrl}/api/movil/ObtenerProvincias",
+    );
     final response = await http.post(
       url,
       headers: {
@@ -301,7 +307,7 @@ class SyncHelper {
     final auth = await _getAuth();
     final token = auth['token'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerCantones");
+    final url = Uri.parse("${ApiConstants.baseUrl}/api/movil/ObtenerCantones");
     final response = await http.post(
       url,
       headers: {
@@ -326,7 +332,7 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarFacturas");
+    final url = Uri.parse("${ApiConstants.baseUrl}/api/movil/BuscarFacturas");
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -352,7 +358,9 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarNotasCredito");
+    final url = Uri.parse(
+      "${ApiConstants.baseUrl}/api/movil/BuscarNotasCredito",
+    );
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -378,7 +386,9 @@ class SyncHelper {
     final token = auth['token'];
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarGuiasRemision");
+    final url = Uri.parse(
+      "${ApiConstants.baseUrl}/api/movil/BuscarGuiasRemision",
+    );
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),

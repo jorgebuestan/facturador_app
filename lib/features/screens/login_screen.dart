@@ -46,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // --- LOGIN ---
                 updateProgress(0.01);
                 final response = await http.post(
-                  Uri.parse('${AppConfig.baseUrl}/api/movil/login'),
+                  Uri.parse('${ApiConstants.baseUrl}/api/movil/login'),
                   headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
@@ -65,7 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 }
                 final token = data['token'];
                 final userResp = await http.post(
-                  Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
+                  Uri.parse('${ApiConstants.baseUrl}/api/movil/usuario'),
                   headers: {
                     'Authorization': 'Bearer $token',
                     'Accept': 'application/json',

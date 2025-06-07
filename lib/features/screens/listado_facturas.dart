@@ -75,7 +75,7 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
           final f = factura.first;
 
           final uri = Uri.parse(
-            "${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura",
+            "${ApiConstants.baseUrl}/api/movil/ObtenerDetalleFactura",
           );
           final response = await http.post(
             uri,
@@ -309,7 +309,7 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
     print('📤 Enviando body: ${jsonEncode(body)}');
 
     final response = await http.post(
-      Uri.parse("${AppConfig.baseUrl}/api/movil/CrearFactura"),
+      Uri.parse("${ApiConstants.baseUrl}/api/movil/CrearFactura"),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
@@ -352,7 +352,7 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
         print('📤 Enviando ProcesarFactura: ${jsonEncode(procesarBody)}');
 
         final procesarResponse = await http.post(
-          Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
+          Uri.parse("${ApiConstants.baseUrl}/api/movil/ProcesarFactura"),
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $token',
@@ -382,7 +382,7 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
           print('📤 Enviando segunda acción: ${jsonEncode(segundaAccion)}');
 
           final segundaRespuesta = await http.post(
-            Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
+            Uri.parse("${ApiConstants.baseUrl}/api/movil/ProcesarFactura"),
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $token',

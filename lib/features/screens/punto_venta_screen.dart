@@ -454,8 +454,8 @@ class _PuntoVentaScreenState extends State<PuntoVentaScreen> {
 
     final endpoint =
         _isModificacion
-            ? "${AppConfig.baseUrl}/api/movil/ActualizarPuntoVenta"
-            : "${AppConfig.baseUrl}/api/movil/RegistrarPuntoVenta";
+            ? "${ApiConstants.baseUrl}/api/movil/ActualizarPuntoVenta"
+            : "${ApiConstants.baseUrl}/api/movil/RegistrarPuntoVenta";
 
     final result = await ApiHelper.post(
       context,
