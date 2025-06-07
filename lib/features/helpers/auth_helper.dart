@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/features/screens/welcome_screen.dart';
+import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
 
 class AuthHelper {
   /// Verifica si el token está vigente. Si no lo está, muestra alerta,

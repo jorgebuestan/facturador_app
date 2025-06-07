@@ -10,7 +10,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (state is Authenticated) {
+        if (state is AuthUnauthenticated) {
           context.go('/login');
         }
       },
@@ -60,8 +60,8 @@ class HomeScreen extends StatelessWidget {
         ),
         body: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
-            if (state is Unauthenticated) {
-              return _HomeBody(user: null);
+            if (state is AuthAuthenticated) {
+              return _HomeBody(user: state.user);
             }
             return const Center(child: CircularProgressIndicator());
           },
@@ -85,7 +85,7 @@ class HomeScreen extends StatelessWidget {
               TextButton(
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
-                  context.read<AuthBloc>().add(CheckAuthEvent());
+                  context.read<AuthBloc>().add(AuthLogoutRequested());
                 },
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
                 child: const Text('Cerrar Sesión'),
@@ -120,7 +120,9 @@ class _HomeBody extends StatelessWidget {
                       CircleAvatar(
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         child: Text(
-                          'Michael',
+                          user.name.isNotEmpty
+                              ? user.name[0].toUpperCase()
+                              : 'U',
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.onPrimary,
                             fontWeight: FontWeight.bold,
@@ -137,13 +139,13 @@ class _HomeBody extends StatelessWidget {
                               style: Theme.of(context).textTheme.titleSmall,
                             ),
                             Text(
-                              'user.name',
+                              user.name,
                               style: Theme.of(context).textTheme.titleLarge
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
-                            if (1 == 1) // Replace with actual condition
+                            if (user.company != null)
                               Text(
-                                'user.company!',
+                                user.company!,
                                 style: Theme.of(
                                   context,
                                 ).textTheme.bodyMedium?.copyWith(

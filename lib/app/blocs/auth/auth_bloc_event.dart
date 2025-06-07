@@ -7,16 +7,18 @@ abstract class AuthEvent extends Equatable {
   List<Object> get props => [];
 }
 
-class LoginEvent extends AuthEvent {
+class AuthCheckRequested extends AuthEvent {}
+
+class AuthLoginRequested extends AuthEvent {
   final String email;
   final String password;
 
-  const LoginEvent({required this.email, required this.password});
+  const AuthLoginRequested({required this.email, required this.password});
 
   @override
   List<Object> get props => [email, password];
 }
 
-class LogoutEvent extends AuthEvent {}
+class AuthLogoutRequested extends AuthEvent {}
 
-class CheckAuthEvent extends AuthEvent {}
+class AuthRefreshRequested extends AuthEvent {}

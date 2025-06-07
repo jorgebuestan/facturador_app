@@ -5,21 +5,21 @@ import 'package:facturador_app/controller/api/api_client.dart';
 import 'package:facturador_app/controller/repositories/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize shared preferences
-  final sharedPreferences = await SharedPreferences.getInstance();
+  // Initialize secure storage
+  const secureStorage = FlutterSecureStorage();
 
   // Initialize API client
-  final apiClient = ApiClient();
+  final apiClient = ApiClient(secureStorage: secureStorage);
 
   // Initialize repositories
   final authRepository = AuthRepository(
     apiClient: apiClient,
-    sharedPreferences: sharedPreferences,
+    secureStorage: secureStorage,
   );
   runApp(FacPlusApp(authRepository: authRepository));
 }
@@ -30,23 +30,31 @@ class FacPlusApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (context) => InternetConnectionBloc(),
-          lazy: false, // Asegúrate de que el BLoC se cree inmediatamente
+    return MultiRepositoryProvider(
+      providers: [RepositoryProvider.value(value: authRepository)],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (context) => InternetConnectionBloc(),
+            lazy: false, // Asegúrate de que el BLoC se cree inmediatamente
+          ),
+          BlocProvider(
+            create:
+                (context) =>
+                    AuthBloc(authRepository: context.read<AuthRepository>())
+                      ..add(AuthCheckRequested()),
+          ),
+        ],
+        child: Builder(
+          builder: (context) {
+            final authBloc = context.read<AuthBloc>();
+            return MaterialApp.router(
+              routerConfig: AppRouter(authBloc: authBloc).router,
+              title: 'FacPlus',
+              debugShowCheckedModeBanner: false,
+            );
+          },
         ),
-        BlocProvider(
-          create:
-              (context) =>
-                  AuthBloc(authRepository: authRepository)
-                    ..add(CheckAuthEvent()),
-        ),
-      ],
-      child: MaterialApp.router(
-        routerConfig: appRouter,
-        title: 'FacPlus',
-        debugShowCheckedModeBanner: false,
       ),
     );
   }

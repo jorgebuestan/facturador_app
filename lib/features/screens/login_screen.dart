@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:facturador_app/app/constant/config.dart';
 import '../helpers/DatabaseHelper.dart';
-import 'welcome_screen.dart';
+import '../auth/screen/welcome_screen.dart';
 import '../helpers/sync_helper.dart';
 import '../helpers/device_init_helper.dart';
 

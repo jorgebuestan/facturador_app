@@ -1,22 +1,78 @@
+import 'dart:async';
+
+import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:facturador_app/app/shared/screens/dasboard.dart';
-import 'package:facturador_app/features/dashboard/home_screen.dart';
-import 'package:facturador_app/features/screens/login_screen.dart';
+import 'package:facturador_app/features/auth/screen/login_screen.dart';
+import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
+
+import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 
-final GoRouter appRouter = GoRouter(
-  // La ruta inicial de la aplicación.
-  initialLocation: '/welcome',
+class AppRouter {
+  final AuthBloc authBloc;
+  AppRouter({required this.authBloc});
 
-  // Lista de todas las rutas principales de la aplicación.
-  routes: [
-    // Ruta para la pantalla de bienvenida que valida el token.
-    GoRoute(path: '/welcome', builder: (context, state) => HomeScreen()),
+  GoRouter get router => _router;
+  late final _router = GoRouter(
+    refreshListenable: GoRouterRefreshStream(authBloc.stream),
+    initialLocation: '/welcome',
+    routes: [
+      GoRoute(path: '/welcome', builder: (context, state) => WelcomeScreen()),
 
-    // Ruta para la pantalla de inicio de sesión.
-    GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
+      // Ruta para la pantalla de inicio de sesión.
+      GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
 
-    // Ruta para el Dashboard, el corazón de la app autenticada.
-    GoRoute(path: '/dashboard', builder: (context, state) => DashboardScreen()),
-  ],
-);
+      // Ruta para el Dashboard, el corazón de la app autenticada.
+      GoRoute(
+        path: '/dashboard',
+        builder: (context, state) => DashboardScreen(),
+      ),
+    ],
+    redirect: (context, state) {
+      final authState = authBloc.state;
+      final isLoggedIn = authState is AuthAuthenticated;
+
+      final isGoingToWelcome = state.uri.path == '/welcome';
+      final isGoingToLogin = state.uri.path == '/login';
+
+      if (isGoingToWelcome) {
+        return null;
+      }
+
+      if (!isLoggedIn && !isGoingToLogin) {
+        return '/login';
+      }
+
+      if (isLoggedIn && (isGoingToLogin || isGoingToWelcome)) {
+        return '/dashboard';
+      }
+
+      Logger().i(
+        ' Redirecting: isLoggedIn: $isLoggedIn, '
+        'isGoingToWelcome: $isGoingToWelcome, '
+        'isGoingToLogin: $isGoingToLogin',
+      );
+
+      return null;
+    },
+  );
+}
+
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _subscription = stream.asBroadcastStream().listen(
+      (dynamic _) => notifyListeners(),
+    );
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}

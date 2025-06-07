@@ -5,13 +5,14 @@ import 'package:facturador_app/controller/models/auth_response.dart';
 import 'package:facturador_app/controller/models/user_response.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:facturador_app/core/errors/failures.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:logger/logger.dart';
 
 class AuthRepository {
   final ApiClient apiClient;
-  final SharedPreferences sharedPreferences;
+  final FlutterSecureStorage secureStorage;
 
-  AuthRepository({required this.apiClient, required this.sharedPreferences});
+  AuthRepository({required this.apiClient, required this.secureStorage});
 
   /// Login with email and password
   Future<AuthResponse> login({
@@ -19,15 +20,31 @@ class AuthRepository {
     required String password,
   }) async {
     try {
-      final response = await apiClient.post(
-        ApiConstants.loginEndpoint,
-        data: {'email': email.trim().toLowerCase(), 'password': password},
+      final loginResponse = await apiClient.post(
+        endpoint: ApiConstants.loginEndpoint,
+        data: {'email': email.trim(), 'password': password},
+        isAuthRequired: false,
       );
 
-      final authResponse = AuthResponse.fromJson(response);
+      final token = loginResponse['token'];
 
-      // Store tokens and user data
-      await _storeAuthData(authResponse);
+      await secureStorage.write(key: ApiConstants.authTokenKey, value: token);
+
+      final userResponse = await apiClient.post(
+        endpoint: ApiConstants.userProfileEndpoint,
+      );
+
+      final userData = UserResponse.fromJson(userResponse['user']);
+
+      final authResponse = AuthResponse.fromJson({
+        ...loginResponse,
+        'user': userData.toJson(),
+      });
+
+      await secureStorage.write(
+        key: ApiConstants.userDataKey,
+        value: json.encode(authResponse.toJson()),
+      );
 
       return authResponse;
     } on ServerException catch (e) {
@@ -45,36 +62,44 @@ class AuthRepository {
 
   /// Logout user and clear stored data
   Future<void> logout() async {
-    try {
-      // Call logout endpoint if token exists
-      final token = sharedPreferences.getString(ApiConstants.accessTokenKey);
-      if (token != null) {
-        try {
-          await apiClient.post(ApiConstants.logoutEndpoint);
-        } catch (e) {
-          // If logout fails on server side, continue with local logout
-          print('Server logout failed: $e');
-        }
-      }
-    } finally {
-      // Always clear local data
-      await _clearAuthData();
-    }
+    await _clearAuthData();
+    // try {
+    //   // Call logout endpoint if token exists
+    //   final token = await secureStorage.read(key: ApiConstants.authTokenKey);
+    //   if (token != null) {
+    //     try {
+    //       await apiClient.post(endpoint:  ApiConstants.logoutEndpoint);
+    //     } catch (e) {
+    //       // If logout fails on server side, continue with local logout
+    //       print('Server logout failed: $e');
+    //     }
+    //   }
+    // } finally {
+    //   // Always clear local data
+    //   await _clearAuthData();
+    // }
   }
 
   /// Check if user is currently authenticated
   Future<bool> isAuthenticated() async {
     try {
-      final token = sharedPreferences.getString(ApiConstants.accessTokenKey);
+      final token = await secureStorage.read(key: ApiConstants.authTokenKey);
+
+      Logger().i('Auth token: $token');
       if (token == null) return false;
 
       // Check if token is expired
-      final userData = sharedPreferences.getString(ApiConstants.userDataKey);
+      final userData = await secureStorage.read(key: ApiConstants.userDataKey);
       if (userData == null) return false;
 
       // Validate token with server
       try {
-        await apiClient.get(ApiConstants.userProfileEndpoint);
+        final response = await apiClient.post(
+          endpoint: ApiConstants.userProfileEndpoint,
+        );
+
+        Logger().i('Token validation response: $response');
+
         return true;
       } on AuthenticationException {
         // Token is invalid, clear data
@@ -87,13 +112,13 @@ class AuthRepository {
   }
 
   /// Get current user data
-  Future<UserResponse?> getCurrentUser() async {
+  Future<AuthResponse?> getCurrentUser() async {
     try {
-      final userData = sharedPreferences.getString(ApiConstants.userDataKey);
+      final userData = await secureStorage.read(key: ApiConstants.userDataKey);
       if (userData == null) return null;
 
       final userMap = json.decode(userData) as Map<String, dynamic>;
-      return UserResponse.fromJson(userMap);
+      return AuthResponse.fromJson(userMap);
     } catch (e) {
       return null;
     }
@@ -102,8 +127,8 @@ class AuthRepository {
   /// Refresh access token
   Future<AuthResponse> refreshToken() async {
     try {
-      final refreshToken = sharedPreferences.getString(
-        ApiConstants.refreshTokenKey,
+      final refreshToken = await secureStorage.read(
+        key: ApiConstants.refreshTokenKey,
       );
       if (refreshToken == null) {
         throw const AuthenticationException(
@@ -112,14 +137,14 @@ class AuthRepository {
       }
 
       final response = await apiClient.post(
-        ApiConstants.refreshTokenEndpoint,
+        endpoint: ApiConstants.refreshTokenEndpoint,
         data: {'refresh_token': refreshToken},
       );
 
       final authResponse = AuthResponse.fromJson(response);
 
       // Store new tokens
-      await _storeAuthData(authResponse);
+      // await _storeAuthData(authResponse);
 
       return authResponse;
     } on ServerException catch (e) {
@@ -138,26 +163,12 @@ class AuthRepository {
     }
   }
 
-  /// Store authentication data locally
-  Future<void> _storeAuthData(AuthResponse authResponse) async {
-    await Future.wait([
-      sharedPreferences.setString(
-        ApiConstants.accessTokenKey,
-        authResponse.token,
-      ),
-      sharedPreferences.setString(
-        ApiConstants.refreshTokenKey,
-        authResponse.token,
-      ),
-    ]);
-  }
-
   /// Clear all stored authentication data
   Future<void> _clearAuthData() async {
     await Future.wait([
-      sharedPreferences.remove(ApiConstants.accessTokenKey),
-      sharedPreferences.remove(ApiConstants.refreshTokenKey),
-      sharedPreferences.remove(ApiConstants.userDataKey),
+      secureStorage.delete(key: ApiConstants.authTokenKey),
+      secureStorage.delete(key: ApiConstants.refreshTokenKey),
+      secureStorage.delete(key: ApiConstants.userDataKey),
     ]);
   }
 }

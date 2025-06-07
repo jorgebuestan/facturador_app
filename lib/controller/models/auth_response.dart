@@ -1,27 +1,20 @@
-import 'dart:convert';
+import 'package:equatable/equatable.dart';
+import 'package:facturador_app/controller/models/user_response.dart';
 
-AuthResponse authResponseFromJson(String str) =>
-    AuthResponse.fromJson(json.decode(str));
+class AuthResponse extends Equatable {
+  final int diasExpiracion;
+  final String tipoPlan;
+  final int transaccionesDisponibles;
+  final int transaccionesTotales;
+  final int transaccionesConsumidas;
+  final dynamic fechaExpiracionPlan;
+  final DateTime fechaExpiracionFirma;
+  final DateTime fechaEmisionFirma;
+  final String autoridadCertificacion;
+  final String token;
+  final UserResponse user;
 
-String authResponseToJson(AuthResponse data) => json.encode(data.toJson());
-
-class AuthResponse {
-  int codigoError;
-  String descripcionError;
-  int diasExpiracion;
-  String tipoPlan;
-  dynamic transaccionesDisponibles;
-  int transaccionesTotales;
-  int transaccionesConsumidas;
-  dynamic fechaExpiracionPlan;
-  DateTime fechaExpiracionFirma;
-  DateTime fechaEmisionFirma;
-  String autoridadCertificacion;
-  String token;
-
-  AuthResponse({
-    required this.codigoError,
-    required this.descripcionError,
+  const AuthResponse({
     required this.diasExpiracion,
     required this.tipoPlan,
     required this.transaccionesDisponibles,
@@ -32,37 +25,86 @@ class AuthResponse {
     required this.fechaEmisionFirma,
     required this.autoridadCertificacion,
     required this.token,
+    required this.user,
   });
 
-  factory AuthResponse.fromJson(Map<String, dynamic> json) => AuthResponse(
-    codigoError: json["CodigoError"],
-    descripcionError: json["DescripcionError"],
-    diasExpiracion: json["dias_expiracion"],
-    tipoPlan: json["tipo_plan"],
-    transaccionesDisponibles: json["transacciones_disponibles"],
-    transaccionesTotales: json["transacciones_totales"],
-    transaccionesConsumidas: json["transacciones_consumidas"],
-    fechaExpiracionPlan: json["fecha_expiracion_plan"],
-    fechaExpiracionFirma: DateTime.parse(json["fecha_expiracion_firma"]),
-    fechaEmisionFirma: DateTime.parse(json["fecha_emision_firma"]),
-    autoridadCertificacion: json["autoridad_certificacion"],
-    token: json["token"],
-  );
+  factory AuthResponse.fromJson(Map<String, dynamic> json) {
+    return AuthResponse(
+      diasExpiracion: json['dias_expiracion'] ?? 0,
+      tipoPlan: json['tipo_plan'] ?? '',
+      transaccionesDisponibles: json['transacciones_disponibles'] ?? 0,
+      transaccionesTotales: json['transacciones_totales'] ?? 0,
+      transaccionesConsumidas: json['transacciones_consumidas'] ?? 0,
+      fechaExpiracionPlan: json['fecha_expiracion_plan'] ?? '',
+      fechaExpiracionFirma: DateTime.parse(
+        json['fecha_expiracion_firma'] ?? '',
+      ),
+      fechaEmisionFirma: DateTime.parse(json['fecha_emision_firma'] ?? ''),
+      autoridadCertificacion: json['autoridad_certificacion'] ?? '',
+      token: json['token'] ?? '',
+      user: UserResponse.fromJson(json['user'] ?? {}),
+    );
+  }
 
-  Map<String, dynamic> toJson() => {
-    "CodigoError": codigoError,
-    "DescripcionError": descripcionError,
-    "dias_expiracion": diasExpiracion,
-    "tipo_plan": tipoPlan,
-    "transacciones_disponibles": transaccionesDisponibles,
-    "transacciones_totales": transaccionesTotales,
-    "transacciones_consumidas": transaccionesConsumidas,
-    "fecha_expiracion_plan": fechaExpiracionPlan,
-    "fecha_expiracion_firma":
-        "${fechaExpiracionFirma.year.toString().padLeft(4, '0')}-${fechaExpiracionFirma.month.toString().padLeft(2, '0')}-${fechaExpiracionFirma.day.toString().padLeft(2, '0')}",
-    "fecha_emision_firma":
-        "${fechaEmisionFirma.year.toString().padLeft(4, '0')}-${fechaEmisionFirma.month.toString().padLeft(2, '0')}-${fechaEmisionFirma.day.toString().padLeft(2, '0')}",
-    "autoridad_certificacion": autoridadCertificacion,
-    "token": token,
-  };
+  Map<String, dynamic> toJson() {
+    return {
+      'dias_expiracion': diasExpiracion,
+      'tipo_plan': tipoPlan,
+      'transacciones_disponibles': transaccionesDisponibles,
+      'transacciones_totales': transaccionesTotales,
+      'transacciones_consumidas': transaccionesConsumidas,
+      'fecha_expiracion_plan': fechaExpiracionPlan,
+      'fecha_expiracion_firma': fechaExpiracionFirma.toIso8601String(),
+      'fecha_emision_firma': fechaEmisionFirma.toIso8601String(),
+      'autoridad_certificacion': autoridadCertificacion,
+      'token': token,
+      'user': user.toJson(),
+    };
+  }
+
+  AuthResponse copyWith({
+    int? diasExpiracion,
+    String? tipoPlan,
+    int? transaccionesDisponibles,
+    int? transaccionesTotales,
+    int? transaccionesConsumidas,
+    dynamic fechaExpiracionPlan,
+    DateTime? fechaExpiracionFirma,
+    DateTime? fechaEmisionFirma,
+    String? autoridadCertificacion,
+    String? token,
+    UserResponse? user,
+  }) {
+    return AuthResponse(
+      diasExpiracion: diasExpiracion ?? this.diasExpiracion,
+      tipoPlan: tipoPlan ?? this.tipoPlan,
+      transaccionesDisponibles:
+          transaccionesDisponibles ?? this.transaccionesDisponibles,
+      transaccionesTotales: transaccionesTotales ?? this.transaccionesTotales,
+      transaccionesConsumidas:
+          transaccionesConsumidas ?? this.transaccionesConsumidas,
+      fechaExpiracionPlan: fechaExpiracionPlan ?? this.fechaExpiracionPlan,
+      fechaExpiracionFirma: fechaExpiracionFirma ?? this.fechaExpiracionFirma,
+      fechaEmisionFirma: fechaEmisionFirma ?? this.fechaEmisionFirma,
+      autoridadCertificacion:
+          autoridadCertificacion ?? this.autoridadCertificacion,
+      token: token ?? this.token,
+      user: user ?? this.user,
+    );
+  }
+
+  @override
+  List<Object> get props => [
+    diasExpiracion,
+    tipoPlan,
+    transaccionesDisponibles,
+    transaccionesTotales,
+    transaccionesConsumidas,
+    fechaExpiracionPlan,
+    fechaExpiracionFirma,
+    fechaEmisionFirma,
+    autoridadCertificacion,
+    token,
+    user,
+  ];
 }

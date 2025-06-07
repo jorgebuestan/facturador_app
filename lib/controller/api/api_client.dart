@@ -2,25 +2,24 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:facturador_app/app/constant/config.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiClient {
   final http.Client _client;
-  late SharedPreferences _sharedPreferences;
+  final FlutterSecureStorage _secureStorage;
 
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client, FlutterSecureStorage? secureStorage})
+    : _client = client ?? http.Client(),
+      _secureStorage = secureStorage ?? const FlutterSecureStorage();
 
-  Future<void> initialize() async {
-    _sharedPreferences = await SharedPreferences.getInstance();
-  }
-
-  Future<Map<String, dynamic>> get(String endpoint) async {
+  Future<Map<String, dynamic>> get({
+    required String endpoint,
+    bool isAuthRequired = true,
+  }) async {
     try {
-      await _ensureInitialized();
-
       final uri = Uri.parse('${ApiConstants.baseUrl}$endpoint');
-      final headers = await _getHeaders();
+      final headers = await _getHeaders(isAuthRequired: isAuthRequired);
 
       final response = await _client
           .get(uri, headers: headers)
@@ -41,15 +40,14 @@ class ApiClient {
     }
   }
 
-  Future<Map<String, dynamic>> post(
-    String endpoint, {
+  Future<Map<String, dynamic>> post({
+    required String endpoint,
     Map<String, dynamic>? data,
+    bool isAuthRequired = true,
   }) async {
     try {
-      await _ensureInitialized();
-
       final uri = Uri.parse('${ApiConstants.baseUrl}$endpoint');
-      final headers = await _getHeaders();
+      final headers = await _getHeaders(isAuthRequired: isAuthRequired);
 
       final response = await _client
           .post(
@@ -74,15 +72,14 @@ class ApiClient {
     }
   }
 
-  Future<Map<String, dynamic>> put(
-    String endpoint, {
+  Future<Map<String, dynamic>> put({
+    required String endpoint,
     Map<String, dynamic>? data,
+    bool isAuthRequired = true,
   }) async {
     try {
-      await _ensureInitialized();
-
       final uri = Uri.parse('${ApiConstants.baseUrl}$endpoint');
-      final headers = await _getHeaders();
+      final headers = await _getHeaders(isAuthRequired: isAuthRequired);
 
       final response = await _client
           .put(
@@ -107,12 +104,13 @@ class ApiClient {
     }
   }
 
-  Future<Map<String, dynamic>> delete(String endpoint) async {
+  Future<Map<String, dynamic>> delete({
+    required String endpoint,
+    bool isAuthRequired = true,
+  }) async {
     try {
-      await _ensureInitialized();
-
       final uri = Uri.parse('${ApiConstants.baseUrl}$endpoint');
-      final headers = await _getHeaders();
+      final headers = await _getHeaders(isAuthRequired: isAuthRequired);
 
       final response = await _client
           .delete(uri, headers: headers)
@@ -133,14 +131,17 @@ class ApiClient {
     }
   }
 
-  Future<Map<String, String>> _getHeaders() async {
+  Future<Map<String, String>> _getHeaders({bool isAuthRequired = true}) async {
     final headers = <String, String>{
       ApiConstants.contentTypeHeader: ApiConstants.applicationJson,
+      ApiConstants.acceptHeader: ApiConstants.applicationJson,
     };
 
-    final token = _sharedPreferences.getString(ApiConstants.accessTokenKey);
-    if (token != null) {
-      headers[ApiConstants.authorizationHeader] = 'Bearer $token';
+    if (isAuthRequired) {
+      final token = await _secureStorage.read(key: ApiConstants.authTokenKey);
+      if (token != null && token.isNotEmpty) {
+        headers[ApiConstants.authorizationHeader] = 'Bearer $token';
+      }
     }
 
     return headers;
@@ -191,14 +192,6 @@ class ApiClient {
       message: errorMessage,
       statusCode: response.statusCode,
     );
-  }
-
-  Future<void> _ensureInitialized() async {
-    try {
-      _sharedPreferences.getString('test');
-    } catch (e) {
-      await initialize();
-    }
   }
 
   void dispose() {

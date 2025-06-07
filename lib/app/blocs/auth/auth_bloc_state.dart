@@ -11,21 +11,21 @@ class AuthInitial extends AuthState {}
 
 class AuthLoading extends AuthState {}
 
-class Authenticated extends AuthState {
-  final String token;
+class AuthAuthenticated extends AuthState {
+  final AuthResponse user;
 
-  const Authenticated(this.token);
+  const AuthAuthenticated({required this.user});
 
   @override
-  List<Object> get props => [token];
+  List<Object> get props => [user];
 }
 
-class Unauthenticated extends AuthState {}
+class AuthUnauthenticated extends AuthState {}
 
 class AuthError extends AuthState {
   final String message;
 
-  const AuthError(this.message);
+  const AuthError({required this.message});
 
   @override
   List<Object> get props => [message];
