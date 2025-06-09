@@ -1,19 +1,56 @@
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
+import 'package:facturador_app/app/blocs/internet_conn/internet_connection_bloc.dart';
+import 'package:facturador_app/app/shared/helpers/show_internal_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _isOfflineScreenShowing = false;
+  @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      listener: (context, state) {
-        if (state is AuthUnauthenticated) {
-          context.go('/login');
-        }
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthBloc, AuthState>(
+          listener: (context, state) {
+            if (state is AuthUnauthenticated) {
+              context.go('/login');
+            }
+          },
+        ),
+        BlocListener<InternetConnectionBloc, InternetConnectionState>(
+          listener: (context, state) {
+            final hasConnection = state is InternetChanged && state.status;
+            if (!hasConnection && !_isOfflineScreenShowing) {
+              // Si NO hay conexión y la pantalla modal NO está visible...
+              // 1. Marcamos que la vamos a mostrar.
+              setState(() {
+                _isOfflineScreenShowing = true;
+              });
+              // 2. Mostramos la pantalla de "Sin Internet" como una ruta modal.
+              // `push` la pone encima de todo.
+              showInternetErrorModal(context).then((_) {
+                setState(() {
+                  _isOfflineScreenShowing = false;
+                });
+              });
+            } else if (hasConnection && _isOfflineScreenShowing) {
+              // Si SÍ hay conexión y la pantalla modal SÍ está visible...
+              // 1. La cerramos.
+              context.pop();
+              // 2. La bandera se reseteará en el .then de arriba.
+            }
+          },
+        ),
+      ],
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Facturador Móvil'),
@@ -61,7 +98,7 @@ class HomeScreen extends StatelessWidget {
         body: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
             if (state is AuthAuthenticated) {
-              return _HomeBody(user: state.user);
+              return _HomeBody(user: state.user.user);
             }
             return const Center(child: CircularProgressIndicator());
           },
@@ -79,12 +116,12 @@ class HomeScreen extends StatelessWidget {
             content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
+                onPressed: () => context.pop(),
                 child: const Text('Cancelar'),
               ),
               TextButton(
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  context.pop();
                   context.read<AuthBloc>().add(AuthLogoutRequested());
                 },
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
@@ -143,9 +180,9 @@ class _HomeBody extends StatelessWidget {
                               style: Theme.of(context).textTheme.titleLarge
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
-                            if (user.company != null)
+                            if (user.email != null)
                               Text(
-                                user.company!,
+                                user.email!,
                                 style: Theme.of(
                                   context,
                                 ).textTheme.bodyMedium?.copyWith(
@@ -188,11 +225,7 @@ class _HomeBody extends StatelessWidget {
                 title: 'Clientes',
                 subtitle: 'Gestionar clientes',
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Módulo de clientes próximamente'),
-                    ),
-                  );
+                  context.push('/clientes');
                 },
               ),
               _QuickActionCard(

@@ -2,7 +2,6 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:facturador_app/controller/models/auth_response.dart';
 import 'package:facturador_app/controller/repositories/auth_repository.dart';
-import 'package:logger/logger.dart';
 
 part 'auth_bloc_event.dart';
 part 'auth_bloc_state.dart';
@@ -26,10 +25,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final isAuthenticated = await authRepository.isAuthenticated();
 
-      Logger().i('Auth check: isAuthenticated = $isAuthenticated');
       if (isAuthenticated) {
         final user = await authRepository.getCurrentUser();
-        Logger().i('Current user: $user');
         if (user != null) {
           emit(AuthAuthenticated(user: user));
         } else {

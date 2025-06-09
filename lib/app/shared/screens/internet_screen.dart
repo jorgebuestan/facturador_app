@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class InternetDisconnectedDialog extends StatelessWidget {
   const InternetDisconnectedDialog({super.key});
@@ -17,16 +18,16 @@ class InternetDisconnectedDialog extends StatelessWidget {
             children: [
               Center(
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.warning_amber_rounded,
-                      size: 48,
-                      color: Colors.red,
+                    Icon(
+                      Icons.wifi_off_rounded,
+                      size: 100,
+                      color: Colors.grey[400],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     const Text(
-                      'Ingreso no disponible',
+                      'Sin Conexión a Internet',
                       style: TextStyle(
                         color: Colors.red,
                         fontSize: 20,
@@ -35,7 +36,7 @@ class InternetDisconnectedDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Seguimos trabajando para restablecer todos los servicios.',
+                      'Por favor, comprueba tu conexión a internet para continuar.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 16, color: Colors.black87),
                     ),
@@ -47,7 +48,7 @@ class InternetDisconnectedDialog extends StatelessWidget {
                 right: 10,
                 child: IconButton(
                   icon: const Icon(Icons.close, size: 30, color: Colors.black),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => context.pop(), // Cierra el diálogo
                 ),
               ),
             ],

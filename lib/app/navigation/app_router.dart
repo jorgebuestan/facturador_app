@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
-import 'package:facturador_app/app/shared/screens/dasboard.dart';
 import 'package:facturador_app/features/auth/screen/login_screen.dart';
 import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
+import 'package:facturador_app/features/clientes/screen/client_screen.dart';
+import 'package:facturador_app/features/dashboard/home_screen.dart';
 
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
-import 'package:logger/logger.dart';
 
 class AppRouter {
   final AuthBloc authBloc;
@@ -25,9 +25,10 @@ class AppRouter {
       GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
 
       // Ruta para el Dashboard, el corazón de la app autenticada.
+      GoRoute(path: '/dashboard', builder: (context, state) => HomeScreen()),
       GoRoute(
-        path: '/dashboard',
-        builder: (context, state) => DashboardScreen(),
+        path: '/clientes',
+        builder: (context, state) => ClientListScreen(),
       ),
     ],
     redirect: (context, state) {
@@ -48,12 +49,6 @@ class AppRouter {
       if (isLoggedIn && (isGoingToLogin || isGoingToWelcome)) {
         return '/dashboard';
       }
-
-      Logger().i(
-        ' Redirecting: isLoggedIn: $isLoggedIn, '
-        'isGoingToWelcome: $isGoingToWelcome, '
-        'isGoingToLogin: $isGoingToLogin',
-      );
 
       return null;
     },

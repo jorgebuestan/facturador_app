@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
-import 'package:logger/logger.dart';
 
 import 'package:meta/meta.dart';
 
@@ -23,7 +22,6 @@ class InternetConnectionBloc
     // El BLoC reacciona al evento `ConnectionStatusChanged`
     on<ConnectionStatusChanged>((event, emit) {
       // Mapea directamente el status del evento al estado del BLoC
-      Logger().i('Internet status changed: ${event.status}');
       if (event.status == InternetStatus.connected) {
         emit(
           InternetChanged(true),

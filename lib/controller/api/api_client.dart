@@ -4,6 +4,7 @@ import 'package:facturador_app/app/constant/config.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:logger/logger.dart';
 
 class ApiClient {
   final http.Client _client;
@@ -160,7 +161,9 @@ class ApiClient {
     try {
       final errorData = json.decode(response.body) as Map<String, dynamic>;
       errorMessage =
-          errorData['message'] ?? errorData['error'] ?? 'Error del servidor';
+          errorData['DescripcionError'] ??
+          errorData['message'] ??
+          'Error del servidor';
     } catch (e) {
       // If we can't parse the error response, use default message
       switch (response.statusCode) {

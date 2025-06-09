@@ -3,7 +3,6 @@ import 'package:equatable/equatable.dart';
 import 'package:facturador_app/controller/models/auth_response.dart';
 import 'package:facturador_app/controller/repositories/auth_repository.dart';
 import 'package:facturador_app/core/errors/failures.dart';
-import 'package:logger/logger.dart';
 
 part 'login_event.dart';
 part 'login_state.dart';

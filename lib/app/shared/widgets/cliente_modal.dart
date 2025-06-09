@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../features/helpers/DatabaseHelper.dart';
 import '../../../controller/models/cliente.dart';
 
@@ -44,7 +45,7 @@ class _ClienteModalState extends State<ClienteModal> {
                     return ListTile(
                       title: Text(c.nombre),
                       subtitle: Text("${c.ruc} - ${c.direccion}"),
-                      onTap: () => Navigator.pop(context, c),
+                      onTap: () => context.pop(context),
                     );
                   },
                 ),

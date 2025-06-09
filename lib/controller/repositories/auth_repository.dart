@@ -5,8 +5,8 @@ import 'package:facturador_app/controller/models/auth_response.dart';
 import 'package:facturador_app/controller/models/user_response.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:facturador_app/core/errors/failures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:logger/logger.dart';
 
 class AuthRepository {
   final ApiClient apiClient;
@@ -85,7 +85,6 @@ class AuthRepository {
     try {
       final token = await secureStorage.read(key: ApiConstants.authTokenKey);
 
-      Logger().i('Auth token: $token');
       if (token == null) return false;
 
       // Check if token is expired
@@ -94,11 +93,7 @@ class AuthRepository {
 
       // Validate token with server
       try {
-        final response = await apiClient.post(
-          endpoint: ApiConstants.userProfileEndpoint,
-        );
-
-        Logger().i('Token validation response: $response');
+        await apiClient.post(endpoint: ApiConstants.userProfileEndpoint);
 
         return true;
       } on AuthenticationException {
