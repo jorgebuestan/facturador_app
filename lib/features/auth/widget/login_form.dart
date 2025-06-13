@@ -45,6 +45,9 @@ class _LoginFormState extends State<LoginForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              SizedBox(height: 60),
+              Image.asset('assets/images/logo_plus.png', height: 80),
+              SizedBox(height: 50),
               // Email field
               TextFormField(
                 controller: _emailController,
@@ -100,6 +103,12 @@ class _LoginFormState extends State<LoginForm> {
               SizedBox(
                 height: 48,
                 child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Color(0xFFFF9600),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                   onPressed: isLoading ? null : _onSubmit,
                   child:
                       isLoading
@@ -132,7 +141,6 @@ class _LoginFormState extends State<LoginForm> {
                     isLoading
                         ? null
                         : () {
-                          // TODO: Implement forgot password
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(

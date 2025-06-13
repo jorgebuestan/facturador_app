@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'drawer_menu.dart';
+import '../dashboard/widgets/drawer_menu.dart';
 import 'nuevo_registro_screen.dart';
 import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
 import 'dart:math';

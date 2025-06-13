@@ -59,4 +59,25 @@ class Validators {
 
     return null;
   }
+
+  static String formatearFecha(dynamic fecha) {
+    if (fecha == null || fecha.toString().isEmpty) return '';
+    try {
+      final date = DateTime.parse(fecha.toString());
+      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  static bool firmaExpirada(dynamic fechaFirma) {
+    if (fechaFirma == null || fechaFirma.toString().isEmpty) return false;
+    try {
+      final dateFirma = DateTime.parse(fechaFirma.toString());
+      final hoy = DateTime.now();
+      return dateFirma.isBefore(DateTime(hoy.year, hoy.month, hoy.day));
+    } catch (_) {
+      return false;
+    }
+  }
 }

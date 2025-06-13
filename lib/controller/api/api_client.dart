@@ -4,7 +4,6 @@ import 'package:facturador_app/app/constant/config.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
-import 'package:logger/logger.dart';
 
 class ApiClient {
   final http.Client _client;

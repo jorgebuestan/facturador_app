@@ -1,26 +1,16 @@
+import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:flutter/material.dart';
-import 'syncScreen.dart';
-import '../helpers/DatabaseHelper.dart';
-import 'login_screen.dart';
-import 'nuevo_registro_screen.dart';
-import 'factura_screen.dart';
-import 'listado_facturas.dart';
-import 'dashboard_screen.dart';
-import 'perfil_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../screens/syncScreen.dart';
+import '../../screens/nuevo_registro_screen.dart';
+import '../../screens/factura_screen.dart';
+import '../../screens/listado_facturas.dart';
+import '../../screens/dashboard_screen.dart';
+import '../../screens/perfil_screen.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
-
-  Future<void> _logout(BuildContext context) async {
-    final db = await DatabaseHelper.database;
-    await db.delete('auth');
-    await db.delete('user');
-
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => LoginScreen()),
-      (Route<dynamic> route) => false,
-    );
-  }
 
   void _confirmLogout(BuildContext context) {
     showDialog(
@@ -32,18 +22,17 @@ class DrawerMenu extends StatelessWidget {
             content: Text("¿Estás seguro que deseas cerrar sesión?"),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(dContext).pop(),
-                child: Text("Cancelar"),
+                onPressed: () => context.pop(),
+                child: const Text('Cancelar'),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
                 ),
-                onPressed: () async {
-                  Navigator.of(dContext).pop();
-                  Navigator.of(context).pop();
-                  await _logout(context);
+                onPressed: () {
+                  context.pop();
+                  context.read<AuthBloc>().add(AuthLogoutRequested());
                 },
                 child: Text("Cerrar sesión"),
               ),
@@ -88,10 +77,8 @@ class DrawerMenu extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => DashboardScreen()),
-              );
+              context.pop();
+              context.go('/dashboard');
             },
           ),
           ListTile(
@@ -101,10 +88,10 @@ class DrawerMenu extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (context) => PerfilScreen()));
+              context.pop();
+              // Navigator.of(
+              //   context,
+              // ).push(MaterialPageRoute(builder: (context) => PerfilScreen()));
             },
           ),
           ExpansionTile(
@@ -121,12 +108,8 @@ class DrawerMenu extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => NuevoRegistroScreen(initialTab: 0),
-                    ),
-                  );
+                  context.pop();
+                  context.push('/clientes');
                 },
               ),
               ListTile(
@@ -136,12 +119,12 @@ class DrawerMenu extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => NuevoRegistroScreen(initialTab: 1),
-                    ),
-                  );
+                  context.pop();
+                  // Navigator.of(context).push(
+                  //   MaterialPageRoute(
+                  //     builder: (context) => NuevoRegistroScreen(initialTab: 1),
+                  //   ),
+                  // );
                 },
               ),
               ListTile(
@@ -151,12 +134,12 @@ class DrawerMenu extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => NuevoRegistroScreen(initialTab: 2),
-                    ),
-                  );
+                  context.pop();
+                  // Navigator.of(context).push(
+                  //   MaterialPageRoute(
+                  //     builder: (context) => NuevoRegistroScreen(initialTab: 2),
+                  //   ),
+                  // );
                 },
               ),
               ListTile(
@@ -166,12 +149,12 @@ class DrawerMenu extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => NuevoRegistroScreen(initialTab: 3),
-                    ),
-                  );
+                  context.pop();
+                  // Navigator.of(context).push(
+                  //   MaterialPageRoute(
+                  //     builder: (context) => NuevoRegistroScreen(initialTab: 3),
+                  //   ),
+                  // );
                 },
               ),
             ],
@@ -190,10 +173,8 @@ class DrawerMenu extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (context) => FacturaScreen()),
-                  );
+                  context.pop();
+                  context.push('/factura');
                 },
               ),
               ListTile(
@@ -203,12 +184,12 @@ class DrawerMenu extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => ListadoFacturasScreen(),
-                    ),
-                  );
+                  context.pop();
+                  // Navigator.of(context).push(
+                  //   MaterialPageRoute(
+                  //     builder: (context) => ListadoFacturasScreen(),
+                  //   ),
+                  // );
                 },
               ),
             ],
@@ -238,19 +219,6 @@ class DrawerMenu extends StatelessWidget {
             onTap: () {},
           ),
           Divider(),
-          ListTile(
-            leading: Icon(Icons.sync),
-            title: Text(
-              'Sincronización',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            onTap: () {
-              Navigator.of(context).pop();
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (context) => SyncScreen()));
-            },
-          ),
           ListTile(
             leading: Icon(Icons.logout),
             title: Text(

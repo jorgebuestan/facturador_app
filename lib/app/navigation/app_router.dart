@@ -4,7 +4,8 @@ import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:facturador_app/features/auth/screen/login_screen.dart';
 import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
 import 'package:facturador_app/features/clientes/screen/client_screen.dart';
-import 'package:facturador_app/features/dashboard/home_screen.dart';
+import 'package:facturador_app/features/dashboard/screens/home_screen.dart';
+import 'package:facturador_app/features/screens/factura_screen.dart';
 
 import 'package:flutter/material.dart';
 
@@ -30,6 +31,7 @@ class AppRouter {
         path: '/clientes',
         builder: (context, state) => ClientListScreen(),
       ),
+      GoRoute(path: '/factura', builder: (context, state) => FacturaScreen()),
     ],
     redirect: (context, state) {
       final authState = authBloc.state;
