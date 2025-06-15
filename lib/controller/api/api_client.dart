@@ -48,7 +48,6 @@ class ApiClient {
     try {
       final uri = Uri.parse('${ApiConstants.baseUrl}$endpoint');
       final headers = await _getHeaders(isAuthRequired: isAuthRequired);
-
       final response = await _client
           .post(
             uri,

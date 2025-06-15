@@ -2,15 +2,12 @@ import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:logger/logger.dart';
 
 class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
-        Logger().i('WelcomeScreen listener triggered with state: $state');
-
         if (state is AuthLoading) {
           // Show loading indicator if needed
           CircularProgressIndicator();

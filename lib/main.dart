@@ -3,8 +3,13 @@ import 'package:facturador_app/app/blocs/internet_conn/internet_connection_bloc.
 import 'package:facturador_app/app/navigation/app_router.dart';
 import 'package:facturador_app/controller/api/api_client.dart';
 import 'package:facturador_app/controller/repositories/auth_repository.dart';
+import 'package:facturador_app/controller/repositories/cliente_repository.dart';
+import 'package:facturador_app/controller/repositories/formaPago_repository.dart';
+import 'package:facturador_app/controller/repositories/productos_repository.dart';
+import 'package:facturador_app/controller/repositories/puntosVentas_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 void main() async {
@@ -21,17 +26,46 @@ void main() async {
     apiClient: apiClient,
     secureStorage: secureStorage,
   );
-  runApp(FacPlusApp(authRepository: authRepository));
+  final clienteRepository = ClienteRepository(apiClient: apiClient);
+  final puntosVentasRepository = PuntosVentasRepository(apiClient: apiClient);
+  final productosRepository = ProductosRepository(apiClient: apiClient);
+  final formasPagoRepository = FormasPagoRepository(apiClient: apiClient);
+  runApp(
+    FacPlusApp(
+      authRepository: authRepository,
+      clienteRepository: clienteRepository,
+      puntosVentasRepository: puntosVentasRepository,
+      productosRepository: productosRepository,
+      formasPagoRepository: formasPagoRepository,
+    ),
+  );
 }
 
 class FacPlusApp extends StatelessWidget {
   final AuthRepository authRepository;
-  const FacPlusApp({super.key, required this.authRepository});
+  final ClienteRepository clienteRepository;
+  final PuntosVentasRepository puntosVentasRepository;
+  final ProductosRepository productosRepository;
+  final FormasPagoRepository formasPagoRepository;
+  const FacPlusApp({
+    super.key,
+    required this.authRepository,
+    required this.clienteRepository,
+    required this.puntosVentasRepository,
+    required this.productosRepository,
+    required this.formasPagoRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
-      providers: [RepositoryProvider.value(value: authRepository)],
+      providers: [
+        RepositoryProvider.value(value: authRepository),
+        RepositoryProvider.value(value: clienteRepository),
+        RepositoryProvider.value(value: puntosVentasRepository),
+        RepositoryProvider.value(value: productosRepository),
+        RepositoryProvider.value(value: formasPagoRepository),
+      ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
@@ -49,6 +83,15 @@ class FacPlusApp extends StatelessWidget {
           builder: (context) {
             final authBloc = context.read<AuthBloc>();
             return MaterialApp.router(
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: const [
+                Locale('es', 'ES'), // Español de España (puedes poner 'es', '')
+                Locale('en', 'US'),
+              ],
               routerConfig: AppRouter(authBloc: authBloc).router,
               title: 'FacPlus',
               debugShowCheckedModeBanner: false,

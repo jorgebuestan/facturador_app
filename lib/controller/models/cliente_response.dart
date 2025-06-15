@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-class Cliente extends Equatable {
+class ClienteModel extends Equatable {
   final int id;
   final int idUsuario;
   final int idTipoDocumento;
@@ -12,10 +12,8 @@ class Cliente extends Equatable {
   final String? telefono;
   final String? email;
   final int estado;
-  final DateTime createdAt;
-  final DateTime updatedAt;
 
-  const Cliente({
+  ClienteModel({
     required this.id,
     required this.idUsuario,
     required this.idTipoDocumento,
@@ -27,8 +25,6 @@ class Cliente extends Equatable {
     this.telefono,
     this.email,
     required this.estado,
-    required this.createdAt,
-    required this.updatedAt,
   });
 
   @override
@@ -44,25 +40,21 @@ class Cliente extends Equatable {
     telefono,
     email,
     estado,
-    createdAt,
-    updatedAt,
   ];
 
-  factory Cliente.fromJson(Map<String, dynamic> json) {
-    return Cliente(
+  factory ClienteModel.fromJson(Map<String, dynamic> json) {
+    return ClienteModel(
       id: json['id'] ?? 0,
       idUsuario: json['id_usuario'] ?? 0,
       idTipoDocumento: json['id_tipo_documento'] ?? 0,
       documento: json['documento'] ?? '',
-      nombres: json['nombres'],
-      apellidos: json['apellidos'],
-      razonSocial: json['razon_social'],
-      direccion: json['direccion'],
-      telefono: json['telefono'],
-      email: json['email'],
+      nombres: json['nombres'] ?? '',
+      apellidos: json['apellidos'] ?? '',
+      razonSocial: json['razon_social'] ?? '',
+      direccion: json['direccion'] ?? '',
+      telefono: json['telefono'] ?? '',
+      email: json['email'] ?? '',
       estado: json['estado'] ?? 1,
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
     );
   }
 
@@ -79,12 +71,10 @@ class Cliente extends Equatable {
       'telefono': telefono,
       'email': email,
       'estado': estado,
-      'created_at': createdAt.toIso8601String(),
-      'updated_at': updatedAt.toIso8601String(),
     };
   }
 
-  Cliente copyWith({
+  ClienteModel copyWith({
     int? id,
     int? idUsuario,
     int? idTipoDocumento,
@@ -96,10 +86,8 @@ class Cliente extends Equatable {
     String? telefono,
     String? email,
     int? estado,
-    DateTime? createdAt,
-    DateTime? updatedAt,
   }) {
-    return Cliente(
+    return ClienteModel(
       id: id ?? this.id,
       idUsuario: idUsuario ?? this.idUsuario,
       idTipoDocumento: idTipoDocumento ?? this.idTipoDocumento,
@@ -111,8 +99,6 @@ class Cliente extends Equatable {
       telefono: telefono ?? this.telefono,
       email: email ?? this.email,
       estado: estado ?? this.estado,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }

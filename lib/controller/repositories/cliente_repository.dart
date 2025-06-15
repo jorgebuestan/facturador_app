@@ -2,19 +2,23 @@ import 'package:facturador_app/controller/api/api_client.dart';
 import 'package:facturador_app/controller/models/cliente_response.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:facturador_app/core/errors/failures.dart';
+import 'package:facturador_app/core/utils/parseApiResponse.dart';
 
 class ClienteRepository {
   final ApiClient apiClient;
   ClienteRepository({required this.apiClient});
 
-  Future<List<Cliente>> obtenerTodosClientes({required String ruc}) async {
+  Future<List<ClienteModel>> obtenerTodosClientes({required String ruc}) async {
     try {
       final response = await apiClient.post(
         endpoint: '/ObtenerClientes',
         data: {'ruc': ruc},
       );
-      final clienteResponse = Cliente.fromJson(response);
-      return [clienteResponse];
+      final clienteResponse = parseApiResponse<ClienteModel>(
+        response,
+        (json) => ClienteModel.fromJson(json),
+      );
+      return clienteResponse;
     } on ServerException catch (e) {
       throw ServerFailure(message: e.message, statusCode: e.statusCode);
     } on NetworkException catch (e) {
@@ -23,13 +27,13 @@ class ClienteRepository {
       throw AuthenticationFailure(message: e.message);
     } catch (e) {
       throw ServerFailure(
-        message: 'Error inesperado durante el login: ${e.toString()}',
+        message: 'Error inesperado durante Obtener Clientes: ${e.toString()}',
       );
     }
   }
 
   // Registrar un nuevo cliente
-  Future<Cliente> registrarCliente({
+  Future<ClienteModel> registrarCliente({
     required String ruc,
     required String documento,
     String? nombres,
@@ -53,7 +57,7 @@ class ClienteRepository {
           'email': email,
         },
       );
-      return Cliente.fromJson(response);
+      return ClienteModel.fromJson(response);
     } on ServerException catch (e) {
       throw ServerFailure(message: e.message, statusCode: e.statusCode);
     } on NetworkException catch (e) {

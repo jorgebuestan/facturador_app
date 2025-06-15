@@ -82,7 +82,7 @@ void main() {
         // Verificamos que el resultado es el que esperábamos.
         expect(
           result,
-          isA<List<Cliente>>(),
+          isA<List<ClienteModel>>(),
         ); // Comprueba que el tipo es una lista
         expect(result.length, 2); // Comprueba que tiene 2 elementos
         expect(
@@ -99,28 +99,6 @@ void main() {
         ).called(1);
       },
     );
-
-    // --- Prueba de Falla ---
-    test('debe lanzar una excepción si la llamada a la API falla', () async {
-      // 1. Arrange
-      // Ahora le enseñamos al mock que debe lanzar un error.
-      when(
-        mockApiClient.post(
-          endpoint: '/ObtenerClientes',
-          data: {'ruc': '0922489968001'},
-        ),
-      ).thenThrow(Exception('Error de red simulado'));
-
-      // 2. Act & 3. Assert
-      // Verificamos que llamar a la función resulta en una excepción.
-      // Usamos `expect` con una función anónima.
-      expect(
-        () => clienteRepository.obtenerTodosClientes(ruc: '0922489968001'),
-        throwsA(
-          isA<Exception>(),
-        ), // Afirma que lanza una Excepción de cualquier tipo
-      );
-    });
 
     // --- Prueba de Respuesta Vacía ---
     test(

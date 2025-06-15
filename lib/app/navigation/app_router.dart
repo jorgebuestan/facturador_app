@@ -5,7 +5,10 @@ import 'package:facturador_app/features/auth/screen/login_screen.dart';
 import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
 import 'package:facturador_app/features/clientes/screen/client_screen.dart';
 import 'package:facturador_app/features/dashboard/screens/home_screen.dart';
-import 'package:facturador_app/features/screens/factura_screen.dart';
+import 'package:facturador_app/features/facturas/screens/fact_screen.dart';
+import 'package:facturador_app/features/facturas/screens/factura_screen.dart';
+import 'package:facturador_app/features/facturas/screens/new.dart';
+import 'package:facturador_app/features/screens/nuevo_registro_screen.dart';
 
 import 'package:flutter/material.dart';
 
@@ -31,7 +34,18 @@ class AppRouter {
         path: '/clientes',
         builder: (context, state) => ClientListScreen(),
       ),
-      GoRoute(path: '/factura', builder: (context, state) => FacturaScreen()),
+      GoRoute(path: '/factura', builder: (context, state) => FactScreen()),
+      GoRoute(
+        path: '/registros',
+        builder: (_, state) {
+          final initialTab = state.extra as int? ?? 0;
+          return NuevoRegistroScreen(initialTab: initialTab);
+        },
+      ),
+      GoRoute(
+        path: '/credito',
+        builder: (context, state) => CreateInvoiceScreen(),
+      ),
     ],
     redirect: (context, state) {
       final authState = authBloc.state;

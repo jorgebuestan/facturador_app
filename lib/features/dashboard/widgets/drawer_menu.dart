@@ -2,12 +2,6 @@ import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../screens/syncScreen.dart';
-import '../../screens/nuevo_registro_screen.dart';
-import '../../screens/factura_screen.dart';
-import '../../screens/listado_facturas.dart';
-import '../../screens/dashboard_screen.dart';
-import '../../screens/perfil_screen.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
@@ -109,7 +103,7 @@ class DrawerMenu extends StatelessWidget {
                 ),
                 onTap: () {
                   context.pop();
-                  context.push('/clientes');
+                  context.push('/registros', extra: 0);
                 },
               ),
               ListTile(
@@ -120,11 +114,7 @@ class DrawerMenu extends StatelessWidget {
                 ),
                 onTap: () {
                   context.pop();
-                  // Navigator.of(context).push(
-                  //   MaterialPageRoute(
-                  //     builder: (context) => NuevoRegistroScreen(initialTab: 1),
-                  //   ),
-                  // );
+                  context.push('/registros', extra: 1);
                 },
               ),
               ListTile(
@@ -135,11 +125,7 @@ class DrawerMenu extends StatelessWidget {
                 ),
                 onTap: () {
                   context.pop();
-                  // Navigator.of(context).push(
-                  //   MaterialPageRoute(
-                  //     builder: (context) => NuevoRegistroScreen(initialTab: 2),
-                  //   ),
-                  // );
+                  context.push('/registros', extra: 2);
                 },
               ),
               ListTile(
@@ -150,11 +136,7 @@ class DrawerMenu extends StatelessWidget {
                 ),
                 onTap: () {
                   context.pop();
-                  // Navigator.of(context).push(
-                  //   MaterialPageRoute(
-                  //     builder: (context) => NuevoRegistroScreen(initialTab: 3),
-                  //   ),
-                  // );
+                  context.push('/registros', extra: 3);
                 },
               ),
             ],

@@ -9,7 +9,6 @@ import 'package:facturador_app/features/dashboard/widgets/drawer_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:logger/logger.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -345,31 +344,37 @@ class _HomeBody extends StatelessWidget {
                         context,
                         'Nueva Factura',
                         'assets/images/nueva_factura.png',
+                        '/factura',
                       ),
                       dashboardButton(
                         context,
                         'Registros',
                         'assets/images/registros.png',
+                        '/registros',
                       ),
                       dashboardButton(
                         context,
                         'Nota de Crédito',
                         'assets/images/nota_credito.png',
+                        '/credito',
                       ),
                       dashboardButton(
                         context,
                         'Guía de Remisión',
                         'assets/images/guia_remision.png',
+                        null,
                       ),
                       dashboardButton(
                         context,
                         'No Autorizados',
                         'assets/images/no_autorizados.png',
+                        null,
                       ),
                       dashboardButton(
                         context,
                         'Reportes',
                         'assets/images/reportes.png',
+                        null,
                       ),
                     ],
                   ),
@@ -387,16 +392,12 @@ class _HomeBody extends StatelessWidget {
     BuildContext context,
     String title,
     String imageAsset,
+    String? routeName,
   ) {
     return ElevatedButton(
       onPressed: () {
-        if (title == 'Nueva Factura') {
-          context.push('/factura');
-        } else if (title == 'Registros') {
-          // Navigator.push(
-          //   context,
-          //   MaterialPageRoute(builder: (context) => NuevoRegistroScreen()),
-          // );
+        if (routeName != null) {
+          context.push(routeName);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -461,10 +462,7 @@ Widget dashboardButton(BuildContext context, String title, String imageAsset) {
       if (title == 'Nueva Factura') {
         Navigator.pushNamed(context, '/factura');
       } else if (title == 'Registros') {
-        // Navigator.push(
-        //   context,
-        //   MaterialPageRoute(builder: (context) => NuevoRegistroScreen()),
-        // );
+        context.push('/registros', extra: 0);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Funcionalidad "$title" aún no implementada')),
