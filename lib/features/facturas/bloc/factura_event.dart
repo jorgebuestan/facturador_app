@@ -36,6 +36,24 @@ class SeleccionarFormaPago extends FacturaEvent {
   List<Object> get props => [formaPago];
 }
 
+class SeleccionarFechaFactura extends FacturaEvent {
+  final DateTime fecha;
+
+  const SeleccionarFechaFactura(this.fecha);
+
+  @override
+  List<Object> get props => [fecha];
+}
+
+class ObservacionFactura extends FacturaEvent {
+  final String observacion;
+
+  const ObservacionFactura(this.observacion);
+
+  @override
+  List<Object> get props => [observacion];
+}
+
 // Eventos del carrito para agregar productos a la factura
 class AgregarProducto extends FacturaEvent {
   final ProductosModel producto;
@@ -53,6 +71,15 @@ class EliminarProducto extends FacturaEvent {
 
   @override
   List<Object> get props => [item];
+}
+
+class ActualizarProducto extends FacturaEvent {
+  final DetalleFacturaItems actItem;
+
+  const ActualizarProducto({required this.actItem});
+
+  @override
+  List<Object> get props => [actItem];
 }
 
 class IncrementarCantidad extends FacturaEvent {
@@ -73,31 +100,6 @@ class DecrementarCantidad extends FacturaEvent {
   List<Object> get props => [item];
 }
 
-class ActualizarProducto extends FacturaEvent {
-  final DetalleFacturaItems actItem;
-
-  const ActualizarProducto({required this.actItem});
-
-  @override
-  List<Object> get props => [actItem];
-}
-
 class LimpiarFactura extends FacturaEvent {}
 
-class GuardarFactura extends FacturaEvent {
-  final String observaciones;
-
-  const GuardarFactura(this.observaciones);
-
-  @override
-  List<Object> get props => [observaciones];
-}
-
-class SeleccionarFechaFactura extends FacturaEvent {
-  final DateTime fecha;
-
-  const SeleccionarFechaFactura(this.fecha);
-
-  @override
-  List<Object> get props => [fecha];
-}
+class GuardarFactura extends FacturaEvent {}

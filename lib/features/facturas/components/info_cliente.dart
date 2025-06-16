@@ -8,8 +8,67 @@ import 'package:facturador_app/features/facturas/widgets/custom_container.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class InformacionClienteComponent extends StatelessWidget {
+class InformacionClienteComponent extends StatefulWidget {
   const InformacionClienteComponent({super.key});
+
+  @override
+  State<InformacionClienteComponent> createState() =>
+      _InformacionClienteComponentState();
+}
+
+class _InformacionClienteComponentState
+    extends State<InformacionClienteComponent> {
+  @override
+  void initState() {
+    super.initState();
+    // Aquí podrías inicializar algo si es necesario
+    Future.microtask(() => iniciarFlujoPasoAPaso(context));
+  }
+
+  Future<void> iniciarFlujoPasoAPaso(BuildContext context) async {
+    final bloc = context.read<FacturaBloc>();
+    final cliente = await showSelectOptionBottomSheet<ClienteModel>(
+      context,
+      title: 'Seleccionar Cliente',
+      items: bloc.state.clientes,
+      titleToString:
+          (cliente) =>
+              cliente.razonSocial != ''
+                  ? cliente.razonSocial!
+                  : '${cliente.nombres} ${cliente.apellidos}',
+      subTitleToString:
+          (cliente) => '${cliente.documento} - ${cliente.direccion}',
+    );
+    if (cliente != null) {
+      bloc.add(SeleccionarCliente(cliente));
+    }
+
+    final puntoVenta = await showSelectOptionBottomSheet<PuntosVentasModel>(
+      context,
+      title: 'Seleccionar Punto de Emisión',
+      items: bloc.state.puntosVentas,
+      titleToString:
+          (puntoVenta) =>
+              '${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')}',
+      subTitleToString:
+          (puntoVenta) =>
+              '${puntoVenta.nombreComercial} - ${puntoVenta.direccion}',
+    );
+    if (puntoVenta != null) {
+      bloc.add(SeleccionarPuntoVenta(puntoVenta));
+    }
+
+    final formaPago = await showSelectOptionBottomSheet<FormasPagoModel>(
+      context,
+      title: 'Seleccionar Forma de Pago',
+      items: bloc.state.formasPago,
+      titleToString: (formaPago) => formaPago.descripcion,
+      subTitleToString: (formaPago) => '',
+    );
+    if (formaPago != null) {
+      bloc.add(SeleccionarFormaPago(formaPago));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

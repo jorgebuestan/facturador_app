@@ -35,18 +35,33 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
        _formasPagoRepository = formasPagoRepository,
        _authBloc = authBloc,
        super(const FacturaState()) {
-    // Inicializar el estado del bloc
+    // Cargar datos iniciales al iniciar el bloc
     on<CargaDatosFactura>(_onCargarDatosFactura);
-    on<SeleccionarCliente>(_onSeleccionarCliente);
-    on<SeleccionarPuntoVenta>(_onSeleccionarPuntoVenta);
-    on<SeleccionarFormaPago>(_onSeleccionarFormaPago);
 
-    // Eventos del carrito
+    // Eventos de selección
+    on<SeleccionarCliente>(
+      (event, emit) => emit(state.copyWith(clienteSeleccionado: event.cliente)),
+    );
+    on<SeleccionarPuntoVenta>(
+      (event, emit) =>
+          emit(state.copyWith(puntoVentaSeleccionado: event.puntoVenta)),
+    );
+    on<SeleccionarFormaPago>(
+      (event, emit) =>
+          emit(state.copyWith(formaPagoSeleccionada: event.formaPago)),
+    );
+    on<SeleccionarFechaFactura>(
+      (event, emit) => emit(state.copyWith(fechaFactura: event.fecha)),
+    );
+    on<ObservacionFactura>(
+      (event, emit) => emit(state.copyWith(observacion: event.observacion)),
+    );
+
     on<GuardarFactura>(_onGuardarFactura);
     on<AgregarProducto>(_onAgregarProducto);
     on<EliminarProducto>(_onEliminarProducto);
     on<ActualizarProducto>(_onEditarItemProducto);
-    on<SeleccionarFechaFactura>(_onSeleccionarFechaFactura);
+    // Eventos del carrito
     on<IncrementarCantidad>(_onIncrementarCantidad);
     on<DecrementarCantidad>(_onDecrementarCantidad);
   }
@@ -58,7 +73,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
     Emitter<FacturaState> emit,
   ) async {
     try {
-      emit(state.copyWith(status: FacturaStatus.loading));
+      emit(state.copyWith(status: FacturaStatus.initial));
 
       final authState = _authBloc.state;
 
@@ -96,35 +111,69 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
     }
   }
 
-  void _onSeleccionarCliente(
-    SeleccionarCliente event,
-    Emitter<FacturaState> emit,
-  ) {
-    emit(state.copyWith(clienteSeleccionado: event.cliente));
-  }
-
-  void _onSeleccionarPuntoVenta(
-    SeleccionarPuntoVenta event,
-    Emitter<FacturaState> emit,
-  ) {
-    emit(state.copyWith(puntoVentaSeleccionado: event.puntoVenta));
-  }
-
-  void _onSeleccionarFormaPago(
-    SeleccionarFormaPago event,
-    Emitter<FacturaState> emit,
-  ) {
-    emit(state.copyWith(formaPagoSeleccionada: event.formaPago));
-  }
-
   Future<void> _onGuardarFactura(
     GuardarFactura event,
     Emitter<FacturaState> emit,
   ) async {
     try {
       emit(state.copyWith(status: FacturaStatus.saving));
+      final authState = _authBloc.state;
+      final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
 
-      Logger().i('Guardando factura... $event');
+      if (ruc.isEmpty) {
+        emit(
+          state.copyWith(
+            status: FacturaStatus.error,
+            errorMessage: 'RUC no disponible',
+          ),
+        );
+        return;
+      }
+      if (state.clienteSeleccionado == null ||
+          state.puntoVentaSeleccionado == null ||
+          state.formaPagoSeleccionada == null ||
+          state.fechaFactura == null ||
+          state.detalleFacturaItems.isEmpty) {
+        emit(
+          state.copyWith(
+            status: FacturaStatus.error,
+            errorMessage:
+                'Debe seleccionar un cliente, un punto de venta, una forma de pago y una fecha',
+          ),
+        );
+        return;
+      }
+      final Map<String, dynamic> facturaData = {
+        'ruc': ruc,
+        'documento_cliente': state.clienteSeleccionado?.documento,
+        'numero_establecimiento': state
+            .puntoVentaSeleccionado
+            ?.numeroEstablecimiento
+            .toString()
+            .padLeft(3, '0'),
+        'numero_punto_venta': state.puntoVentaSeleccionado?.numeroPuntoVenta
+            .toString()
+            .padLeft(3, '0'),
+        'fecha_emision': state.fechaFactura!.toIso8601String(),
+        'id_forma_pago': state.formaPagoSeleccionada?.id,
+        'observaciones': state.observacion,
+        'productos':
+            state.detalleFacturaItems.map((item) {
+              return {
+                'id_producto': item.producto.id,
+                'cantidad': item.cantidad,
+                'precio_unitario': item.precioUnitario,
+                'iva_value': item.ivaValue,
+                'total_con_iva': item.totalConIva,
+                'descuento': item.descuento,
+                'descripcion_adicional': item.descripcionAdicional,
+                'id_cantidad_iva': item.ivaOption.id,
+              };
+            }).toList(),
+      };
+      Logger().i('Guardando factura');
+      Logger().i('Datos de la factura: $facturaData');
+      // Aquí se implementaría la lógica para guardar la factura
 
       await Future.delayed(const Duration(seconds: 2));
 
@@ -141,20 +190,27 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
     Emitter<FacturaState> emit,
   ) async {
     try {
+      // Verificar si ya existe el producto en la lista de items
       final existeItemLista = state.detalleFacturaItems.indexWhere(
         (item) => item.producto.id == event.producto.id,
       );
 
+      // Si el producto ya existe en la lista, incrementar la cantidad
+      // Si no, crear un nuevo item y agregarlo a la lista
       if (existeItemLista != -1) {
         add(IncrementarCantidad(state.detalleFacturaItems[existeItemLista]));
       } else {
+        // Crear un nuevo item de detalle de factura buscando el producto en el listado general
         final producto = state.productos.firstWhere(
           (prod) => prod.id == event.producto.id,
         );
+        // Buscar la opción de IVA correspondiente al producto
         final ivaOption = _ivaOption.firstWhere(
           (option) => option.id == producto.idCantidadIva,
           orElse: () => _ivaOption.first,
         );
+
+        // Crear un nuevo item de detalle de factura
         final nuevoItem = DetalleFacturaItems(
           producto: producto,
           ivaOption: ivaOption,
@@ -163,6 +219,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
           descuento: 0.0,
         );
 
+        // Agregar el nuevo item a la lista de detalle de factura
         final nuevaLista = List<DetalleFacturaItems>.from(
           state.detalleFacturaItems,
         )..add(nuevoItem);
@@ -192,13 +249,6 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         state.copyWith(status: FacturaStatus.error, errorMessage: e.toString()),
       );
     }
-  }
-
-  void _onSeleccionarFechaFactura(
-    SeleccionarFechaFactura event,
-    Emitter<FacturaState> emit,
-  ) {
-    emit(state.copyWith(fechaFactura: event.fecha));
   }
 
   void _onIncrementarCantidad(

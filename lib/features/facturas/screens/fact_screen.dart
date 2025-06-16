@@ -31,6 +31,7 @@ class FactScreen extends StatelessWidget {
                 backgroundColor: Colors.green,
               ),
             );
+            context.pop(); // Volver atrás después de guardar
           } else if (state.status == FacturaStatus.error) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(

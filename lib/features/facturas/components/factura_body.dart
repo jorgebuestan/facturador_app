@@ -1,6 +1,8 @@
 import 'package:facturador_app/features/facturas/bloc/factura_bloc.dart';
+import 'package:facturador_app/features/facturas/components/button_guardar_component.dart';
 import 'package:facturador_app/features/facturas/components/detalle_producto.dart';
 import 'package:facturador_app/features/facturas/components/info_cliente.dart';
+import 'package:facturador_app/features/facturas/components/obsevacion_factura.dart';
 import 'package:facturador_app/features/facturas/components/totales_factura.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +14,7 @@ class FacturaBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<FacturaBloc, FacturaState>(
       builder: (context, state) {
-        if (state.status == FacturaStatus.loading) {
+        if (state.status == FacturaStatus.initial) {
           return const Center(child: CircularProgressIndicator());
         }
         if (state.status == FacturaStatus.error) {
@@ -35,6 +37,8 @@ class FacturaBody extends StatelessWidget {
                         InformacionClienteComponent(),
                         SizedBox(height: 16),
                         DetalleProductosFacturaComponent(),
+                        SizedBox(height: 16),
+                        AgregarObservacionFacturaComponent(),
                       ],
                     ),
                   ),
@@ -42,6 +46,9 @@ class FacturaBody extends StatelessWidget {
                 SizedBox(height: 16),
                 // Otros componentes de la factura
                 DetalleTotalesFactura(),
+                SizedBox(height: 16),
+
+                ButtonGuardarFacturaComponent(),
               ],
             ),
           ),

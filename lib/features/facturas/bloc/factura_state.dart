@@ -16,6 +16,7 @@ class FacturaState extends Equatable {
   final FormasPagoModel? formaPagoSeleccionada;
   final DateTime? fechaFactura;
   final String? errorMessage;
+  final String? observacion;
 
   const FacturaState({
     this.status = FacturaStatus.initial,
@@ -29,6 +30,7 @@ class FacturaState extends Equatable {
     this.formaPagoSeleccionada,
     this.fechaFactura,
     this.errorMessage = '',
+    this.observacion,
   });
 
   double get subtotalGeneral =>
@@ -85,6 +87,7 @@ class FacturaState extends Equatable {
     FormasPagoModel? formaPagoSeleccionada,
     DateTime? fechaFactura,
     String? errorMessage,
+    String? observacion,
   }) {
     return FacturaState(
       status: status ?? this.status,
@@ -100,6 +103,7 @@ class FacturaState extends Equatable {
       errorMessage: errorMessage ?? this.errorMessage,
       detalleFacturaItems: detalleFacturaItems ?? this.detalleFacturaItems,
       fechaFactura: fechaFactura ?? this.fechaFactura,
+      observacion: observacion ?? this.observacion,
     );
   }
 
@@ -116,5 +120,6 @@ class FacturaState extends Equatable {
     formaPagoSeleccionada,
     errorMessage,
     fechaFactura,
+    observacion,
   ];
 }

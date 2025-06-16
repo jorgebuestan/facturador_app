@@ -31,8 +31,8 @@ class DetalleFacturaItems extends Equatable {
   @override
   List<Object?> get props => [
     producto,
-    cantidad,
     ivaOption,
+    cantidad,
     precioUnitario,
     descuento,
     descripcionAdicional,
