@@ -17,14 +17,6 @@ class FacturaBody extends StatelessWidget {
         if (state.status == FacturaStatus.initial) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (state.status == FacturaStatus.error) {
-          return Center(
-            child: Text(
-              state.errorMessage ?? 'Error al cargar los datos',
-              style: const TextStyle(color: Colors.red),
-            ),
-          );
-        }
         return const SafeArea(
           child: Padding(
             padding: EdgeInsets.all(16.0),
@@ -44,10 +36,10 @@ class FacturaBody extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 16),
-                // Otros componentes de la factura
+                // Detalles de la factura
                 DetalleTotalesFactura(),
                 SizedBox(height: 16),
-
+                // Botón para guardar la factura
                 ButtonGuardarFacturaComponent(),
               ],
             ),

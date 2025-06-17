@@ -27,6 +27,20 @@ class _InformacionClienteComponentState
 
   Future<void> iniciarFlujoPasoAPaso(BuildContext context) async {
     final bloc = context.read<FacturaBloc>();
+    final puntoVenta = await showSelectOptionBottomSheet<PuntosVentasModel>(
+      context,
+      title: 'Seleccionar Punto de Emisión',
+      items: bloc.state.puntosVentas,
+      titleToString:
+          (puntoVenta) =>
+              '${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')}',
+      subTitleToString:
+          (puntoVenta) =>
+              '${puntoVenta.nombreComercial} - ${puntoVenta.direccion}',
+    );
+    if (puntoVenta != null) {
+      bloc.add(SeleccionarPuntoVenta(puntoVenta));
+    }
     final cliente = await showSelectOptionBottomSheet<ClienteModel>(
       context,
       title: 'Seleccionar Cliente',
@@ -42,22 +56,6 @@ class _InformacionClienteComponentState
     if (cliente != null) {
       bloc.add(SeleccionarCliente(cliente));
     }
-
-    final puntoVenta = await showSelectOptionBottomSheet<PuntosVentasModel>(
-      context,
-      title: 'Seleccionar Punto de Emisión',
-      items: bloc.state.puntosVentas,
-      titleToString:
-          (puntoVenta) =>
-              '${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')}',
-      subTitleToString:
-          (puntoVenta) =>
-              '${puntoVenta.nombreComercial} - ${puntoVenta.direccion}',
-    );
-    if (puntoVenta != null) {
-      bloc.add(SeleccionarPuntoVenta(puntoVenta));
-    }
-
     final formaPago = await showSelectOptionBottomSheet<FormasPagoModel>(
       context,
       title: 'Seleccionar Forma de Pago',
@@ -72,10 +70,51 @@ class _InformacionClienteComponentState
 
   @override
   Widget build(BuildContext context) {
+    final bloc = context.watch<FacturaBloc>();
     return CustomContainerWidget(
       titleContainer: 'Información del Cliente',
       child: Column(
         children: [
+          bloc.state.puntoVentaSeleccionado != null
+              ? Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'Factura No.: ${bloc.state.puntoVentaSeleccionado?.numeroPuntoVenta.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.numeroEstablecimiento.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.secuencia.toString().padLeft(9, '0')}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              )
+              : const SizedBox.shrink(),
+
+          _DetailRowSelector<PuntosVentasModel>(
+            title: 'Punto de Emision',
+            selectedValueSelector: (state) => state.puntoVentaSeleccionado,
+            valueToString:
+                (puntoVenta) =>
+                    '${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')}',
+            selectHint: 'Seleccionar Punto de Emisión',
+            onTap: () async {
+              final bloc = context.read<FacturaBloc>();
+              final puntoVentaSeleccionado = await showSelectOptionBottomSheet<
+                PuntosVentasModel
+              >(
+                context,
+                title: 'Seleccionar Punto de Emisión',
+                items: bloc.state.puntosVentas,
+                titleToString:
+                    (puntoVenta) =>
+                        '${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')}',
+                subTitleToString:
+                    (puntoVenta) =>
+                        '${puntoVenta.nombreComercial} - ${puntoVenta.direccion}',
+              );
+              if (puntoVentaSeleccionado != null) {
+                bloc.add(SeleccionarPuntoVenta(puntoVentaSeleccionado));
+              }
+            },
+          ),
           _DetailRowSelector<ClienteModel>(
             title: 'Cliente',
             selectedValueSelector: (state) => state.clienteSeleccionado,
@@ -106,33 +145,7 @@ class _InformacionClienteComponentState
               }
             },
           ),
-          _DetailRowSelector<PuntosVentasModel>(
-            title: 'Punto de Emision',
-            selectedValueSelector: (state) => state.puntoVentaSeleccionado,
-            valueToString:
-                (puntoVenta) =>
-                    puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0'),
-            selectHint: 'Seleccionar Punto de Emisión',
-            onTap: () async {
-              final bloc = context.read<FacturaBloc>();
-              final puntoVentaSeleccionado = await showSelectOptionBottomSheet<
-                PuntosVentasModel
-              >(
-                context,
-                title: 'Seleccionar Punto de Emisión',
-                items: bloc.state.puntosVentas,
-                titleToString:
-                    (puntoVenta) =>
-                        '${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')}',
-                subTitleToString:
-                    (puntoVenta) =>
-                        '${puntoVenta.nombreComercial} - ${puntoVenta.direccion}',
-              );
-              if (puntoVentaSeleccionado != null) {
-                bloc.add(SeleccionarPuntoVenta(puntoVentaSeleccionado));
-              }
-            },
-          ),
+
           _DetailRowSelector<FormasPagoModel>(
             title: 'Forma de Pago',
             selectedValueSelector: (state) => state.formaPagoSeleccionada,

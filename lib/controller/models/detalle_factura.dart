@@ -16,7 +16,7 @@ class DetalleFacturaItems extends Equatable {
     required this.precioUnitario,
     this.cantidad = 1,
     this.descuento = 0.0,
-    this.descripcionAdicional,
+    this.descripcionAdicional = '',
   });
 
   double get subtotal => cantidad * precioUnitario;

@@ -24,7 +24,8 @@ class FormasPagoRepository {
       throw AuthenticationFailure(message: e.message);
     } catch (e) {
       throw ServerFailure(
-        message: 'Error inesperado durante Obtener Clientes: ${e.toString()}',
+        message:
+            'Error inesperado durante Obtener Formas de Pago: ${e.toString()}',
       );
     }
   }

@@ -21,7 +21,10 @@ class PuntosVentasRepository {
         response,
         (json) => PuntosVentasModel.fromJson(json),
       );
-      return puntosVentasResponse;
+      // funcion para traer solo los puntos cuyo id_tip_comprobante = 1
+      return puntosVentasResponse
+          .where((punto) => punto.idTipoComprobante == 1)
+          .toList();
     } on ServerException catch (e) {
       throw ServerFailure(message: e.message, statusCode: e.statusCode);
     } on NetworkException catch (e) {
@@ -30,7 +33,8 @@ class PuntosVentasRepository {
       throw AuthenticationFailure(message: e.message);
     } catch (e) {
       throw ServerFailure(
-        message: 'Error inesperado durante Obtener Clientes: ${e.toString()}',
+        message:
+            'Error inesperado durante Obtener Puntos de Ventas: ${e.toString()}',
       );
     }
   }

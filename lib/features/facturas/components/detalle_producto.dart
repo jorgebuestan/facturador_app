@@ -1,7 +1,6 @@
 import 'package:facturador_app/controller/models/detalle_factura.dart';
 import 'package:facturador_app/controller/models/producto_response.dart';
 import 'package:facturador_app/features/facturas/bloc/factura_bloc.dart';
-import 'package:facturador_app/features/facturas/components/editar_producto_factura.dart';
 import 'package:facturador_app/features/facturas/helpers/selection_bottom_sheet.dart';
 import 'package:facturador_app/features/facturas/widgets/custom_container.dart';
 import 'package:facturador_app/features/facturas/widgets/item_details_factura.dart';

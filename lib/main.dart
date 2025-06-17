@@ -4,6 +4,7 @@ import 'package:facturador_app/app/navigation/app_router.dart';
 import 'package:facturador_app/controller/api/api_client.dart';
 import 'package:facturador_app/controller/repositories/auth_repository.dart';
 import 'package:facturador_app/controller/repositories/cliente_repository.dart';
+import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:facturador_app/controller/repositories/formaPago_repository.dart';
 import 'package:facturador_app/controller/repositories/productos_repository.dart';
 import 'package:facturador_app/controller/repositories/puntosVentas_repository.dart';
@@ -30,6 +31,7 @@ void main() async {
   final puntosVentasRepository = PuntosVentasRepository(apiClient: apiClient);
   final productosRepository = ProductosRepository(apiClient: apiClient);
   final formasPagoRepository = FormasPagoRepository(apiClient: apiClient);
+  final facturaRepository = FacturaRepository(apiClient: apiClient);
   runApp(
     FacPlusApp(
       authRepository: authRepository,
@@ -37,6 +39,7 @@ void main() async {
       puntosVentasRepository: puntosVentasRepository,
       productosRepository: productosRepository,
       formasPagoRepository: formasPagoRepository,
+      facturaRepository: facturaRepository,
     ),
   );
 }
@@ -47,6 +50,7 @@ class FacPlusApp extends StatelessWidget {
   final PuntosVentasRepository puntosVentasRepository;
   final ProductosRepository productosRepository;
   final FormasPagoRepository formasPagoRepository;
+  final FacturaRepository facturaRepository;
   const FacPlusApp({
     super.key,
     required this.authRepository,
@@ -54,6 +58,7 @@ class FacPlusApp extends StatelessWidget {
     required this.puntosVentasRepository,
     required this.productosRepository,
     required this.formasPagoRepository,
+    required this.facturaRepository,
   });
 
   @override
@@ -65,6 +70,7 @@ class FacPlusApp extends StatelessWidget {
         RepositoryProvider.value(value: puntosVentasRepository),
         RepositoryProvider.value(value: productosRepository),
         RepositoryProvider.value(value: formasPagoRepository),
+        RepositoryProvider.value(value: facturaRepository),
       ],
       child: MultiBlocProvider(
         providers: [

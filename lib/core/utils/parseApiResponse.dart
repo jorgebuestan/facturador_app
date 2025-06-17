@@ -6,7 +6,7 @@ List<T> parseApiResponse<T>(
     return [];
   }
   if (response['message'] is! List) {
-    throw Exception('Expected a list in response message');
+    throw Exception('Esperaba una lista en la respuesta del API');
   }
 
   final List<dynamic> data = response['message'];

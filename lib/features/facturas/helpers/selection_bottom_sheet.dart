@@ -15,8 +15,29 @@ Future<T?> showSelectOptionBottomSheet<T>(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title),
-            const SizedBox(height: 8),
+            Center(
+              child: Column(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Divider(color: Colors.grey.shade400),
             Expanded(
               child: ListView.builder(
                 itemCount: items.length,

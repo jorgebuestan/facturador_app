@@ -1,0 +1,84 @@
+import 'package:facturador_app/controller/api/api_client.dart';
+import 'package:facturador_app/core/errors/exceptions.dart';
+import 'package:facturador_app/core/errors/failures.dart';
+
+class FacturaRepository {
+  final ApiClient apiClient;
+
+  FacturaRepository({required this.apiClient});
+
+  Future<bool> registrarFactura({
+    required Map<String, dynamic> facturaData,
+  }) async {
+    try {
+      final ruc = facturaData['ruc'];
+
+      // 1. Crear factura
+      final response = await apiClient.post(
+        endpoint: '/CrearFactura',
+        data: facturaData,
+      );
+
+      _validarRespuesta(response, 'Error al registrar la factura');
+
+      final factura = response['data']['factura'];
+
+      // 2. Firmar factura (acción: 1)
+      await _procesarFactura(
+        ruc: ruc,
+        factura: factura,
+        accion: 1,
+        mensajeError: 'Error al firmar la factura',
+      );
+
+      // 3. Enviar al SRI (acción: 2)
+      await _procesarFactura(
+        ruc: ruc,
+        factura: factura,
+        accion: 2,
+        mensajeError: 'Error al enviar la factura al SRI',
+      );
+
+      return true;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message: 'Error inesperado durante la facturacion: ${e.toString()}',
+      );
+    }
+  }
+
+  Future<void> _procesarFactura({
+    required String ruc,
+    required Map<String, dynamic> factura,
+    required int accion,
+    required String mensajeError,
+  }) async {
+    final data = {
+      "ruc": ruc,
+      "numero_establecimiento": factura['numero_establecimiento'],
+      "numero_punto_venta": factura['numero_punto_venta'],
+      "numero_secuencial": factura['secuencia'],
+      "accion": accion,
+    };
+
+    final response = await apiClient.post(
+      endpoint: '/ProcesarFactura',
+      data: data,
+    );
+    _validarRespuesta(response, mensajeError);
+  }
+
+  void _validarRespuesta(Map<String, dynamic> response, String mensajeBase) {
+    if (response['CodigoError'] != 200) {
+      throw ServerFailure(
+        message: '$mensajeBase: ${response['DescripcionError']}',
+      );
+    }
+  }
+}

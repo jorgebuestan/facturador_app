@@ -30,6 +30,6 @@ class AuthenticationException implements Exception {
 
   @override
   String toString() {
-    return 'AuthenticationException: $message';
+    return 'Error de Autenticación: $message';
   }
 }

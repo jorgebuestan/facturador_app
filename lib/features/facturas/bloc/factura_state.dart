@@ -1,6 +1,14 @@
 part of 'factura_bloc.dart';
 
-enum FacturaStatus { initial, loading, loaded, saving, success, error }
+enum FacturaStatus {
+  initial,
+  loading,
+  loaded,
+  saving,
+  success,
+  error,
+  validation,
+}
 
 class FacturaState extends Equatable {
   final FacturaStatus status;
@@ -30,7 +38,7 @@ class FacturaState extends Equatable {
     this.formaPagoSeleccionada,
     this.fechaFactura,
     this.errorMessage = '',
-    this.observacion,
+    this.observacion = '',
   });
 
   double get subtotalGeneral =>

@@ -126,7 +126,7 @@ class AuthRepository {
       );
       if (refreshToken == null) {
         throw const AuthenticationException(
-          message: 'No refresh token available',
+          message: 'Token de actualización no encontrado',
         );
       }
 

@@ -1,5 +1,6 @@
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:facturador_app/controller/repositories/cliente_repository.dart';
+import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:facturador_app/controller/repositories/formaPago_repository.dart';
 import 'package:facturador_app/controller/repositories/productos_repository.dart';
 import 'package:facturador_app/controller/repositories/puntosVentas_repository.dart';
@@ -9,6 +10,7 @@ import 'package:facturador_app/features/facturas/helpers/confirmar_salida.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/web.dart';
 
 class FactScreen extends StatelessWidget {
   @override
@@ -20,6 +22,7 @@ class FactScreen extends StatelessWidget {
             puntosventasRepository: context.read<PuntosVentasRepository>(),
             productosRepository: context.read<ProductosRepository>(),
             formasPagoRepository: context.read<FormasPagoRepository>(),
+            facturaRepository: context.read<FacturaRepository>(),
             authBloc: context.read<AuthBloc>(),
           )..add(CargaDatosFactura()),
       child: BlocListener<FacturaBloc, FacturaState>(
@@ -33,13 +36,21 @@ class FactScreen extends StatelessWidget {
             );
             context.pop(); // Volver atrás después de guardar
           } else if (state.status == FacturaStatus.error) {
+            Logger().e('Error al guardar la factura: ${state.errorMessage}');
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('Error: ${state.errorMessage}'),
                 backgroundColor: Colors.red,
               ),
             );
-            context.pop(); // Volver atrás en caso de error
+            // context.pop(); // Volver atrás en caso de error
+          } else if (state.status == FacturaStatus.validation) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Validación: ${state.errorMessage}'),
+                backgroundColor: Colors.orange,
+              ),
+            );
           }
         },
         child: WillPopScope(

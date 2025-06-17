@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
@@ -8,6 +10,7 @@ import 'package:facturador_app/controller/models/formasPago_response.dart';
 import 'package:facturador_app/controller/models/producto_response.dart';
 import 'package:facturador_app/controller/models/puntoVenta_response.dart';
 import 'package:facturador_app/controller/repositories/cliente_repository.dart';
+import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:facturador_app/controller/repositories/formaPago_repository.dart';
 import 'package:facturador_app/controller/repositories/productos_repository.dart';
 import 'package:facturador_app/controller/repositories/puntosVentas_repository.dart';
@@ -21,6 +24,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
   final PuntosVentasRepository _puntosventasRepository;
   final ProductosRepository _productosRepository;
   final FormasPagoRepository _formasPagoRepository;
+  final FacturaRepository _facturaRepository;
   final AuthBloc _authBloc;
 
   FacturaBloc({
@@ -28,33 +32,55 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
     required PuntosVentasRepository puntosventasRepository,
     required ProductosRepository productosRepository,
     required FormasPagoRepository formasPagoRepository,
+    required FacturaRepository facturaRepository,
     required AuthBloc authBloc,
   }) : _clienteRepository = clienteRepository,
        _puntosventasRepository = puntosventasRepository,
        _productosRepository = productosRepository,
        _formasPagoRepository = formasPagoRepository,
        _authBloc = authBloc,
+       _facturaRepository = facturaRepository,
        super(const FacturaState()) {
     // Cargar datos iniciales al iniciar el bloc
     on<CargaDatosFactura>(_onCargarDatosFactura);
 
     // Eventos de selección
     on<SeleccionarCliente>(
-      (event, emit) => emit(state.copyWith(clienteSeleccionado: event.cliente)),
+      (event, emit) => emit(
+        state.copyWith(
+          clienteSeleccionado: event.cliente,
+          status: FacturaStatus.loaded,
+        ),
+      ),
     );
     on<SeleccionarPuntoVenta>(
-      (event, emit) =>
-          emit(state.copyWith(puntoVentaSeleccionado: event.puntoVenta)),
+      (event, emit) => emit(
+        state.copyWith(
+          puntoVentaSeleccionado: event.puntoVenta,
+          status: FacturaStatus.loaded,
+        ),
+      ),
     );
     on<SeleccionarFormaPago>(
-      (event, emit) =>
-          emit(state.copyWith(formaPagoSeleccionada: event.formaPago)),
+      (event, emit) => emit(
+        state.copyWith(
+          formaPagoSeleccionada: event.formaPago,
+          status: FacturaStatus.loaded,
+        ),
+      ),
     );
     on<SeleccionarFechaFactura>(
-      (event, emit) => emit(state.copyWith(fechaFactura: event.fecha)),
+      (event, emit) => emit(
+        state.copyWith(fechaFactura: event.fecha, status: FacturaStatus.loaded),
+      ),
     );
     on<ObservacionFactura>(
-      (event, emit) => emit(state.copyWith(observacion: event.observacion)),
+      (event, emit) => emit(
+        state.copyWith(
+          observacion: event.observacion,
+          status: FacturaStatus.loaded,
+        ),
+      ),
     );
 
     on<GuardarFactura>(_onGuardarFactura);
@@ -101,6 +127,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
             puntosVentas: results[1] as List<PuntosVentasModel>,
             productos: results[2] as List<ProductosModel>,
             formasPago: results[3] as List<FormasPagoModel>,
+            fechaFactura: DateTime.now(),
           ),
         );
       }
@@ -136,13 +163,14 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
           state.detalleFacturaItems.isEmpty) {
         emit(
           state.copyWith(
-            status: FacturaStatus.error,
+            status: FacturaStatus.validation,
             errorMessage:
                 'Debe seleccionar un cliente, un punto de venta, una forma de pago y una fecha',
           ),
         );
         return;
       }
+
       final Map<String, dynamic> facturaData = {
         'ruc': ruc,
         'documento_cliente': state.clienteSeleccionado?.documento,
@@ -154,28 +182,39 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         'numero_punto_venta': state.puntoVentaSeleccionado?.numeroPuntoVenta
             .toString()
             .padLeft(3, '0'),
-        'fecha_emision': state.fechaFactura!.toIso8601String(),
+        'numero_secuencial': null,
+        'fecha_emision': state.fechaFactura?.toIso8601String().substring(0, 10),
         'id_forma_pago': state.formaPagoSeleccionada?.id,
         'observaciones': state.observacion,
-        'productos':
-            state.detalleFacturaItems.map((item) {
-              return {
-                'id_producto': item.producto.id,
-                'cantidad': item.cantidad,
-                'precio_unitario': item.precioUnitario,
-                'iva_value': item.ivaValue,
-                'total_con_iva': item.totalConIva,
-                'descuento': item.descuento,
-                'descripcion_adicional': item.descripcionAdicional,
-                'id_cantidad_iva': item.ivaOption.id,
-              };
-            }).toList(),
+        'productos': jsonEncode(
+          state.detalleFacturaItems.map((item) {
+            return {
+              'id': item.producto.id,
+              'cantidad': item.cantidad,
+              'precio': item.precioUnitario,
+              'total_iva': item.ivaValue,
+              'precio_total': item.totalConIva,
+              'descuento': item.descuento,
+              'descripcion_adicional': item.descripcionAdicional,
+              'id_cantidad_iva': item.producto.idCantidadIva,
+            };
+          }).toList(),
+        ),
       };
-      Logger().i('Guardando factura');
-      Logger().i('Datos de la factura: $facturaData');
-      // Aquí se implementaría la lógica para guardar la factura
 
-      await Future.delayed(const Duration(seconds: 2));
+      final response = await _facturaRepository.registrarFactura(
+        facturaData: facturaData,
+      );
+
+      if (!response) {
+        emit(
+          state.copyWith(
+            status: FacturaStatus.error,
+            errorMessage: 'Error al registrar la factura',
+          ),
+        );
+        return;
+      }
 
       emit(state.copyWith(status: FacturaStatus.success));
     } catch (e) {
@@ -223,7 +262,12 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         final nuevaLista = List<DetalleFacturaItems>.from(
           state.detalleFacturaItems,
         )..add(nuevoItem);
-        emit(state.copyWith(detalleFacturaItems: nuevaLista));
+        emit(
+          state.copyWith(
+            detalleFacturaItems: nuevaLista,
+            status: FacturaStatus.loaded,
+          ),
+        );
       }
     } catch (e) {
       Logger().e('Error al agregar producto: $e');
@@ -242,7 +286,12 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         state.detalleFacturaItems,
       )..removeWhere((item) => item.producto.id == event.item.id);
 
-      emit(state.copyWith(detalleFacturaItems: nuevaLista));
+      emit(
+        state.copyWith(
+          detalleFacturaItems: nuevaLista,
+          status: FacturaStatus.loaded,
+        ),
+      );
     } catch (e) {
       Logger().e('Error al eliminar producto: $e');
       emit(
@@ -263,7 +312,12 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
           return item;
         }).toList();
 
-    emit(state.copyWith(detalleFacturaItems: nuevaLista));
+    emit(
+      state.copyWith(
+        detalleFacturaItems: nuevaLista,
+        status: FacturaStatus.loaded,
+      ),
+    );
   }
 
   void _onDecrementarCantidad(
@@ -278,7 +332,12 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
           return item;
         }).toList();
 
-    emit(state.copyWith(detalleFacturaItems: nuevaLista));
+    emit(
+      state.copyWith(
+        detalleFacturaItems: nuevaLista,
+        status: FacturaStatus.loaded,
+      ),
+    );
   }
 
   void _onEditarItemProducto(
@@ -293,6 +352,11 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
           return item;
         }).toList();
 
-    emit(state.copyWith(detalleFacturaItems: nuevaLista));
+    emit(
+      state.copyWith(
+        detalleFacturaItems: nuevaLista,
+        status: FacturaStatus.loaded,
+      ),
+    );
   }
 }

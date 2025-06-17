@@ -10,7 +10,7 @@ class ButtonGuardarFacturaComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final facturaState = context.watch<FacturaBloc>().state;
     return CustomButtonWidget(
-      title: 'Guardar Factura',
+      title: 'Firmar y Autorizar',
       onPressed: () {
         context.read<FacturaBloc>().add(GuardarFactura());
       },
