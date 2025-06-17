@@ -41,6 +41,11 @@ class FacturaState extends Equatable {
     this.observacion = '',
   });
 
+  @override
+  String toString() {
+    return 'FacturaState(status: clienteSeleccionado: $clienteSeleccionado, puntoVentaSeleccionado: $puntoVentaSeleccionado, formaPagoSeleccionada: $formaPagoSeleccionada, fechaFactura: $fechaFactura, errorMessage: $errorMessage, observacion: $observacion)';
+  }
+
   double get subtotalGeneral =>
       detalleFacturaItems.fold(0, (sum, item) => sum + item.subtotal);
 
@@ -78,10 +83,13 @@ class FacturaState extends Equatable {
     return valoresIva;
   }
 
-  double get totalGeneral {
-    return (subtotalGeneral - totalDescuento) +
-        desgloseValorIva.values.fold(0, (sum, val) => sum + val);
-  }
+  // double get totalGeneral {
+  //   return (subtotalGeneral - totalDescuento) +
+  //       desgloseValorIva.values.fold(0, (sum, val) => sum + val);
+  // }
+
+  double get totalGeneral =>
+      detalleFacturaItems.fold(0, (sum, item) => sum + item.totalConIva);
 
   FacturaState copyWith({
     FacturaStatus? status,

@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:facturador_app/controller/api/api_client.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:facturador_app/core/errors/failures.dart';
+import 'package:logger/web.dart';
 
 class FacturaRepository {
   final ApiClient apiClient;
@@ -12,6 +15,8 @@ class FacturaRepository {
   }) async {
     try {
       final ruc = facturaData['ruc'];
+
+      Logger().i('Registrar factura para RUC: ${json.encode(facturaData)}');
 
       // 1. Crear factura
       final response = await apiClient.post(
@@ -77,7 +82,8 @@ class FacturaRepository {
   void _validarRespuesta(Map<String, dynamic> response, String mensajeBase) {
     if (response['CodigoError'] != 200) {
       throw ServerFailure(
-        message: '$mensajeBase: ${response['DescripcionError']}',
+        message:
+            '$mensajeBase: ${response['DescripcionError']} (${response['message']})',
       );
     }
   }

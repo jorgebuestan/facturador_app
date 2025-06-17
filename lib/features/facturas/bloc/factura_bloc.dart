@@ -45,6 +45,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
     on<CargaDatosFactura>(_onCargarDatosFactura);
 
     // Eventos de selección
+
     on<SeleccionarCliente>(
       (event, emit) => emit(
         state.copyWith(
@@ -147,6 +148,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
       final authState = _authBloc.state;
       final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
 
+      Logger().i('Estado de la factura: ${state.toString()}');
       if (ruc.isEmpty) {
         emit(
           state.copyWith(
@@ -185,7 +187,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         'numero_secuencial': null,
         'fecha_emision': state.fechaFactura?.toIso8601String().substring(0, 10),
         'id_forma_pago': state.formaPagoSeleccionada?.id,
-        'observaciones': state.observacion,
+        'observaciones': state.observacion ?? '',
         'productos': jsonEncode(
           state.detalleFacturaItems.map((item) {
             return {
@@ -195,7 +197,6 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
               'total_iva': item.ivaValue,
               'precio_total': item.totalConIva,
               'descuento': item.descuento,
-              'descripcion_adicional': item.descripcionAdicional,
               'id_cantidad_iva': item.producto.idCantidadIva,
             };
           }).toList(),

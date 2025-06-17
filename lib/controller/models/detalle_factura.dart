@@ -19,14 +19,13 @@ class DetalleFacturaItems extends Equatable {
     this.descripcionAdicional = '',
   });
 
-  double get subtotal => cantidad * precioUnitario;
+  double get subtotal => (cantidad * precioUnitario) - (descuento ?? 0);
 
   double get ivaValue =>
       double.parse((subtotal * ivaOption.valor).toStringAsFixed(2));
 
-  double get totalConIva => double.parse(
-    ((subtotal - (descuento ?? 0)) + ivaValue).toStringAsFixed(2),
-  );
+  double get totalConIva =>
+      double.parse(((subtotal) + ivaValue).toStringAsFixed(2));
 
   @override
   List<Object?> get props => [

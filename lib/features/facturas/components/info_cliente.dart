@@ -71,29 +71,20 @@ class _InformacionClienteComponentState
   @override
   Widget build(BuildContext context) {
     final bloc = context.watch<FacturaBloc>();
+    final formapago = bloc.state.formasPago.firstWhere(
+      (formaPago) => formaPago.id == 7,
+    );
+    bloc.add(SeleccionarFormaPago(formapago));
     return CustomContainerWidget(
-      titleContainer: 'Información del Cliente',
+      titleContainer: 'Información de Factura',
       child: Column(
         children: [
-          bloc.state.puntoVentaSeleccionado != null
-              ? Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'Factura No.: ${bloc.state.puntoVentaSeleccionado?.numeroPuntoVenta.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.numeroEstablecimiento.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.secuencia.toString().padLeft(9, '0')}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              )
-              : const SizedBox.shrink(),
-
           _DetailRowSelector<PuntosVentasModel>(
             title: 'Punto de Emision',
             selectedValueSelector: (state) => state.puntoVentaSeleccionado,
             valueToString:
                 (puntoVenta) =>
-                    '${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')}',
+                    '${bloc.state.puntoVentaSeleccionado?.numeroEstablecimiento.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.numeroPuntoVenta.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.secuencia.toString().padLeft(9, '0')}',
             selectHint: 'Seleccionar Punto de Emisión',
             onTap: () async {
               final bloc = context.read<FacturaBloc>();
@@ -145,27 +136,6 @@ class _InformacionClienteComponentState
               }
             },
           ),
-
-          _DetailRowSelector<FormasPagoModel>(
-            title: 'Forma de Pago',
-            selectedValueSelector: (state) => state.formaPagoSeleccionada,
-            valueToString: (formaPago) => formaPago.descripcion,
-            selectHint: 'Seleccionar Forma de Pago',
-            onTap: () async {
-              final bloc = context.read<FacturaBloc>();
-              final formaPagoSeleccionada =
-                  await showSelectOptionBottomSheet<FormasPagoModel>(
-                    context,
-                    title: 'Seleccionar Forma de Pago',
-                    items: bloc.state.formasPago,
-                    titleToString: (formaPago) => formaPago.descripcion,
-                    subTitleToString: (formaPago) => '',
-                  );
-              if (formaPagoSeleccionada != null) {
-                bloc.add(SeleccionarFormaPago(formaPagoSeleccionada));
-              }
-            },
-          ),
           _DetailRowSelector<DateTime>(
             title: 'Fecha de Factura',
             selectedValueSelector: (state) => state.fechaFactura,
@@ -185,6 +155,27 @@ class _InformacionClienteComponentState
                 context.read<FacturaBloc>().add(
                   SeleccionarFechaFactura(selectedDate),
                 );
+              }
+            },
+          ),
+
+          _DetailRowSelector<FormasPagoModel>(
+            title: 'Forma de Pago',
+            selectedValueSelector: (state) => state.formaPagoSeleccionada,
+            valueToString: (formaPago) => formaPago.descripcion,
+            selectHint: 'Seleccionar Forma de Pago',
+            onTap: () async {
+              final bloc = context.read<FacturaBloc>();
+              final formaPagoSeleccionada =
+                  await showSelectOptionBottomSheet<FormasPagoModel>(
+                    context,
+                    title: 'Seleccionar Forma de Pago',
+                    items: bloc.state.formasPago,
+                    titleToString: (formaPago) => formaPago.descripcion,
+                    subTitleToString: (formaPago) => '',
+                  );
+              if (formaPagoSeleccionada != null) {
+                bloc.add(SeleccionarFormaPago(formaPagoSeleccionada));
               }
             },
           ),

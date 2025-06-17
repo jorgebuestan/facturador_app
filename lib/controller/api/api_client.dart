@@ -159,8 +159,8 @@ class ApiClient {
     try {
       final errorData = json.decode(response.body) as Map<String, dynamic>;
       errorMessage =
-          errorData['DescripcionError'] ??
           errorData['message'] ??
+          errorData['DescripcionError'] ??
           'Error del servidor';
     } catch (e) {
       // If we can't parse the error response, use default message
