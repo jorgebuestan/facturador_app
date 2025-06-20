@@ -356,7 +356,7 @@ class _HomeBody extends StatelessWidget {
                         context,
                         'Nota de Crédito',
                         'assets/images/nota_credito.png',
-                        '/credito',
+                        '/factura/listar',
                       ),
                       dashboardButton(
                         context,
@@ -460,7 +460,7 @@ Widget dashboardButton(BuildContext context, String title, String imageAsset) {
   return ElevatedButton(
     onPressed: () {
       if (title == 'Nueva Factura') {
-        Navigator.pushNamed(context, '/factura');
+        context.push('/factura');
       } else if (title == 'Registros') {
         context.push('/registros', extra: 0);
       } else {

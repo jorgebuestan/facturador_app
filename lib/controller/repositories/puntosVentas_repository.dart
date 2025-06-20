@@ -38,4 +38,73 @@ class PuntosVentasRepository {
       );
     }
   }
+
+  Future<List<PuntosVentasModel>> obtenerPuntosVentas({
+    required String ruc,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/ObtenerPuntosVenta',
+        data: {'ruc': ruc},
+      );
+
+      final puntosVentasResponse = parseApiResponse<PuntosVentasModel>(
+        response,
+        (json) => PuntosVentasModel.fromJson(json),
+      );
+
+      return puntosVentasResponse;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message:
+            'Error inesperado durante Obtener Puntos de Ventas: ${e.toString()}',
+      );
+    }
+  }
+
+  Future<bool> actualizarEstadoPuntoVenta({
+    required String ruc,
+    required int numeroEstablecimiento,
+    required int idTipoComprobante,
+    required int numeroPuntoVenta,
+    required int estado,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/ActualizarEstadoPuntoVenta',
+        data: {
+          'ruc': ruc,
+          'numero_establecimiento': numeroEstablecimiento,
+          'id_tipo_comprobante': idTipoComprobante,
+          'numero_punto_venta': numeroPuntoVenta,
+          'estado': estado,
+        },
+      );
+      if (response['CodigoError'] != 200) {
+        throw ServerException(
+          message:
+              response['DescripcionError'] ??
+              'Error al actualizar el estado del Punto de Venta',
+        );
+      }
+      return true;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message:
+            'Error inesperado durante Actualizar Estado Punto de Venta: ${e.toString()}',
+      );
+    }
+  }
 }

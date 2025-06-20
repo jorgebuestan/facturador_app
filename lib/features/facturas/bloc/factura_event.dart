@@ -9,6 +9,8 @@ abstract class FacturaEvent extends Equatable {
 
 class CargaDatosFactura extends FacturaEvent {}
 
+class ReiniciarFactura extends FacturaEvent {}
+
 class SeleccionarCliente extends FacturaEvent {
   final ClienteModel cliente;
 

@@ -70,11 +70,6 @@ class _InformacionClienteComponentState
 
   @override
   Widget build(BuildContext context) {
-    final bloc = context.watch<FacturaBloc>();
-    final formapago = bloc.state.formasPago.firstWhere(
-      (formaPago) => formaPago.id == 7,
-    );
-    bloc.add(SeleccionarFormaPago(formapago));
     return CustomContainerWidget(
       titleContainer: 'Información de Factura',
       child: Column(
@@ -84,7 +79,7 @@ class _InformacionClienteComponentState
             selectedValueSelector: (state) => state.puntoVentaSeleccionado,
             valueToString:
                 (puntoVenta) =>
-                    '${bloc.state.puntoVentaSeleccionado?.numeroEstablecimiento.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.numeroPuntoVenta.toString().padLeft(3, '0')} - ${bloc.state.puntoVentaSeleccionado?.secuencia.toString().padLeft(9, '0')}',
+                    '${puntoVenta.numeroEstablecimiento.toString().padLeft(3, '0')} - ${puntoVenta.numeroPuntoVenta.toString().padLeft(3, '0')} - ${puntoVenta.secuencia.toString().padLeft(9, '0')}',
             selectHint: 'Seleccionar Punto de Emisión',
             onTap: () async {
               final bloc = context.read<FacturaBloc>();

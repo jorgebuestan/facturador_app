@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
+import 'package:facturador_app/controller/models/cliente_response.dart';
 import 'package:facturador_app/features/auth/screen/login_screen.dart';
 import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
-import 'package:facturador_app/features/clientes/screen/client_screen.dart';
+import 'package:facturador_app/features/clientes/components/add_edit_cliente.dart';
+import 'package:facturador_app/features/clientes/screen/cliente_screen.dart';
 import 'package:facturador_app/features/dashboard/screens/home_screen.dart';
-import 'package:facturador_app/features/facturas/screens/fact_screen.dart';
-import 'package:facturador_app/features/screens/nuevo_registro_screen.dart';
+import 'package:facturador_app/features/facturas/screens/factura_screen.dart';
+import 'package:facturador_app/features/facturas/Listar/screens/listado_factura.dart';
+import 'package:facturador_app/features/registros/screens/registros_screen.dart';
 
 import 'package:flutter/material.dart';
 
@@ -19,25 +22,34 @@ class AppRouter {
   GoRouter get router => _router;
   late final _router = GoRouter(
     refreshListenable: GoRouterRefreshStream(authBloc.stream),
-    initialLocation: '/welcome',
+    initialLocation: '/dashboard',
     routes: [
       GoRoute(path: '/welcome', builder: (context, state) => WelcomeScreen()),
-
-      // Ruta para la pantalla de inicio de sesión.
       GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
-
-      // Ruta para el Dashboard, el corazón de la app autenticada.
       GoRoute(path: '/dashboard', builder: (context, state) => HomeScreen()),
+      GoRoute(path: '/factura', builder: (context, state) => FactScreen()),
+      GoRoute(
+        path: '/factura/listar',
+        builder: (context, state) => FacturasListadoScreen(),
+      ),
+
       GoRoute(
         path: '/clientes',
-        builder: (context, state) => ClientListScreen(),
+        builder: (context, state) => ClienteListScreen(),
       ),
-      GoRoute(path: '/factura', builder: (context, state) => FactScreen()),
       GoRoute(
         path: '/registros',
         builder: (_, state) {
           final initialTab = state.extra as int? ?? 0;
-          return NuevoRegistroScreen(initialTab: initialTab);
+          return RegistrosScreen(initialTabIndex: initialTab);
+        },
+      ),
+      GoRoute(
+        path: '/clients/edit',
+        builder: (context, state) {
+          final cliente =
+              state.extra as ClienteModel?; // Puede ser nulo si se está creando
+          return AddEditClientScreen(cliente: cliente);
         },
       ),
     ],

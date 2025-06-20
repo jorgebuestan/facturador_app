@@ -8,13 +8,11 @@ class ButtonGuardarFacturaComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final facturaState = context.watch<FacturaBloc>().state;
     return CustomButtonWidget(
       title: 'Firmar y Autorizar',
       onPressed: () {
         context.read<FacturaBloc>().add(GuardarFactura());
       },
-      isLoading: facturaState.status == FacturaStatus.saving,
     );
   }
 }

@@ -43,7 +43,8 @@ class FacturaState extends Equatable {
 
   @override
   String toString() {
-    return 'FacturaState(status: clienteSeleccionado: $clienteSeleccionado, puntoVentaSeleccionado: $puntoVentaSeleccionado, formaPagoSeleccionada: $formaPagoSeleccionada, fechaFactura: $fechaFactura, errorMessage: $errorMessage, observacion: $observacion)';
+    return 'FacturaState(status: clienteSeleccionado: $clienteSeleccionado, puntoVentaSeleccionado: $puntoVentaSeleccionado, formaPagoSeleccionada: $formaPagoSeleccionada, fechaFactura: $fechaFactura, errorMessage: $errorMessage, observacion: $observacion)'
+        'items: $detalleFacturaItems';
   }
 
   double get subtotalGeneral =>

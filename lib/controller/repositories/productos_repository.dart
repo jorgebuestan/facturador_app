@@ -33,4 +33,36 @@ class ProductosRepository {
       );
     }
   }
+
+  Future<bool> actualizarEstadoProducto({
+    required String ruc,
+    required String codigo,
+    required int estado,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/ActualizarEstadoProducto',
+        data: {'ruc': ruc, 'codigo_producto': codigo, 'estado': estado},
+      );
+      if (response['CodigoError'] != 200) {
+        throw ServerException(
+          message:
+              response['DescripcionError'] ??
+              'Error al actualizar el estado del producto',
+        );
+      }
+      return true;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message:
+            'Error inesperado durante Actualizar Estado Producto: ${e.toString()}',
+      );
+    }
+  }
 }

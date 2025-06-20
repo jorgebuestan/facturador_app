@@ -4,6 +4,7 @@ import 'package:facturador_app/app/navigation/app_router.dart';
 import 'package:facturador_app/controller/api/api_client.dart';
 import 'package:facturador_app/controller/repositories/auth_repository.dart';
 import 'package:facturador_app/controller/repositories/cliente_repository.dart';
+import 'package:facturador_app/controller/repositories/establecimiento_repository.dart';
 import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:facturador_app/controller/repositories/formaPago_repository.dart';
 import 'package:facturador_app/controller/repositories/productos_repository.dart';
@@ -28,10 +29,13 @@ void main() async {
     secureStorage: secureStorage,
   );
   final clienteRepository = ClienteRepository(apiClient: apiClient);
-  final puntosVentasRepository = PuntosVentasRepository(apiClient: apiClient);
   final productosRepository = ProductosRepository(apiClient: apiClient);
+  final puntosVentasRepository = PuntosVentasRepository(apiClient: apiClient);
   final formasPagoRepository = FormasPagoRepository(apiClient: apiClient);
   final facturaRepository = FacturaRepository(apiClient: apiClient);
+  final establecimientoRepository = EstablecimientoRepository(
+    apiClient: apiClient,
+  );
   runApp(
     FacPlusApp(
       authRepository: authRepository,
@@ -40,6 +44,7 @@ void main() async {
       productosRepository: productosRepository,
       formasPagoRepository: formasPagoRepository,
       facturaRepository: facturaRepository,
+      establecimientoRepository: establecimientoRepository,
     ),
   );
 }
@@ -51,6 +56,7 @@ class FacPlusApp extends StatelessWidget {
   final ProductosRepository productosRepository;
   final FormasPagoRepository formasPagoRepository;
   final FacturaRepository facturaRepository;
+  final EstablecimientoRepository establecimientoRepository;
   const FacPlusApp({
     super.key,
     required this.authRepository,
@@ -59,6 +65,7 @@ class FacPlusApp extends StatelessWidget {
     required this.productosRepository,
     required this.formasPagoRepository,
     required this.facturaRepository,
+    required this.establecimientoRepository,
   });
 
   @override
@@ -71,6 +78,7 @@ class FacPlusApp extends StatelessWidget {
         RepositoryProvider.value(value: productosRepository),
         RepositoryProvider.value(value: formasPagoRepository),
         RepositoryProvider.value(value: facturaRepository),
+        RepositoryProvider.value(value: establecimientoRepository),
       ],
       child: MultiBlocProvider(
         providers: [

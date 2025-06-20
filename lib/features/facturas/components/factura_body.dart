@@ -6,6 +6,7 @@ import 'package:facturador_app/features/facturas/components/obsevacion_factura.d
 import 'package:facturador_app/features/facturas/components/totales_factura.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class FacturaBody extends StatelessWidget {
   const FacturaBody({super.key});
@@ -16,6 +17,9 @@ class FacturaBody extends StatelessWidget {
       builder: (context, state) {
         if (state.status == FacturaStatus.initial) {
           return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == FacturaStatus.error) {
+          context.pop(); // Volver atrás en caso de error
         }
         return const SafeArea(
           child: Padding(

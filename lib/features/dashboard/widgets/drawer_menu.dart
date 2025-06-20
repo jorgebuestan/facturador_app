@@ -83,9 +83,6 @@ class DrawerMenu extends StatelessWidget {
             ),
             onTap: () {
               context.pop();
-              // Navigator.of(
-              //   context,
-              // ).push(MaterialPageRoute(builder: (context) => PerfilScreen()));
             },
           ),
           ExpansionTile(
@@ -167,11 +164,7 @@ class DrawerMenu extends StatelessWidget {
                 ),
                 onTap: () {
                   context.pop();
-                  // Navigator.of(context).push(
-                  //   MaterialPageRoute(
-                  //     builder: (context) => ListadoFacturasScreen(),
-                  //   ),
-                  // );
+                  context.push('/factura/listar');
                 },
               ),
             ],

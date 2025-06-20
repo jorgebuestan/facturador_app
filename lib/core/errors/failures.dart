@@ -14,6 +14,11 @@ class ServerFailure extends Failure {
   const ServerFailure({required this.message, this.statusCode});
 
   @override
+  String toString() {
+    return '(Error en Servidor: $message)';
+  }
+
+  @override
   List<Object> get props => [message];
 }
 
@@ -21,6 +26,11 @@ class NetworkFailure extends Failure {
   final String message;
 
   const NetworkFailure({required this.message});
+
+  @override
+  String toString() {
+    return '(Error en Red: $message)';
+  }
 
   @override
   List<Object> get props => [message];
@@ -32,6 +42,11 @@ class CacheFailure extends Failure {
   const CacheFailure({required this.message});
 
   @override
+  String toString() {
+    return '(Error en Cache: $message)';
+  }
+
+  @override
   List<Object> get props => [message];
 }
 
@@ -41,6 +56,11 @@ class ValidationFailure extends Failure {
   const ValidationFailure({required this.message});
 
   @override
+  String toString() {
+    return '(Error en Validación: $message)';
+  }
+
+  @override
   List<Object> get props => [message];
 }
 
@@ -48,6 +68,11 @@ class AuthenticationFailure extends Failure {
   final String message;
 
   const AuthenticationFailure({required this.message});
+
+  @override
+  String toString() {
+    return '(Error en Autenticación: $message)';
+  }
 
   @override
   List<Object> get props => [message];

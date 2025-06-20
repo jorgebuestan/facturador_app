@@ -83,6 +83,17 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         ),
       ),
     );
+    on<ReiniciarFactura>(
+      (event, emit) => emit(
+        (FacturaState(
+          status: FacturaStatus.loaded,
+          clientes: state.clientes,
+          formasPago: state.formasPago,
+          productos: state.productos,
+          puntosVentas: state.puntosVentas,
+        )),
+      ),
+    );
 
     on<GuardarFactura>(_onGuardarFactura);
     on<AgregarProducto>(_onAgregarProducto);
@@ -144,11 +155,9 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
     Emitter<FacturaState> emit,
   ) async {
     try {
-      emit(state.copyWith(status: FacturaStatus.saving));
       final authState = _authBloc.state;
       final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
 
-      Logger().i('Estado de la factura: ${state.toString()}');
       if (ruc.isEmpty) {
         emit(
           state.copyWith(
@@ -166,12 +175,20 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         emit(
           state.copyWith(
             status: FacturaStatus.validation,
-            errorMessage:
-                'Debe seleccionar un cliente, un punto de venta, una forma de pago y una fecha',
+            errorMessage: 'Por favor, complete todos los campos requeridos.',
           ),
         );
         return;
       }
+
+      emit(state.copyWith(status: FacturaStatus.saving));
+
+      // await Future.delayed(const Duration(seconds: 3));
+
+      // if (1 == 1) {
+      //   emit(state.copyWith(status: FacturaStatus.success));
+      //   return;
+      // }
 
       final Map<String, dynamic> facturaData = {
         'ruc': ruc,
@@ -194,7 +211,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
               'id': item.producto.id,
               'cantidad': item.cantidad,
               'precio': item.precioUnitario,
-              'total_iva': item.ivaValue,
+              'total_iva': item.ivaOption.valor,
               'precio_total': item.totalConIva,
               'descuento': item.descuento,
               'id_cantidad_iva': item.producto.idCantidadIva,
