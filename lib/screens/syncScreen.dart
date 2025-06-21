@@ -331,6 +331,7 @@ class SyncScreen extends StatelessWidget {
 
       if (result.success) {
         for (var item in result.data['message']) {
+		  item.remove('cliente'); // ✅ Evita error por campo no esperado
           await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
         ScaffoldMessenger.of(context).showSnackBar(

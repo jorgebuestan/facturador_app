@@ -615,6 +615,146 @@ class _ClienteScreenState extends State<ClienteScreen> {
     // ... igual que antes ...
     // El código de registrar cliente no cambia
     // ...
+    if (_selectedDocumentType == -1) {
+      _showErrorDialog("Tipo de documento", "Debe seleccionar un tipo de documento.");
+      return;
+    }
+
+    if (_selectedDocumentType == 1 || _selectedDocumentType == 3) {
+      if (_nombresController.text.trim().isEmpty) {
+        _showErrorDialog("Nombres", "Debe ingresar los nombres.");
+        return;
+      }
+      if (_apellidosController.text.trim().isEmpty) {
+        _showErrorDialog("Apellidos", "Debe ingresar los apellidos.");
+        return;
+      }
+    } else if (_selectedDocumentType == 2) {
+      if (_razonSocialController.text.trim().isEmpty) {
+        _showErrorDialog("Razón Social", "Debe ingresar la razón social.");
+        return;
+      }
+    }
+
+    String doc = _documentoController.text.trim();
+    if (doc.isEmpty) {
+      _showErrorDialog("Documento", "Debe ingresar el número de documento.");
+      return;
+    }
+
+    if (_selectedDocumentType == 1 && (doc.length != 10 || !_isNumeric(doc))) {
+      _showErrorDialog("Cédula", "El número de cédula debe tener 10 dígitos numéricos.");
+      return;
+    }
+
+    if (_selectedDocumentType == 2 && (doc.length != 13 || !_isNumeric(doc))) {
+      _showErrorDialog("RUC", "El número de RUC debe tener 13 dígitos numéricos.");
+      return;
+    }
+
+    if (_selectedDocumentType == 3 && (doc.length > 9 || !_isAlphaNumeric(doc))) {
+      _showErrorDialog("Pasaporte", "El número de pasaporte debe ser alfanumérico y hasta 9 caracteres.");
+      return;
+    }
+
+    if (_direccionController.text.trim().isEmpty) {
+      _showErrorDialog("Dirección", "Debe ingresar la dirección.");
+      return;
+    }
+
+    String telefono = _telefonoController.text.trim();
+    if (telefono.isEmpty) {
+      _showErrorDialog("Teléfono", "Debe ingresar el número de teléfono.");
+      return;
+    }
+
+    if (telefono.length != 10 || !_isNumeric(telefono)) {
+      _showErrorDialog("Teléfono", "El número de teléfono debe tener 10 dígitos numéricos.");
+      return;
+    }
+
+    String email = _emailController.text.trim();
+    if (email.isEmpty) {
+      _showErrorDialog("Email", "Debe ingresar el correo electrónico.");
+      return;
+    }
+
+    if (!_isValidEmail(email)) {
+      _showErrorDialog("Email", "El correo electrónico ingresado no es válido.");
+      return;
+    }
+
+    // Obtener datos de autenticación
+    final auth = await _getAuth();
+    final ruc = auth['ruc'];
+
+    // Preparar cuerpo de la petición
+    Map<String, dynamic> body = {
+      "ruc": ruc,
+      "id_tipo_documento": _selectedDocumentType,
+      "documento": doc,
+      "direccion": _direccionController.text.trim(),
+      "telefono": telefono,
+      "email": email,
+      "estado": 1
+    };
+
+    if (_selectedDocumentType == 1 || _selectedDocumentType == 3) {
+      body["nombres"] = _nombresController.text.trim();
+      body["apellidos"] = _apellidosController.text.trim();
+    } else if (_selectedDocumentType == 2) {
+      body["razon_social"] = _razonSocialController.text.trim();
+    }
+
+    // Enviar a la API
+    final result = await ApiHelper.post(
+      context,
+      "${AppConfig.baseUrl}/api/movil/RegistrarCliente",
+      body: jsonEncode(body),
+    );
+
+    if (result.success) {
+      // Actualizar en SQLite (reemplazado con inserción)
+      final db = await DatabaseHelper.database;
+      Map<String, dynamic> clienteSqlite = {
+        "id_tipo_documento": _selectedDocumentType,
+        "documento": doc,
+        "direccion": _direccionController.text.trim(),
+        "telefono": telefono,
+        "email": email,
+        "estado": 1,
+      };
+
+      if (_selectedDocumentType == 1 || _selectedDocumentType == 3) {
+        clienteSqlite["nombres"] = _nombresController.text.trim();
+        clienteSqlite["apellidos"] = _apellidosController.text.trim();
+      } else if (_selectedDocumentType == 2) {
+        clienteSqlite["razon_social"] = _razonSocialController.text.trim();
+      }
+
+      await db.insert(
+        'clientes',
+        clienteSqlite,
+        conflictAlgorithm: ConflictAlgorithm.replace, // esto reemplaza si ya existe el documento
+      );
+
+      _showSuccessDialog(
+        "El cliente fue registrado exitosamente.",
+        () {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => NuevoRegistroScreen(initialTab: 0),
+            ),
+          );
+        },
+      );
+    } else {
+      _showErrorDialog(
+        result.errorTitle ?? "Error",
+        result.errorMessage ?? "Ocurrió un error al modificar el cliente."
+      );
+    }
   }
 
   void _showErrorDialog(String campo, String mensaje) {

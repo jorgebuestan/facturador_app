@@ -280,6 +280,7 @@ class SyncHelper {
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       for (var item in data['message']) {
+        item.remove('cliente'); // 👈 Eliminar el nodo no compatible
         await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }

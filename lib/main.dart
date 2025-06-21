@@ -6,12 +6,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'helpers/DatabaseHelper.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-<<<<<<< HEAD
-  await DatabaseHelper.resetDatabase();
-=======
-  await DatabaseHelper.resetDatabase(); // Asegúrate de que la base de datos esté lista antes de iniciar la app
->>>>>>> origin/jose
+  WidgetsFlutterBinding.ensureInitialized(); 
+  //await DatabaseHelper.resetDatabase(); 
   runApp(FacPlusApp());
 }
 

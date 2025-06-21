@@ -217,7 +217,7 @@ double redondearPHP(double valor) {
       'id': d['id_producto'],
       'cantidad': cantidad,
       'precio': precio,
-      'total_iva': iva,
+      'total_iva': porcentajeIva,
       'precio_total': total,
       'descuento': descuento,
       'descripcion_adicional': '',
