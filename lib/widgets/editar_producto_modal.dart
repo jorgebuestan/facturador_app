@@ -48,7 +48,8 @@ Future<Producto?> mostrarEditarProductoModal(
                 decoration: InputDecoration(labelText: 'Cantidad'),
                 keyboardType: TextInputType.number,
                 inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                  DecimalPointInputFormatter(),
                 ],
               ),
               TextField(

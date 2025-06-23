@@ -337,11 +337,11 @@ double redondearPHP(double valor) {
 
         if (segundaRespuesta.statusCode == 200) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('✅ Factura procesada completamente (acción 1 y 2).')),
+            SnackBar(content: Text('✅ Factura enviada al SRI de manera correcta')),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('⚠️ Procesada acción 1 pero falló acción 2.')),
+            SnackBar(content: Text('⚠️ Hubo un problema al enviar la factura al SRI')),
           );
         }
 
