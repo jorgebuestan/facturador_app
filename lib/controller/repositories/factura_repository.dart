@@ -92,11 +92,23 @@ class FacturaRepository {
 
   Future<List<FacturaListadoModel>> obtenerFacturas({
     required String ruc,
+    String? fechaInicio,
+    String? fechaFin,
+    int? estado,
   }) async {
     try {
+      final Map<String, dynamic> data = {
+        'ruc': ruc,
+        'fecha_inicial': fechaInicio ?? '',
+        'fecha_final': fechaFin ?? '',
+      };
+      if (estado != 0) {
+        data['estado'] = estado;
+      }
+
       final response = await apiClient.post(
         endpoint: '/BuscarFacturas',
-        data: {'ruc': ruc},
+        data: data,
       );
       final facturasResponse = parseApiResponse<FacturaListadoModel>(
         response,

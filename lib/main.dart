@@ -7,6 +7,7 @@ import 'package:facturador_app/controller/repositories/cliente_repository.dart';
 import 'package:facturador_app/controller/repositories/establecimiento_repository.dart';
 import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:facturador_app/controller/repositories/formaPago_repository.dart';
+import 'package:facturador_app/controller/repositories/perfil_repository.dart';
 import 'package:facturador_app/controller/repositories/productos_repository.dart';
 import 'package:facturador_app/controller/repositories/puntosVentas_repository.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +37,7 @@ void main() async {
   final establecimientoRepository = EstablecimientoRepository(
     apiClient: apiClient,
   );
+  final perfilRepository = PerfilRepository(apiClient: apiClient);
   runApp(
     FacPlusApp(
       authRepository: authRepository,
@@ -45,6 +47,7 @@ void main() async {
       formasPagoRepository: formasPagoRepository,
       facturaRepository: facturaRepository,
       establecimientoRepository: establecimientoRepository,
+      perfilRepository: perfilRepository,
     ),
   );
 }
@@ -57,6 +60,7 @@ class FacPlusApp extends StatelessWidget {
   final FormasPagoRepository formasPagoRepository;
   final FacturaRepository facturaRepository;
   final EstablecimientoRepository establecimientoRepository;
+  final PerfilRepository perfilRepository;
   const FacPlusApp({
     super.key,
     required this.authRepository,
@@ -66,6 +70,7 @@ class FacPlusApp extends StatelessWidget {
     required this.formasPagoRepository,
     required this.facturaRepository,
     required this.establecimientoRepository,
+    required this.perfilRepository,
   });
 
   @override
@@ -79,6 +84,7 @@ class FacPlusApp extends StatelessWidget {
         RepositoryProvider.value(value: formasPagoRepository),
         RepositoryProvider.value(value: facturaRepository),
         RepositoryProvider.value(value: establecimientoRepository),
+        RepositoryProvider.value(value: perfilRepository),
       ],
       child: MultiBlocProvider(
         providers: [

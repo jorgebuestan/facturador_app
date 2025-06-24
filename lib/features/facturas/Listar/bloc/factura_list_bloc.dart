@@ -1,7 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
-import 'package:facturador_app/controller/models/cliente_response.dart';
 import 'package:facturador_app/controller/models/facturas_response.dart';
 import 'package:facturador_app/controller/repositories/cliente_repository.dart';
 import 'package:facturador_app/controller/repositories/factura_repository.dart';
@@ -12,7 +11,6 @@ part 'factura_list_state.dart';
 
 class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
   final FacturaRepository _facturaRepository;
-  final ClienteRepository _clientesRepository;
   final AuthBloc _authBloc;
 
   FacturaListBloc({
@@ -20,38 +18,55 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
     required ClienteRepository clientesRepository,
     required AuthBloc authBloc,
   }) : _facturaRepository = facturaRepository,
-       _clientesRepository = clientesRepository,
        _authBloc = authBloc,
        super(FacturaListInitial()) {
     on<CargarFacturas>(_onCargarFacturas);
+    on<FiltroDeEstadoCambiado>(_onFiltroDeEstadoCambiado);
+    on<FiltroDeFechaCambiado>(_onFiltroDeFechaCambiado);
   }
 
   Future<void> _onCargarFacturas(
     CargarFacturas event,
     Emitter<FacturaListState> emit,
   ) async {
-    emit(FacturaListLoading());
+    final currentState = state;
+    if (currentState is! FacturaListLoaded) {
+      emit(FacturaListLoading()); // Muestra el loader solo la primera vez
+    }
     try {
       final authState = _authBloc.state;
       final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
-      final clientes = await _clientesRepository.obtenerTodosClientes(ruc: ruc);
-      Logger().d('Clientes obtenidos: ${clientes.length}');
-      final facturas = await _facturaRepository.obtenerFacturas(ruc: ruc);
-      if (facturas.isEmpty && clientes.isEmpty) {
-        emit(FacturaListAccionFailure('No se encontraron facturas'));
-        emit(FacturaListLoaded(masterList: [], filteredList: []));
-        return;
-      }
 
-      final facturasConNombre = mapearFacturasConClientes(
-        facturas: facturas,
-        clientes: clientes,
+      final loadedState =
+          state is FacturaListLoaded ? (state as FacturaListLoaded) : null;
+
+      final status = loadedState?.selectedStatus ?? InvoiceStatus.aprobada;
+      final dateType =
+          loadedState?.selectedDateFilterType ?? DateFilterType.hoy;
+      final customStart = loadedState?.customStartDate;
+      final customEnd = loadedState?.customEndDate;
+
+      // Calcula las fechas para la API
+      final dateRange = _calculateDateRange(dateType, customStart, customEnd);
+
+      Logger().i(
+        'Cargando facturas: RUC: $ruc, Estado: ${status.index}, '
+        'Fecha Inicio: ${dateRange['start']}, Fecha Fin: ${dateRange['end']}',
+      );
+      final facturas = await _facturaRepository.obtenerFacturas(
+        ruc: ruc,
+        estado: status == InvoiceStatus.todas ? 0 : status.index,
+        fechaInicio: dateRange['start'],
+        fechaFin: dateRange['end'],
       );
 
       emit(
         FacturaListLoaded(
-          masterList: facturasConNombre,
-          filteredList: facturasConNombre,
+          facturas: facturas,
+          selectedStatus: status,
+          selectedDateFilterType: dateType,
+          customStartDate: customStart,
+          customEndDate: customEnd,
         ),
       );
     } catch (e) {
@@ -60,42 +75,74 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
     }
   }
 
-  List<FacturaConCliente> mapearFacturasConClientes({
-    required List<FacturaListadoModel> facturas,
-    required List<ClienteModel> clientes,
-  }) {
-    final listaMapeada =
-        facturas.map((factura) {
-          final cliente = clientes.firstWhere(
-            (c) => c.id == factura.idCliente,
-            orElse:
-                () => ClienteModel(
-                  id: 0,
-                  nombres: 'Desconocido',
-                  idUsuario: 0,
-                  idTipoDocumento: 0,
-                  documento: '',
-                  estado: 0,
-                ),
-          );
+  void _onFiltroDeEstadoCambiado(
+    FiltroDeEstadoCambiado event,
+    Emitter<FacturaListState> emit,
+  ) {
+    if (state is FacturaListLoaded) {
+      final currentState = state as FacturaListLoaded;
+      // Actualizamos el estado con la nueva selección Y disparamos la recarga
+      emit(currentState.copyWith(selectedStatus: event.nuevoEstado));
+      add(CargarFacturas());
+    }
+  }
 
-          final nombre =
-              cliente.idTipoDocumento == 2
-                  ? cliente.razonSocial ?? 'Desconocido'
-                  : '${cliente.nombres} ${cliente.apellidos}';
+  void _onFiltroDeFechaCambiado(
+    FiltroDeFechaCambiado event,
+    Emitter<FacturaListState> emit,
+  ) {
+    if (state is FacturaListLoaded) {
+      final currentState = state as FacturaListLoaded;
+      emit(
+        currentState.copyWith(
+          selectedDateFilterType: event.nuevoTipo,
+          customStartDate: event.startDate,
+          customEndDate: event.endDate,
+        ),
+      );
+      add(CargarFacturas());
+    }
+  }
 
-          return FacturaConCliente(factura: factura, cliente: nombre);
-        }).toList();
+  Map<String, String?> _calculateDateRange(
+    DateFilterType type,
+    DateTime? start,
+    DateTime? end,
+  ) {
+    final now = DateTime.now();
+    DateTime startDate;
+    DateTime endDate;
 
-    // Ordenar por fecha descendente (más reciente primero)
-    listaMapeada.sort((a, b) {
-      final fechaA =
-          DateTime.tryParse(a.factura.fechaFactura) ?? DateTime(1900);
-      final fechaB =
-          DateTime.tryParse(b.factura.fechaFactura) ?? DateTime(1900);
-      return fechaB.compareTo(fechaA); // Descendente
-    });
-
-    return listaMapeada;
+    switch (type) {
+      case DateFilterType.hoy:
+        startDate = DateTime(now.year, now.month, now.day);
+        endDate = startDate;
+        break;
+      case DateFilterType.ayer:
+        final yesterday = now.subtract(const Duration(days: 1));
+        startDate = DateTime(yesterday.year, yesterday.month, yesterday.day);
+        endDate = startDate;
+        break;
+      case DateFilterType.semana:
+        startDate = now.subtract(const Duration(days: 6));
+        endDate = now;
+        break;
+      case DateFilterType.mes:
+        startDate = DateTime(now.year, now.month, 1);
+        endDate = DateTime(now.year, now.month + 1, 0); // Último día del mes
+        break;
+      case DateFilterType.custom:
+        if (start != null && end != null) {
+          return {
+            'start': start.toIso8601String().substring(0, 10),
+            'end': end.toIso8601String().substring(0, 10),
+          };
+        }
+        return {'start': null, 'end': null};
+    }
+    return {
+      'start': startDate.toIso8601String().substring(0, 10),
+      'end': endDate.toIso8601String().substring(0, 10),
+    };
   }
 }

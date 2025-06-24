@@ -10,6 +10,7 @@ import 'package:facturador_app/features/dashboard/screens/home_screen.dart';
 import 'package:facturador_app/features/facturas/screens/factura_screen.dart';
 import 'package:facturador_app/features/facturas/Listar/screens/listado_factura.dart';
 import 'package:facturador_app/features/registros/screens/registros_screen.dart';
+import 'package:facturador_app/features/screens/perfil_screen.dart';
 
 import 'package:flutter/material.dart';
 
@@ -28,6 +29,8 @@ class AppRouter {
       GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
       GoRoute(path: '/dashboard', builder: (context, state) => HomeScreen()),
       GoRoute(path: '/factura', builder: (context, state) => FactScreen()),
+      GoRoute(path: '/perfil', builder: (context, state) => PerfilScreen()),
+
       GoRoute(
         path: '/factura/listar',
         builder: (context, state) => FacturasListadoScreen(),

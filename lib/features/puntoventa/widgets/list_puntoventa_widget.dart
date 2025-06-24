@@ -15,7 +15,9 @@ class PuntoVentaListWidget extends StatelessWidget {
         }
         if (state is PuntoVentaLoaded) {
           if (state.filteredList.isEmpty) {
-            return const Center(child: Text('No se encontraron clientes.'));
+            return const Center(
+              child: Text('No se encontraron puntos de ventas.'),
+            );
           }
           return RefreshIndicator(
             onRefresh: () async {

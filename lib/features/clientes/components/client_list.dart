@@ -169,8 +169,12 @@ class _ClientCard extends StatelessWidget {
             Text(nombre, style: Theme.of(context).textTheme.titleMedium),
             const Divider(),
             Text('$tipoDocumento: $ruc'),
-            Text('Email: ${cliente.email ?? 'No disponible'}'),
-            Text('Dirección: ${cliente.direccion ?? 'No disponible'}'),
+            Text(
+              'Email: ${cliente.email != '' ? cliente.email : 'No disponible'}',
+            ),
+            Text(
+              'Dirección: ${cliente.direccion != '' ? cliente.direccion : 'No disponible'}',
+            ),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -180,6 +184,7 @@ class _ClientCard extends StatelessWidget {
                     label: const Text('Editar'),
                     onPressed: () {
                       /* Navegar a pantalla de edición pasando el `cliente` */
+                      context.push('/clients/edit', extra: cliente);
                     },
                   ),
                 if (isActivo)

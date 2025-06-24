@@ -83,6 +83,7 @@ class DrawerMenu extends StatelessWidget {
             ),
             onTap: () {
               context.pop();
+              context.push('/perfil');
             },
           ),
           ExpansionTile(

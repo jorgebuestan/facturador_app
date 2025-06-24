@@ -4,6 +4,7 @@ import 'package:facturador_app/app/constant/config.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:logger/web.dart';
 
 class ApiClient {
   final http.Client _client;
@@ -48,13 +49,14 @@ class ApiClient {
     try {
       final uri = Uri.parse('${ApiConstants.baseUrl}$endpoint');
       final headers = await _getHeaders(isAuthRequired: isAuthRequired);
-      final response = await _client
-          .post(
-            uri,
-            headers: headers,
-            body: data != null ? json.encode(data) : null,
-          )
-          .timeout(ApiConstants.connectionTimeout);
+      Logger().i(
+        'POST request to $uri \n with data: ${json.encode(data)} \n and headers: $headers',
+      );
+      final response = await _client.post(
+        uri,
+        headers: headers,
+        body: data != null ? json.encode(data) : null,
+      );
 
       return _handleResponse(response);
     } on SocketException {

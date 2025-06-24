@@ -36,9 +36,7 @@ class ClienteRepository {
   }
 
   // Registrar un nuevo cliente
-  Future<ClienteModel> registrarCliente({
-    required Map<String, dynamic> data,
-  }) async {
+  Future<bool> registrarCliente({required Map<String, dynamic> data}) async {
     try {
       final response = await apiClient.post(
         endpoint: '/RegistrarCliente',
@@ -52,7 +50,7 @@ class ClienteRepository {
         );
       }
 
-      return ClienteModel.fromJson(response);
+      return true;
     } on ServerException catch (e) {
       throw ServerFailure(message: e.message, statusCode: e.statusCode);
     } on NetworkException catch (e) {
@@ -105,7 +103,7 @@ class ClienteRepository {
   }) async {
     try {
       final response = await apiClient.post(
-        endpoint: '/ActualizarInformacionCliente',
+        endpoint: '/ActualizarCliente',
         data: data,
       );
 

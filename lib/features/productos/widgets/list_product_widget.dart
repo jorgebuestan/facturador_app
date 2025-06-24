@@ -15,7 +15,7 @@ class ProductListWidget extends StatelessWidget {
         }
         if (state is ProductosLoaded) {
           if (state.filteredList.isEmpty) {
-            return const Center(child: Text('No se encontraron clientes.'));
+            return const Center(child: Text('No se encontraron productos.'));
           }
           return RefreshIndicator(
             onRefresh: () async {

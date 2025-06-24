@@ -4,6 +4,7 @@ import 'package:facturador_app/controller/repositories/cliente_repository.dart';
 import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:facturador_app/features/facturas/Listar/bloc/factura_list_bloc.dart';
 import 'package:facturador_app/features/facturas/Listar/widgets/card_factura.dart';
+import 'package:facturador_app/features/facturas/Listar/widgets/filter_factura_widget.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,13 +30,14 @@ class FacturasListadoScreen extends StatelessWidget {
         ),
         body: Column(
           children: [
+            const FilterFacturaWidget(),
             Expanded(
               child: BlocBuilder<FacturaListBloc, FacturaListState>(
                 builder: (context, state) {
                   if (state is FacturaListLoading) {
                     return const Center(child: CircularProgressIndicator());
                   } else if (state is FacturaListLoaded) {
-                    if (state.filteredList.isEmpty) {
+                    if (state.facturas.isEmpty) {
                       return const Center(
                         child: Text('No hay facturas disponibles'),
                       );
@@ -47,14 +49,17 @@ class FacturasListadoScreen extends StatelessWidget {
                         );
                       },
                       child: ListView.builder(
-                        itemCount: state.filteredList.length,
+                        itemCount: state.facturas.length,
                         itemBuilder: (context, index) {
-                          final factura = state.filteredList[index];
+                          final factura = state.facturas[index];
                           return ItemFacturaCard(
-                            title: (factura.cliente),
-                            date: (factura.factura.fechaFactura.toString()),
-                            total: (factura.factura.totalCobrar.toString()),
-                            status: (factura.factura.idEstadoDocumento),
+                            title:
+                                (factura.cliente.idTipoDocumento == 1
+                                    ? '${factura.cliente.nombres} ${factura.cliente.apellidos}'
+                                    : factura.cliente.razonSocial!),
+                            date: (factura.fechaFactura.toString()),
+                            total: (factura.totalCobrar.toString()),
+                            status: (factura.idEstadoDocumento),
                           );
                         },
                       ),

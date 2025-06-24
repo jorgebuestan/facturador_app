@@ -8,9 +8,17 @@ abstract class FacturaListEvent extends Equatable {
 }
 
 class CargarFacturas extends FacturaListEvent {
-  final int showEstados; // 0 o 1
-  const CargarFacturas({this.showEstados = 0});
+  const CargarFacturas();
+}
 
-  @override
-  List<Object> get props => [showEstados];
+class FiltroDeEstadoCambiado extends FacturaListEvent {
+  final InvoiceStatus nuevoEstado;
+  const FiltroDeEstadoCambiado(this.nuevoEstado);
+}
+
+class FiltroDeFechaCambiado extends FacturaListEvent {
+  final DateFilterType nuevoTipo;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  const FiltroDeFechaCambiado(this.nuevoTipo, {this.startDate, this.endDate});
 }

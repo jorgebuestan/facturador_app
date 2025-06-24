@@ -1,13 +1,19 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:facturador_app/app/constant/config.dart';
+import 'package:facturador_app/controller/models/auth_response.dart';
+import 'package:facturador_app/controller/models/perfil_response.dart';
+import 'package:facturador_app/controller/repositories/perfil_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
 import 'package:facturador_app/features/helpers/api_helper.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:facturador_app/app/shared/widgets/custom_button.dart';
+import 'package:logger/logger.dart';
 
 class PerfilScreen extends StatefulWidget {
   @override
@@ -15,8 +21,10 @@ class PerfilScreen extends StatefulWidget {
 }
 
 class _PerfilScreenState extends State<PerfilScreen> {
-  Map<String, dynamic>? user;
-  Map<String, dynamic>? auth;
+  late final PerfilRepository _perfilRepository;
+  late final AuthBloc _authBloc;
+  PerfilResponse? perfilUser;
+  AuthResponse? authUser;
   bool loading = true;
 
   String? _tipoRegimen;
@@ -63,6 +71,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
   @override
   void initState() {
     super.initState();
+    _perfilRepository = context.read<PerfilRepository>();
+    _authBloc = context.read<AuthBloc>();
     _direccionMatrizController = TextEditingController();
     _direccionSucursalController = TextEditingController();
     _telefonoController = TextEditingController();
@@ -73,35 +83,50 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   Future<void> _loadData() async {
-    final db = await DatabaseHelper.database;
-    final userData = await db.query('user', limit: 1);
-    final authData = await db.query('auth', limit: 1);
+    setState(() => loading = true);
+    try {
+      final authState = _authBloc.state;
+      if (authState is AuthUnauthenticated) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Debe iniciar sesión para acceder al perfil')),
+        );
+        return;
+      }
+      authUser = authState is AuthAuthenticated ? authState.user : null;
+      final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
+      final perfil = await _perfilRepository.obtenerPerfil(ruc: ruc);
+      perfilUser = perfil;
 
-    user = userData.isNotEmpty ? userData.first : null;
-    auth = authData.isNotEmpty ? authData.first : null;
+      _tipoRegimen = perfil.idTipoRegimen.toString();
+      _obligadoContabilidad = perfil.obligadoContabilidad.toString();
+      _contribuyenteEspecial = perfil.contribuyenteEspecial.toString();
+      _imprimirTicket = perfil.imprimirTicket.toString();
+      _autorizarComprobantes =
+          perfil.autorizarComprobantesAutomaticamente.toString();
 
-    _tipoRegimen = user?['id_tipo_regimen']?.toString();
-    _obligadoContabilidad = user?['obligado_contabilidad']?.toString();
-    _contribuyenteEspecial = user?['contribuyente_especial']?.toString();
-    _imprimirTicket = user?['imprimir_ticket']?.toString();
-    _autorizarComprobantes =
-        user?['autorizar_comprobantes_automaticamente']?.toString();
+      _direccionMatrizController.text = perfil.direccion;
+      _direccionSucursalController.text = perfil.direccionSucursal;
+      _telefonoController.text = perfil.telefono;
+      _emailPrincipalController.text = perfil.email;
+      _emailComprobanteController.text = perfil.emailComprobanteElectronico;
+      _claveFirmaController.text = perfil.claveFirma;
 
-    _direccionMatrizController.text = user?['direccion'] ?? '';
-    _direccionSucursalController.text = user?['direccion_sucursal'] ?? '';
-    _telefonoController.text = user?['telefono'] ?? '';
-    _emailPrincipalController.text = user?['email'] ?? '';
-    _emailComprobanteController.text =
-        user?['email_comprobante_electronico'] ?? '';
-    _claveFirmaController.text = user?['clave_firma'] ?? '';
-
-    // Imagen
-    _logoBase64 = user?['logo'];
-    _logoExtension = user?['extension_logo'];
-
-    setState(() {
-      loading = false;
-    });
+      // Imagen
+      _logoBase64 = perfil.logo;
+      _logoExtension = 'png';
+      setState(() {
+        loading = false;
+      });
+    } catch (e) {
+      setState(() {
+        loading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al cargar los datos del perfil: $e')),
+      );
+      Logger().e('Error al cargar los datos del perfil: $e');
+      return;
+    }
   }
 
   @override
@@ -554,40 +579,22 @@ class _PerfilScreenState extends State<PerfilScreen> {
     if (_firmaElectronicaBase64 != null &&
         _firmaElectronicaBase64!.isNotEmpty) {
       final modificarFirmaBody = {
-        "ruc": user?['ruc'],
+        "ruc": perfilUser?.user.ruc,
         "firma_electronica": _firmaElectronicaBase64,
         "clave_firma": claveFirma,
       };
 
-      final modificarFirmaResult = await ApiHelper.post(
-        context,
-        "${ApiConstants.baseUrl}/api/movil/ModificarFirma",
-        body: jsonEncode(modificarFirmaBody),
+      final modificarFirmaResult = await _perfilRepository.modificarFirma(
+        perfilData: modificarFirmaBody,
       );
 
-      if (modificarFirmaResult.success) {
+      if (modificarFirmaResult) {
         modificarFirmaOk = true;
-        // Solo aquí se actualiza clave_firma en user
-        final db = await DatabaseHelper.database;
-        Map<String, dynamic> newUser = Map<String, dynamic>.from(user!);
-        newUser['clave_firma'] = claveFirma;
-        await db.update(
-          'user',
-          newUser,
-          where: 'id = ?',
-          whereArgs: [user!['id']],
-        );
       } else {
         setState(() => _saving = false);
         String errorMsg =
-            modificarFirmaResult.errorMessage ??
             "Ocurrió un error al actualizar la firma electrónica.";
-        if (modificarFirmaResult.data != null &&
-            modificarFirmaResult.data['message'] != null &&
-            modificarFirmaResult.data['message']['clave_firma'] != null) {
-          errorMsg = modificarFirmaResult.data['message']['clave_firma'][0];
-        }
-        _showErrorDialog(modificarFirmaResult.errorTitle ?? "Error", errorMsg);
+        _showErrorDialog("Error", errorMsg);
         return;
       }
     }
@@ -604,7 +611,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
   Future<void> _ejecutarGestionarPerfil({required String? claveFirma}) async {
     Map<String, dynamic> body = {
-      "ruc": user?['ruc'],
+      "ruc": perfilUser?.user.ruc,
       "direccion": _direccionMatrizController.text.trim(),
       "direccion_sucursal": _direccionSucursalController.text.trim(),
       "telefono": _telefonoController.text.trim(),
@@ -627,46 +634,15 @@ class _PerfilScreenState extends State<PerfilScreen> {
       body["clave_firma"] = claveFirma;
     }
 
-    final result = await ApiHelper.post(
-      context,
-      "${ApiConstants.baseUrl}/api/movil/GestionarPerfil",
-      body: jsonEncode(body),
-    );
+    final result = await _perfilRepository.gestionarPerfil(perfilData: body);
 
-    if (result.success) {
-      // Actualiza sqlite para reflejar los cambios locales
-      final db = await DatabaseHelper.database;
-      Map<String, dynamic> newUser = Map<String, dynamic>.from(user!);
-      newUser['direccion'] = _direccionMatrizController.text.trim();
-      newUser['direccion_sucursal'] = _direccionSucursalController.text.trim();
-      newUser['telefono'] = _telefonoController.text.trim();
-      newUser['email'] = _emailPrincipalController.text.trim();
-      newUser['email_comprobante_electronico'] =
-          _emailComprobanteController.text.trim();
-      newUser['obligado_contabilidad'] = _obligadoContabilidad;
-      newUser['id_tipo_regimen'] = _tipoRegimen;
-      newUser['contribuyente_especial'] = _contribuyenteEspecial;
-      newUser['imprimir_ticket'] = _imprimirTicket;
-      newUser['autorizar_comprobantes_automaticamente'] =
-          _autorizarComprobantes;
-      if (_logoBase64 != null) newUser['logo'] = _logoBase64;
-      if (_logoExtension != null) newUser['extension_logo'] = _logoExtension;
-      if (claveFirma != null) newUser['clave_firma'] = claveFirma;
-      await db.update(
-        'user',
-        newUser,
-        where: 'id = ?',
-        whereArgs: [user!['id']],
-      );
+    if (result) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Perfil guardado correctamente')));
       await _loadData();
     } else {
-      _showErrorDialog(
-        result.errorTitle ?? "Error",
-        result.errorMessage ?? "Ocurrió un error al actualizar el perfil.",
-      );
+      _showErrorDialog("Error", "Ocurrió un error al actualizar el perfil.");
     }
   }
 
@@ -706,7 +682,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
             child:
                 loading
                     ? Center(child: CircularProgressIndicator())
-                    : user == null
+                    : perfilUser?.user == null
                     ? Center(
                       child: Text("No se encontró información de usuario."),
                     )
@@ -730,28 +706,30 @@ class _PerfilScreenState extends State<PerfilScreen> {
                             ),
                             // INFORMACIÓN BÁSICA
                             _buildSectionTitle('Información básica'),
-                            _buildReadonlyField('RUC', user?['ruc'] ?? ''),
+                            _buildReadonlyField(
+                              'RUC',
+                              '${perfilUser?.user.ruc}',
+                            ),
                             _buildReadonlyField(
                               'Tipo de contribuyente',
-                              (user?['id_tipo_contribuyente']?.toString() ==
+                              (perfilUser?.idTipoContribuyente.toString() ==
                                       '1')
                                   ? 'Persona natural'
-                                  : (user?['id_tipo_contribuyente']
-                                          ?.toString() ==
+                                  : (perfilUser?.idTipoContribuyente
+                                          .toString() ==
                                       '2')
                                   ? 'Persona jurídica'
                                   : 'Desconocido',
                             ),
                             _buildReadonlyField(
-                              (user?['id_tipo_contribuyente']?.toString() ==
+                              (perfilUser?.idTipoContribuyente.toString() ==
                                       '1')
                                   ? 'Nombres'
                                   : 'Razón social',
-                              (user?['id_tipo_contribuyente']?.toString() ==
+                              (perfilUser?.idTipoContribuyente.toString() ==
                                       '1')
-                                  ? '${user?['nombres'] ?? ''} ${user?['apellidos'] ?? ''}'
-                                      .trim()
-                                  : (user?['razon_social'] ?? ''),
+                                  ? (perfilUser?.user.name ?? '').trim()
+                                  : (perfilUser?.razonSocial ?? ''),
                             ),
                             // INFORMACIÓN TRIBUTARIA
                             _buildSectionTitle('Información tributaria'),
@@ -875,15 +853,21 @@ class _PerfilScreenState extends State<PerfilScreen> {
                               ),
                             _buildReadonlyField(
                               'Fecha de emisión',
-                              auth?['fecha_emision_firma'] ?? '',
+                              authUser?.fechaEmisionFirma
+                                      .toIso8601String()
+                                      .substring(0, 10) ??
+                                  '',
                             ),
                             _buildReadonlyField(
                               'Fecha de expiración',
-                              auth?['fecha_expiracion_firma'] ?? '',
+                              authUser?.fechaExpiracionFirma
+                                      .toIso8601String()
+                                      .substring(0, 10) ??
+                                  '',
                             ),
                             _buildReadonlyField(
                               'Autoridad de certificación',
-                              auth?['autoridad_certificacion'] ?? '',
+                              authUser?.autoridadCertificacion ?? 'Desconocida',
                             ),
                             _buildPasswordField(
                               'Clave de firma electrónica',

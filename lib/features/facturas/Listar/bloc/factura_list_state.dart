@@ -1,10 +1,40 @@
 part of 'factura_list_bloc.dart';
 
+enum InvoiceStatus {
+  todas,
+  pendiente,
+  enproceso,
+  enviada,
+  aprobada,
+  devuelta,
+  rechazada,
+  anulada,
+}
+
+enum DateFilterType { hoy, ayer, semana, mes, custom }
+
+extension DateFilterTypeExtension on DateFilterType {
+  String get displayName {
+    switch (this) {
+      case DateFilterType.hoy:
+        return 'Hoy';
+      case DateFilterType.ayer:
+        return 'Ayer';
+      case DateFilterType.semana:
+        return 'Los últimos 7 días';
+      case DateFilterType.mes:
+        return 'Este Mes';
+      case DateFilterType.custom:
+        return 'Entre dos fechas...';
+    }
+  }
+}
+
 abstract class FacturaListState extends Equatable {
   const FacturaListState();
 
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
 class FacturaListInitial extends FacturaListState {}
@@ -12,31 +42,47 @@ class FacturaListInitial extends FacturaListState {}
 class FacturaListLoading extends FacturaListState {}
 
 class FacturaListLoaded extends FacturaListState {
-  final List<FacturaConCliente> masterList; // Lista original, nunca se modifica
-  final List<FacturaConCliente>
-  filteredList; // Lista que se muestra, puede estar filtrada
-  final int showEstados; // 0 para activos, 1 para eliminados
+  final List<FacturaListadoModel> facturas;
+
+  // Guardamos el estado actual de los filtros
+  final InvoiceStatus selectedStatus;
+  final DateFilterType selectedDateFilterType;
+  final DateTime? customStartDate;
+  final DateTime? customEndDate;
 
   const FacturaListLoaded({
-    required this.masterList,
-    required this.filteredList,
-    this.showEstados = 0,
+    required this.facturas,
+    this.selectedStatus = InvoiceStatus.aprobada,
+    this.selectedDateFilterType = DateFilterType.hoy,
+    this.customStartDate,
+    this.customEndDate,
   });
 
   FacturaListLoaded copyWith({
-    List<FacturaConCliente>? masterList,
-    List<FacturaConCliente>? filteredList,
-    int? showEstados,
+    List<FacturaListadoModel>? facturas,
+    InvoiceStatus? selectedStatus,
+    DateFilterType? selectedDateFilterType,
+    DateTime? customStartDate,
+    DateTime? customEndDate,
   }) {
     return FacturaListLoaded(
-      masterList: masterList ?? this.masterList,
-      filteredList: filteredList ?? this.filteredList,
-      showEstados: showEstados ?? this.showEstados,
+      facturas: facturas ?? this.facturas,
+      selectedStatus: selectedStatus ?? this.selectedStatus,
+      selectedDateFilterType:
+          selectedDateFilterType ?? this.selectedDateFilterType,
+      customStartDate: customStartDate ?? this.customStartDate,
+      customEndDate: customEndDate ?? this.customEndDate,
     );
   }
 
   @override
-  List<Object> get props => [masterList, filteredList, showEstados];
+  List<Object?> get props => [
+    facturas,
+    selectedStatus,
+    selectedDateFilterType,
+    customStartDate,
+    customEndDate,
+  ];
 }
 
 class FacturaListAccionSuccess extends FacturaListState {

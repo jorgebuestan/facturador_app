@@ -11,7 +11,7 @@ class SearchBarProduct extends StatelessWidget {
       padding: const EdgeInsets.all(8.0),
       child: TextField(
         decoration: InputDecoration(
-          labelText: 'Buscar cliente',
+          labelText: 'Buscar productos',
           border: OutlineInputBorder(),
           prefixIcon: const Icon(Icons.search),
         ),

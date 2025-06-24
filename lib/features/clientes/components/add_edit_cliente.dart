@@ -6,6 +6,7 @@ import 'package:facturador_app/features/clientes/bloc/clientes_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:logger/logger.dart';
 
 class AddEditClientScreen extends StatefulWidget {
   final ClienteModel? cliente;
@@ -34,9 +35,14 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
   final FocusNode _telefonoFocus = FocusNode();
   final FocusNode _emailFocus = FocusNode();
 
+  late final ClienteRepository _clienteRepository;
+  late final AuthBloc _authBloc;
+
   @override
   void initState() {
     super.initState();
+    _clienteRepository = context.read<ClienteRepository>();
+    _authBloc = context.read<AuthBloc>();
     if (widget.cliente != null) {
       _selectedDocumentType = widget.cliente!.idTipoDocumento ?? -1;
       _documentoController.text = widget.cliente!.documento ?? '';
@@ -232,7 +238,13 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
             Container(
               padding: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
               child: CustomButtonWidget(
-                onPressed: () {},
+                onPressed: () {
+                  if (widget.cliente == null) {
+                    _registrarCliente();
+                  } else {
+                    _actualizarCliente();
+                  }
+                },
                 title:
                     widget.cliente == null
                         ? 'Agregar Cliente'
@@ -246,11 +258,14 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
   }
 
   Map<String, dynamic> _generarDataEnvio() {
+    final authState = _authBloc.state;
+    final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
     String doc = _documentoController.text.trim();
     String telefono = _telefonoController.text.trim();
     String email = _emailController.text.trim();
 
     Map<String, dynamic> body = {
+      "ruc": ruc,
       "id_tipo_documento": _selectedDocumentType,
       "documento": doc,
       "direccion": _direccionController.text.trim(),
@@ -266,6 +281,46 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
       body["razon_social"] = _razonSocialController.text.trim();
     }
     return body;
+  }
+
+  void _registrarCliente() async {
+    if (!_validarDatos()) return;
+
+    Map<String, dynamic> body = _generarDataEnvio();
+
+    try {
+      final response = await _clienteRepository.registrarCliente(data: body);
+      if (response) {
+        _showSuccessDialog("Cliente registrado correctamente.", () {
+          Navigator.pop(context);
+        });
+      } else {
+        _showErrorDialog("Error", "No se pudo registrar el cliente.");
+      }
+    } catch (e) {
+      _showErrorDialog("Error", "No se pudo registrar el cliente.");
+    }
+  }
+
+  void _actualizarCliente() async {
+    if (!_validarDatos()) return;
+
+    Map<String, dynamic> body = _generarDataEnvio();
+
+    try {
+      final response = await _clienteRepository.actualizarInformacionCliente(
+        data: body,
+      );
+      if (response) {
+        _showSuccessDialog("Cliente actualizado correctamente.", () {
+          Navigator.pop(context);
+        });
+      } else {
+        _showErrorDialog("Error", "No se pudo actualizar el cliente.");
+      }
+    } catch (e) {
+      _showErrorDialog("Error", "No se pudo actualizar el cliente.");
+    }
   }
 
   Widget _buildTextField(
@@ -448,20 +503,6 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
         ),
       ],
     );
-  }
-
-  void _clearFields() {
-    setState(() {
-      _selectedDocumentType = -1;
-      _nombresController.clear();
-      _apellidosController.clear();
-      _razonSocialController.clear();
-      _documentoController.clear();
-      _direccionController.clear();
-      _telefonoController.clear();
-      _emailController.clear();
-    });
-    _documentTypeFocus.requestFocus();
   }
 
   bool _validarDatos() {

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:facturador_app/controller/models/cliente_response.dart';
 
 class FacturaListadoModel extends Equatable {
   final double id;
@@ -12,6 +13,7 @@ class FacturaListadoModel extends Equatable {
   final int idEstadoDocumento;
   final String fechaFactura;
   final String observaciones;
+  final ClienteModel cliente;
 
   const FacturaListadoModel({
     required this.id,
@@ -25,6 +27,7 @@ class FacturaListadoModel extends Equatable {
     required this.idEstadoDocumento,
     required this.fechaFactura,
     required this.observaciones,
+    required this.cliente,
   });
 
   @override
@@ -40,6 +43,7 @@ class FacturaListadoModel extends Equatable {
     idEstadoDocumento,
     fechaFactura,
     observaciones,
+    cliente,
   ];
 
   factory FacturaListadoModel.fromJson(Map<String, dynamic> json) {
@@ -55,6 +59,7 @@ class FacturaListadoModel extends Equatable {
       idEstadoDocumento: json['id_estado_documento'] ?? 0,
       fechaFactura: json['fecha_factura'] ?? '',
       observaciones: json['observaciones'] ?? '',
+      cliente: ClienteModel.fromJson(json['cliente'] ?? {}),
     );
   }
 
@@ -71,6 +76,7 @@ class FacturaListadoModel extends Equatable {
       'id_estado_documento': idEstadoDocumento,
       'fecha_factura': fechaFactura,
       'observaciones': observaciones,
+      'cliente': cliente.toJson(),
     };
   }
 
@@ -86,6 +92,7 @@ class FacturaListadoModel extends Equatable {
     int? idEstadoDocumento,
     String? fechaFactura,
     String? observaciones,
+    ClienteModel? cliente,
   }) {
     return FacturaListadoModel(
       id: id ?? this.id,
@@ -100,33 +107,6 @@ class FacturaListadoModel extends Equatable {
       idEstadoDocumento: idEstadoDocumento ?? this.idEstadoDocumento,
       fechaFactura: fechaFactura ?? this.fechaFactura,
       observaciones: observaciones ?? this.observaciones,
-    );
-  }
-}
-
-class FacturaConCliente extends Equatable {
-  final FacturaListadoModel factura;
-  final String cliente;
-
-  const FacturaConCliente({required this.factura, required this.cliente});
-
-  @override
-  List<Object?> get props => [factura, cliente];
-
-  factory FacturaConCliente.fromJson(Map<String, dynamic> json) {
-    return FacturaConCliente(
-      factura: FacturaListadoModel.fromJson(json['factura']),
-      cliente: json['cliente'],
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {'factura': factura.toJson(), 'cliente': cliente};
-  }
-
-  FacturaConCliente copyWith({FacturaListadoModel? factura, String? cliente}) {
-    return FacturaConCliente(
-      factura: factura ?? this.factura,
       cliente: cliente ?? this.cliente,
     );
   }
