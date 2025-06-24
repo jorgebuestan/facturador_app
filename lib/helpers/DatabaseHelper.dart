@@ -152,7 +152,7 @@ class DatabaseHelper {
         )
       ''');
 
-      await db.execute('''
+      /*await db.execute('''
         CREATE TABLE IF NOT EXISTS actividades_economicas (
           id INTEGER PRIMARY KEY,
           codigo TEXT,
@@ -160,7 +160,7 @@ class DatabaseHelper {
           created_at TEXT,
           updated_at TEXT
         )
-      ''');
+      ''');*/
 
       await db.execute('''
         CREATE TABLE IF NOT EXISTS provincias (
@@ -467,7 +467,7 @@ class DatabaseHelper {
         )
       ''');
 
-      await db.execute('''
+      /*await db.execute('''
         CREATE TABLE IF NOT EXISTS actividades_economicas (
           id INTEGER PRIMARY KEY,
           codigo TEXT,
@@ -475,7 +475,7 @@ class DatabaseHelper {
           created_at TEXT,
           updated_at TEXT
         )
-      ''');
+      ''');*/
 
       await db.execute('''
         CREATE TABLE IF NOT EXISTS provincias (

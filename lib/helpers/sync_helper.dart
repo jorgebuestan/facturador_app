@@ -140,24 +140,44 @@ class SyncHelper {
   }
 
   static Future<void> obtenerEstablecimientos() async {
-    final auth = await _getAuth();
-    final token = auth['token'];
-    final ruc = auth['ruc'];
-    final db = await DatabaseHelper.database;
-    final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos");
-    final response = await http.post(
-      url,
-      body: jsonEncode({"ruc": ruc}),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
-      },
-    );
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      for (var item in data['message']) {
-        await db.insert('establecimientos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+    try {
+      final auth = await _getAuth();
+      final token = auth['token'];
+      final ruc = auth['ruc'];
+      final db = await DatabaseHelper.database;
+      final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos");
+
+      print("Enviando solicitud a: $url");
+      print("Token: $token");
+      print("RUC: $ruc");
+
+      final response = await http.post(
+        url,
+        body: jsonEncode({"ruc": ruc}),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token'
+        },
+      );
+
+      print("Código de respuesta: ${response.statusCode}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        print("Respuesta decodificada: $data");
+
+        for (var item in data['message']) {
+          print("Insertando establecimiento: $item");
+          await db.insert('establecimientos', item, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+
+        print("Todos los establecimientos fueron insertados correctamente.");
+      } else {
+        print("Error en la respuesta: ${response.body}");
       }
+    } catch (e, stacktrace) {
+      print("Error al obtener establecimientos: $e");
+      print("Stacktrace: $stacktrace");
     }
   }
 

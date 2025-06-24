@@ -56,7 +56,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
 
     // Buscar actividad económica por id en tabla actividades_economicas
     int? actividadId = est['id_actividad_economica'];
-    if (actividadId != null) {
+    /*if (actividadId != null) {
       final db = await DatabaseHelper.database;
       final result = await db.query(
         'actividades_economicas',
@@ -74,7 +74,9 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
     } else {
       _selectedActividadId = null;
       _actividadController.text = '';
-    }
+    }*/
+    _selectedActividadId = null;
+    _actividadController.text = '';
 
     // Cargar cantones si corresponde
     if (_selectedProvinciaId != null) {
@@ -285,10 +287,10 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       _showErrorDialog("Nombre Comercial", "Debe ingresar el nombre comercial.");
       return;
     }
-    if (_selectedActividadId == null) {
+    /*if (_selectedActividadId == null) {
       _showErrorDialog("Actividad Económica", "Debe seleccionar una actividad económica de la lista.");
       return;
-    }
+    }*/
     if (_selectedProvinciaId == null) {
       _showErrorDialog("Provincia", "Debe seleccionar una provincia.");
       return;
@@ -328,7 +330,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       "ruc": ruc,
       "numero_establecimiento": numeroEstablecimiento,
       "nombre_comercial": _nombreController.text.trim(),
-      "id_actividad_economica": int.parse(_selectedActividadId!),
+      "id_actividad_economica": 1,
       "id_provincia": _selectedProvinciaId,
       "id_canton": _selectedCantonId,
       "direccion": _direccionController.text.trim(),
@@ -362,7 +364,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       Map<String, dynamic> establecimientoSqlite = {
         "numero_establecimiento": numeroEstablecimiento,
         "nombre_comercial": _nombreController.text.trim(),
-        "id_actividad_economica": int.parse(_selectedActividadId!),
+        "id_actividad_economica": 1,
         "id_provincia": _selectedProvinciaId,
         "id_canton": _selectedCantonId,
         "direccion": _direccionController.text.trim(),
@@ -483,7 +485,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                   SizedBox(height: 16),
                   _buildTextField('Nombre Comercial', _nombreController),
                   SizedBox(height: 16),
-                  Container(
+                  /*Container(
                     width: double.infinity,
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -513,7 +515,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                           : null,
                     ),
                     onChanged: _searchActividades,
-                  ),
+                  ),*/
                   if (_actividadesSugeridas.isNotEmpty) ...[
                     SizedBox(height: 8),
                     Container(

@@ -47,7 +47,7 @@ class SyncScreen extends StatelessWidget {
       await _obtenerEstablecimientos(context);
       await _obtenerPuntosVenta(context);
       await _obtenerFormasPago(context);
-      await _obtenerActividadesEconomicas(context);
+      //await _obtenerActividadesEconomicas(context);
       await _obtenerProvincias(context);
       await _obtenerCantones(context);
       await _obtenerFacturas(context);
@@ -500,12 +500,12 @@ class SyncScreen extends StatelessWidget {
         'syncFunction': _obtenerFormasPago,
         'tableName': 'formas_pago',
       },
-      {
+      /*{
         'title': 'Actividades económicas',
         'icon': Icons.work,
         'syncFunction': _obtenerActividadesEconomicas,
         'tableName': 'actividades_economicas',
-      },
+      },*/
       {
         'title': 'Provincias',
         'icon': Icons.map,
