@@ -72,7 +72,12 @@ class _FacturaScreenState extends State<FacturaScreen> {
       orElse: () => {},
     );
 
-    if (clienteSeleccionado == null || productos.isEmpty || puntoSeleccionado.isEmpty) {
+    final formaPagoSeleccionado = formasPago.firstWhere(
+      (p) => p['id'] == formaPagoSeleccionadaId,
+      orElse: () => {},
+    );
+
+    if (clienteSeleccionado == null || productos.isEmpty || puntoSeleccionado.isEmpty || formaPagoSeleccionado.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Completa todos los campos')),
       );

@@ -27,7 +27,7 @@ class SyncHelper {
       await obtenerEstablecimientos(); nextStep();
       await obtenerPuntosVenta(); nextStep();
       await obtenerFormasPago(); nextStep();
-      await obtenerActividadesEconomicas(); nextStep();
+      //|await obtenerActividadesEconomicas(); nextStep();
       await obtenerProvincias(); nextStep();
       await obtenerCantones(); nextStep();
     } else {

@@ -181,7 +181,7 @@ class DrawerMenu extends StatelessWidget {
               ),
             ],
           ),
-          ListTile(
+          /*ListTile(
             leading: Icon(Icons.note),
             title: Text('Notas de Crédito', style: TextStyle(fontWeight: FontWeight.bold)),
             onTap: () {},
@@ -206,7 +206,7 @@ class DrawerMenu extends StatelessWidget {
                 MaterialPageRoute(builder: (context) => SyncScreen()),
               );
             },
-          ),
+          ),*/
           ListTile(
             leading: Icon(Icons.logout),
             title: Text('Cerrar sesión', style: TextStyle(fontWeight: FontWeight.bold)),

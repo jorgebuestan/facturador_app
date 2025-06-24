@@ -4,6 +4,9 @@ import 'drawer_menu.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:facturador_app/config.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:open_file/open_file.dart';
 
 class ListadoFacturasScreen extends StatefulWidget {
   @override
@@ -339,13 +342,24 @@ double redondearPHP(double valor) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('✅ Factura enviada al SRI de manera correcta')),
           );
+
+          // 🟢 Marcar como firmada en la BD
+          await db.update('facturas', {
+            'firmado': 1,
+            'updated_at': DateTime.now().toIso8601String(),
+          }, where: 'id = ?', whereArgs: [factura['id']]);
+
+          print('✅ Factura actualizada como firmada (firmado = 1)');
+
+          // 🔄 Recargar facturas en la pantalla
+         
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('⚠️ Hubo un problema al enviar la factura al SRI')),
           );
         }
 
-        cargarFacturas();
+        await cargarFacturas();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('❌ Error al procesar factura.')),
@@ -359,6 +373,107 @@ double redondearPHP(double valor) {
   } else {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
+    );
+  }
+}
+
+Future<void> descargarRide(Map<String, dynamic> factura) async {
+  print('📥 Iniciando descarga de RIDE...');
+
+  final db = await DatabaseHelper.database;
+  final authData = await db.query('auth', limit: 1);
+
+  final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
+  final token = authData.isNotEmpty ? authData.first['token'] : null;
+
+  print('🔐 RUC: $ruc');
+  final tokenStr = token?.toString(); // O: token as String?;
+print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenStr.substring(0, 10) + '...' : tokenStr)}');
+
+  if (ruc == null || token == null) {
+    print('❌ Error: No se encontró token o RUC');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('❌ No hay token de autenticación')),
+    );
+    return;
+  }
+
+  final body = {
+    'ruc': ruc,
+    'id_tipo_comprobante': int.tryParse(factura['id_tipo_comprobante'].toString()),
+    'numero_establecimiento': factura['numero_establecimiento'],
+    'numero_punto_venta': factura['numero_punto_venta'],
+    'numero_secuencial': factura['secuencia'],
+  };
+
+  print('📤 Body a enviar a /ObtenerRide: ${jsonEncode(body)}');
+
+  final uri = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerRide");
+
+  try {
+    final response = await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+      body: jsonEncode(body),
+    );
+
+    print('📥 Respuesta HTTP ${response.statusCode}');
+    print('📥 Cuerpo: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+
+      if (data['CodigoError'] == 200 && data['message'] != null) {
+        try {
+          print('✅ Decodificando base64 del RIDE...');
+          final bytes = base64Decode(data['message']);
+          final fileName = 'RIDE-${factura['numero_establecimiento']}-${factura['numero_punto_venta']}-${factura['secuencia']}.pdf';
+
+          final directory = await getExternalStorageDirectory();
+          if (directory == null) {
+            print('❌ No se pudo acceder al almacenamiento externo.');
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('❌ No se puede acceder al almacenamiento')),
+            );
+            return;
+          }
+
+          final path = '${directory.path}/$fileName';
+          final file = File(path);
+          await file.writeAsBytes(bytes);
+
+          print('✅ RIDE guardado correctamente en: $path');
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('✅ RIDE descargado: $fileName')),
+          );
+
+          OpenFile.open(path);
+        } catch (e) {
+          print('❌ Error al escribir el archivo: $e');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('⚠️ Error al guardar el PDF: $e')),
+          );
+        }
+      } else {
+        print('❌ Error lógico de la API: ${data['DescripcionError'] ?? 'sin descripción'}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('❌ Error: ${data['DescripcionError'] ?? 'Respuesta inesperada'}')),
+        );
+      }
+    } else {
+      print('❌ Error HTTP ${response.statusCode} al llamar al endpoint');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
+      );
+    }
+  } catch (e) {
+    print('❌ Excepción en la solicitud HTTP: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('❌ Error de red: $e')),
     );
   }
 }
@@ -466,6 +581,12 @@ double redondearPHP(double valor) {
                                 ? Icons.verified
                                 : Icons.error_outline,
                             color: firmada ? Colors.green : Colors.orange,
+                          ),
+                          if (firmada && tieneAutorizacion)
+                          IconButton(
+                            icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
+                            tooltip: 'Descargar RIDE',
+                            onPressed: () => descargarRide(f),
                           ),
                         ],
                       ),
