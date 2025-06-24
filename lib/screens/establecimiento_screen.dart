@@ -61,7 +61,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       final result = await db.query(
         'actividades_economicas',
         where: 'id = ?',
-        whereArgs: [actividadId],
+        whereArgs: [actividadId], 
         limit: 1,
       );
       if (result.isNotEmpty) {
