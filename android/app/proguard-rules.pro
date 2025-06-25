@@ -1,0 +1,1 @@
+# Flutter default ProGuard rules (vacío para empezar)
