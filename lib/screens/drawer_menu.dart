@@ -195,7 +195,7 @@ class DrawerMenu extends StatelessWidget {
             leading: Icon(Icons.bar_chart),
             title: Text('Reportes', style: TextStyle(fontWeight: FontWeight.bold)),
             onTap: () {},
-          ),
+          ),*/
           Divider(),
           ListTile(
             leading: Icon(Icons.sync),
@@ -206,7 +206,7 @@ class DrawerMenu extends StatelessWidget {
                 MaterialPageRoute(builder: (context) => SyncScreen()),
               );
             },
-          ),*/
+          ),
           ListTile(
             leading: Icon(Icons.logout),
             title: Text('Cerrar sesión', style: TextStyle(fontWeight: FontWeight.bold)),

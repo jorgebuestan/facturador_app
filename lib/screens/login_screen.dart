@@ -91,9 +91,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 'fecha_expiracion_firma': data['fecha_expiracion_firma'],
                 'dias_expiracion': data['dias_expiracion'],
                 'autoridad_certificacion': data['autoridad_certificacion'],
+                'transacciones_disponibles': data['transacciones_disponibles'],
+                'transacciones_consumidas': data['transacciones_consumidas'],
+                'transacciones_totales': data['transacciones_totales'],
                 'token': token,
                 'token_timestamp': DateTime.now().toIso8601String(),
-                
               });
             });
 

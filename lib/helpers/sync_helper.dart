@@ -36,7 +36,8 @@ class SyncHelper {
       await obtenerProductos(); nextStep();
       await obtenerEstablecimientos(); nextStep();
       await obtenerPuntosVenta(); nextStep();
-    }
+    } 
+    await obtenerFormasPago(); nextStep();
     await obtenerFacturas(); nextStep();
     await obtenerNotasCredito(); nextStep();
     await obtenerGuiasRemision(); nextStep();
