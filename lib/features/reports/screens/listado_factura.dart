@@ -1,14 +1,13 @@
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
-import 'package:facturador_app/app/shared/widgets/custom_button_widget.dart';
 import 'package:facturador_app/controller/repositories/cliente_repository.dart';
 import 'package:facturador_app/controller/repositories/factura_repository.dart';
-import 'package:facturador_app/features/facturas/Listar/bloc/factura_list_bloc.dart';
-import 'package:facturador_app/features/facturas/Listar/widgets/card_factura.dart';
-import 'package:facturador_app/features/facturas/Listar/widgets/filter_factura_widget.dart';
+import 'package:facturador_app/features/reports/bloc/factura_list_bloc.dart';
+import 'package:facturador_app/features/reports/widgets/card_factura.dart';
+import 'package:facturador_app/features/reports/widgets/filter_factura_widget.dart';
+import 'package:facturador_app/features/reports/widgets/search_reporte.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 class FacturasListadoScreen extends StatelessWidget {
   @override
@@ -23,7 +22,7 @@ class FacturasListadoScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Color(0xFF090452),
-          title: Text('Facturación'),
+          title: Text('Facturas'),
           foregroundColor: Colors.white,
           centerTitle: true,
           iconTheme: const IconThemeData(color: Colors.white),
@@ -31,6 +30,9 @@ class FacturasListadoScreen extends StatelessWidget {
         body: Column(
           children: [
             const FilterFacturaWidget(),
+            const SizedBox(height: 8.0),
+            SearchBarReportesFactura(),
+            const SizedBox(height: 8.0),
             Expanded(
               child: BlocBuilder<FacturaListBloc, FacturaListState>(
                 builder: (context, state) {
@@ -71,15 +73,15 @@ class FacturasListadoScreen extends StatelessWidget {
                 },
               ),
             ),
-            Container(
-              padding: const EdgeInsets.all(8.0),
-              child: CustomButtonWidget(
-                onPressed: () {
-                  context.push('/factura', extra: null);
-                },
-                title: 'Registrar Factura',
-              ),
-            ),
+            // Container(
+            //   padding: const EdgeInsets.all(8.0),
+            //   child: CustomButtonWidget(
+            //     onPressed: () {
+            //       context.push('/factura', extra: null);
+            //     },
+            //     title: 'Registrar Factura',
+            //   ),
+            // ),
           ],
         ),
       ),

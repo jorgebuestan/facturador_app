@@ -46,7 +46,7 @@ class DetalleProductoFacturaWidget extends StatelessWidget {
           children: [
             // Nombre del producto (flexible para que no se desborde)
             Expanded(
-              flex: 5, // Damos más espacio al nombre
+              flex: 4, // Damos más espacio al nombre
               child: Text(
                 item
                     .producto
@@ -58,58 +58,74 @@ class DetalleProductoFacturaWidget extends StatelessWidget {
             const SizedBox(width: 8),
 
             // --- Control de Cantidad ---
-            Expanded(
-              flex: 4,
-              child: Row(
-                children: [
-                  // Botón de restar
-                  _buildIconButton(
-                    context: context,
-                    icon: Icons.remove,
-                    onPressed: () {
-                      // Si la cantidad es 1, eliminar. Si no, restar.
-                      if (item.cantidad <= 1) {
-                        context.read<FacturaBloc>().add(
-                          EliminarProducto(item.producto),
-                        );
-                      } else {
-                        context.read<FacturaBloc>().add(
-                          DecrementarCantidad(item),
-                        );
-                      }
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                    child: Text(
-                      item.cantidad.toString(), // Usamos la cantidad del item
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  // Botón de sumar
-                  _buildIconButton(
-                    context: context,
-                    icon: Icons.add,
-                    onPressed: () {
-                      context.read<FacturaBloc>().add(
-                        IncrementarCantidad(item),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
+            // Expanded(
+            //   flex: 4,
+            //   child: Row(
+            //     children: [
+            //       // Botón de restar
+            //       _buildIconButton(
+            //         context: context,
+            //         icon: Icons.remove,
+            //         onPressed: () {
+            //           // Si la cantidad es 1, eliminar. Si no, restar.
+            //           if (item.cantidad <= 1) {
+            //             context.read<FacturaBloc>().add(
+            //               EliminarProducto(item.producto),
+            //             );
+            //           } else {
+            //             context.read<FacturaBloc>().add(
+            //               DecrementarCantidad(item),
+            //             );
+            //           }
+            //         },
+            //       ),
+            //       Padding(
+            //         padding: const EdgeInsets.symmetric(horizontal: 12.0),
+            //         child: Text(
+            //           item.cantidad.toString(), // Usamos la cantidad del item
+            //           style: const TextStyle(
+            //             fontSize: 16,
+            //             fontWeight: FontWeight.bold,
+            //           ),
+            //         ),
+            //       ),
+            //       // Botón de sumar
+            //       _buildIconButton(
+            //         context: context,
+            //         icon: Icons.add,
+            //         onPressed: () {
+            //           context.read<FacturaBloc>().add(
+            //             IncrementarCantidad(item),
+            //           );
+            //         },
+            //       ),
+            //     ],
+            //   ),
+            // ),
+            // const SizedBox(width: 8),
 
             // --- Subtotal y Botón de Eliminar ---
             Expanded(
-              flex: 3, // Damos espacio al subtotal
+              flex: 6, // Damos espacio al subtotal
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  Flexible(
+                    child: Text(
+                      item.cantidad.toStringAsFixed(
+                        2,
+                      ), // Usamos el subtotal calculado del item
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      '\$${item.precioUnitario.toStringAsFixed(2)}', // Usamos el subtotal calculado del item
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   Flexible(
                     child: Text(
                       '\$${item.subtotal.toStringAsFixed(2)}', // Usamos el subtotal calculado del item

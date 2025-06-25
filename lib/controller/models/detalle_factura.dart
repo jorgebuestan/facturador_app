@@ -6,7 +6,7 @@ class DetalleFacturaItems extends Equatable {
   final ProductosModel producto;
   final IvaOption ivaOption;
   final double precioUnitario;
-  final int cantidad;
+  final double cantidad;
   final double? descuento;
   final String? descripcionAdicional;
 
@@ -19,7 +19,9 @@ class DetalleFacturaItems extends Equatable {
     this.descripcionAdicional = '',
   });
 
-  double get subtotal => (cantidad * precioUnitario) - (descuento ?? 0);
+  double get subtotal => double.parse(
+    ((precioUnitario * cantidad) - (descuento ?? 0.0)).toStringAsFixed(2),
+  );
 
   double get ivaValue =>
       double.parse((subtotal * ivaOption.valor).toStringAsFixed(2));
@@ -41,7 +43,7 @@ class DetalleFacturaItems extends Equatable {
     ProductosModel? producto,
     IvaOption? ivaOption,
     double? precioUnitario,
-    int? cantidad,
+    double? cantidad,
     double? descuento,
     String? descripcionAdicional,
   }) {

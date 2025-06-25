@@ -1,4 +1,4 @@
-import 'package:facturador_app/features/facturas/Listar/bloc/factura_list_bloc.dart';
+import 'package:facturador_app/features/reports/bloc/factura_list_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -11,42 +11,6 @@ class FilterFacturaWidget extends StatelessWidget {
       padding: const EdgeInsets.all(8.0),
       child: Row(
         children: [
-          // Dropdown de Estados
-          Expanded(
-            child:
-                BlocSelector<FacturaListBloc, FacturaListState, InvoiceStatus>(
-                  selector:
-                      (state) =>
-                          (state is FacturaListLoaded)
-                              ? state.selectedStatus
-                              : InvoiceStatus.aprobada,
-                  builder: (context, selectedStatus) {
-                    return DropdownButtonFormField<InvoiceStatus>(
-                      value: selectedStatus,
-                      decoration: const InputDecoration(
-                        labelText: 'Estado',
-                        border: OutlineInputBorder(),
-                      ),
-                      items:
-                          InvoiceStatus.values.map((status) {
-                            return DropdownMenuItem(
-                              value: status,
-                              child: Text(status.name.toUpperCase()),
-                            );
-                          }).toList(),
-                      onChanged: (status) {
-                        if (status != null) {
-                          context.read<FacturaListBloc>().add(
-                            FiltroDeEstadoCambiado(status),
-                          );
-                        }
-                      },
-                    );
-                  },
-                ),
-          ),
-          const SizedBox(width: 8),
-          // Dropdown de Fechas
           Expanded(
             child:
                 BlocSelector<FacturaListBloc, FacturaListState, DateFilterType>(
@@ -90,6 +54,42 @@ class FilterFacturaWidget extends StatelessWidget {
                         } else {
                           context.read<FacturaListBloc>().add(
                             FiltroDeFechaCambiado(type),
+                          );
+                        }
+                      },
+                    );
+                  },
+                ),
+          ),
+          const SizedBox(width: 8),
+
+          // Dropdown de Estados
+          Expanded(
+            child:
+                BlocSelector<FacturaListBloc, FacturaListState, InvoiceStatus>(
+                  selector:
+                      (state) =>
+                          (state is FacturaListLoaded)
+                              ? state.selectedStatus
+                              : InvoiceStatus.aprobada,
+                  builder: (context, selectedStatus) {
+                    return DropdownButtonFormField<InvoiceStatus>(
+                      value: selectedStatus,
+                      decoration: const InputDecoration(
+                        labelText: 'Estado',
+                        border: OutlineInputBorder(),
+                      ),
+                      items:
+                          InvoiceStatus.values.map((status) {
+                            return DropdownMenuItem(
+                              value: status,
+                              child: Text(status.name.toUpperCase()),
+                            );
+                          }).toList(),
+                      onChanged: (status) {
+                        if (status != null) {
+                          context.read<FacturaListBloc>().add(
+                            FiltroDeEstadoCambiado(status),
                           );
                         }
                       },

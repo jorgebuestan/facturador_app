@@ -23,6 +23,7 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
     on<CargarFacturas>(_onCargarFacturas);
     on<FiltroDeEstadoCambiado>(_onFiltroDeEstadoCambiado);
     on<FiltroDeFechaCambiado>(_onFiltroDeFechaCambiado);
+    on<BuscarFacturasReportes>(_onBuscarFacturasReportes);
   }
 
   Future<void> _onCargarFacturas(
@@ -49,10 +50,6 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
       // Calcula las fechas para la API
       final dateRange = _calculateDateRange(dateType, customStart, customEnd);
 
-      Logger().i(
-        'Cargando facturas: RUC: $ruc, Estado: ${status.index}, '
-        'Fecha Inicio: ${dateRange['start']}, Fecha Fin: ${dateRange['end']}',
-      );
       final facturas = await _facturaRepository.obtenerFacturas(
         ruc: ruc,
         estado: status == InvoiceStatus.todas ? 0 : status.index,
@@ -63,6 +60,7 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
       emit(
         FacturaListLoaded(
           facturas: facturas,
+          filteredList: facturas,
           selectedStatus: status,
           selectedDateFilterType: dateType,
           customStartDate: customStart,
@@ -144,5 +142,28 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
       'start': startDate.toIso8601String().substring(0, 10),
       'end': endDate.toIso8601String().substring(0, 10),
     };
+  }
+
+  void _onBuscarFacturasReportes(
+    BuscarFacturasReportes event,
+    Emitter<FacturaListState> emit,
+  ) {
+    if (state is FacturaListLoaded) {
+      final currentState = state as FacturaListLoaded;
+      final filteredList =
+          currentState.facturas.where((factura) {
+            return factura.cliente.razonSocial!.toLowerCase().contains(
+                  event.query.toLowerCase(),
+                ) ||
+                factura.cliente.nombres!.toLowerCase().contains(
+                  event.query.toLowerCase(),
+                ) ||
+                factura.cliente.documento.toLowerCase().contains(
+                  event.query.toLowerCase(),
+                );
+          }).toList();
+
+      emit(currentState.copyWith(filteredList: filteredList));
+    }
   }
 }

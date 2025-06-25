@@ -64,135 +64,135 @@ class DrawerMenu extends StatelessWidget {
               ),
             ),
           ),
-          ListTile(
-            leading: Icon(Icons.dashboard),
-            title: Text(
-              'Menú principal',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            onTap: () {
-              context.pop();
-              context.go('/dashboard');
-            },
-          ),
-          ListTile(
-            leading: Icon(Icons.person),
-            title: Text(
-              'Perfil',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            onTap: () {
-              context.pop();
-              context.push('/perfil');
-            },
-          ),
-          ExpansionTile(
-            leading: Icon(Icons.folder),
-            title: Text(
-              'Registros',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
+          Column(
             children: [
               ListTile(
-                leading: Icon(Icons.group),
+                leading: Icon(Icons.dashboard),
                 title: Text(
-                  'Clientes',
+                  'Menú principal',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
                   context.pop();
-                  context.push('/registros', extra: 0);
+                  context.go('/dashboard');
                 },
               ),
               ListTile(
-                leading: Icon(Icons.shopping_cart),
+                leading: Icon(Icons.person),
                 title: Text(
-                  'Productos',
+                  'Perfil',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onTap: () {
                   context.pop();
-                  context.push('/registros', extra: 1);
+                  context.push('/perfil');
                 },
               ),
-              ListTile(
-                leading: Icon(Icons.store),
+              ExpansionTile(
+                leading: Icon(Icons.folder),
                 title: Text(
-                  'Establecimientos',
+                  'Registros',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                onTap: () {
-                  context.pop();
-                  context.push('/registros', extra: 2);
-                },
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.group),
+                    title: Text(
+                      'Clientes',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      context.pop();
+                      context.push('/registros', extra: 0);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.shopping_cart),
+                    title: Text(
+                      'Productos',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      context.pop();
+                      context.push('/registros', extra: 1);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.store),
+                    title: Text(
+                      'Establecimientos',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      context.pop();
+                      context.push('/registros', extra: 2);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.point_of_sale),
+                    title: Text(
+                      'Puntos de Venta',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      context.pop();
+                      context.push('/registros', extra: 3);
+                    },
+                  ),
+                ],
               ),
-              ListTile(
-                leading: Icon(Icons.point_of_sale),
+              ExpansionTile(
+                leading: Icon(Icons.receipt_long),
                 title: Text(
-                  'Puntos de Venta',
+                  'Facturas',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                onTap: () {
-                  context.pop();
-                  context.push('/registros', extra: 3);
-                },
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.add),
+                    title: Text(
+                      'Nueva factura',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      context.pop();
+                      context.push('/factura');
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.list),
+                    title: Text(
+                      'Ver emitidas',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      context.pop();
+                      context.push('/factura/listar');
+                    },
+                  ),
+                ],
+              ),
+              ExpansionTile(
+                leading: Icon(Icons.bar_chart),
+                title: Text(
+                  'Reportes',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.receipt_long),
+                    title: Text(
+                      'Facturas',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      context.pop();
+                      context.push('/reportes/factura');
+                    },
+                  ),
+                ],
               ),
             ],
-          ),
-          ExpansionTile(
-            leading: Icon(Icons.receipt_long),
-            title: Text(
-              'Facturas',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            children: [
-              ListTile(
-                leading: Icon(Icons.add),
-                title: Text(
-                  'Nueva factura',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                onTap: () {
-                  context.pop();
-                  context.push('/factura');
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.list),
-                title: Text(
-                  'Ver emitidas',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                onTap: () {
-                  context.pop();
-                  context.push('/factura/listar');
-                },
-              ),
-            ],
-          ),
-          ListTile(
-            leading: Icon(Icons.note),
-            title: Text(
-              'Notas de Crédito',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: Icon(Icons.local_shipping),
-            title: Text(
-              'Guías de remisión',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: Icon(Icons.bar_chart),
-            title: Text(
-              'Reportes',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            onTap: () {},
           ),
           Divider(),
           ListTile(

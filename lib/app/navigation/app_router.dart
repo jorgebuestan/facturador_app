@@ -8,7 +8,7 @@ import 'package:facturador_app/features/clientes/components/add_edit_cliente.dar
 import 'package:facturador_app/features/clientes/screen/cliente_screen.dart';
 import 'package:facturador_app/features/dashboard/screens/home_screen.dart';
 import 'package:facturador_app/features/facturas/screens/factura_screen.dart';
-import 'package:facturador_app/features/facturas/Listar/screens/listado_factura.dart';
+import 'package:facturador_app/features/reports/screens/listado_factura.dart';
 import 'package:facturador_app/features/registros/screens/registros_screen.dart';
 import 'package:facturador_app/features/screens/perfil_screen.dart';
 
@@ -32,7 +32,7 @@ class AppRouter {
       GoRoute(path: '/perfil', builder: (context, state) => PerfilScreen()),
 
       GoRoute(
-        path: '/factura/listar',
+        path: '/reportes/factura',
         builder: (context, state) => FacturasListadoScreen(),
       ),
 

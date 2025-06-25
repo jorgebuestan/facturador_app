@@ -17,6 +17,7 @@ class _EditarProductoFacturaComponentState
   late final TextEditingController _observacionController;
   late final TextEditingController _precioUnitarioController;
   late final TextEditingController _descuentoController;
+  late final TextEditingController _cantidadController;
 
   @override
   void initState() {
@@ -29,6 +30,9 @@ class _EditarProductoFacturaComponentState
     );
     _descuentoController = TextEditingController(
       text: widget.item.descuento?.toStringAsFixed(2) ?? '0.00',
+    );
+    _cantidadController = TextEditingController(
+      text: widget.item.cantidad.toStringAsFixed(2),
     );
   }
 
@@ -79,6 +83,12 @@ class _EditarProductoFacturaComponentState
 
           // Formulario
           CustomTextFormFieldWidget(
+            labelText: 'Cantidad',
+            textInputType: TextInputType.number,
+            controller: _cantidadController,
+          ),
+          const SizedBox(height: 16),
+          CustomTextFormFieldWidget(
             labelText: 'Precio Unitario',
             textInputType: TextInputType.number,
             controller: _precioUnitarioController,
@@ -116,6 +126,7 @@ class _EditarProductoFacturaComponentState
                         double.tryParse(_precioUnitarioController.text) ?? 0.0,
                     descuento:
                         double.tryParse(_descuentoController.text) ?? 0.0,
+                    cantidad: double.tryParse(_cantidadController.text) ?? 1.0,
                   );
 
                   context.read<FacturaBloc>().add(

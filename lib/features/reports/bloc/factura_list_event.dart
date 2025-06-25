@@ -22,3 +22,11 @@ class FiltroDeFechaCambiado extends FacturaListEvent {
   final DateTime? endDate;
   const FiltroDeFechaCambiado(this.nuevoTipo, {this.startDate, this.endDate});
 }
+
+class BuscarFacturasReportes extends FacturaListEvent {
+  final String query;
+  const BuscarFacturasReportes(this.query);
+
+  @override
+  List<Object> get props => [query];
+}

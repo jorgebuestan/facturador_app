@@ -354,27 +354,9 @@ class _HomeBody extends StatelessWidget {
                       ),
                       dashboardButton(
                         context,
-                        'Nota de Crédito',
-                        'assets/images/nota_credito.png',
-                        '/factura/listar',
-                      ),
-                      dashboardButton(
-                        context,
-                        'Guía de Remisión',
-                        'assets/images/guia_remision.png',
-                        null,
-                      ),
-                      dashboardButton(
-                        context,
-                        'No Autorizados',
-                        'assets/images/no_autorizados.png',
-                        null,
-                      ),
-                      dashboardButton(
-                        context,
                         'Reportes',
                         'assets/images/reportes.png',
-                        null,
+                        '/reportes/factura',
                       ),
                     ],
                   ),
@@ -429,68 +411,6 @@ class _HomeBody extends StatelessWidget {
       ),
     );
   }
-}
-
-// void _showLogoutDialog(BuildContext context) {
-//   showDialog(
-//     context: context,
-//     builder:
-//         (dialogContext) => AlertDialog(
-//           title: const Text('Cerrar Sesión'),
-//           content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
-//           actions: [
-//             TextButton(
-//               onPressed: () => context.pop(),
-//               child: const Text('Cancelar'),
-//             ),
-//             TextButton(
-//               onPressed: () {
-//                 context.pop();
-//                 context.read<AuthBloc>().add(AuthLogoutRequested());
-//               },
-//               style: TextButton.styleFrom(foregroundColor: Colors.red),
-//               child: const Text('Cerrar Sesión'),
-//             ),
-//           ],
-//         ),
-//   );
-// }
-
-Widget dashboardButton(BuildContext context, String title, String imageAsset) {
-  return ElevatedButton(
-    onPressed: () {
-      if (title == 'Nueva Factura') {
-        context.push('/factura');
-      } else if (title == 'Registros') {
-        context.push('/registros', extra: 0);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Funcionalidad "$title" aún no implementada')),
-        );
-      }
-    },
-    style: ElevatedButton.styleFrom(
-      backgroundColor: Color(0xFFE8F1FA),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      padding: EdgeInsets.all(12),
-      elevation: 0,
-    ),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Image.asset(imageAsset, width: 60, height: 60),
-        SizedBox(height: 10),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Color(0xFF090452),
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 // CustomPainter para el círculo dual

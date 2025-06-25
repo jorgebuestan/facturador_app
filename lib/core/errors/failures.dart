@@ -15,7 +15,7 @@ class ServerFailure extends Failure {
 
   @override
   String toString() {
-    return '(Error en Servidor: $message)';
+    return ' $message';
   }
 
   @override
@@ -29,7 +29,7 @@ class NetworkFailure extends Failure {
 
   @override
   String toString() {
-    return '(Error en Red: $message)';
+    return ' $message';
   }
 
   @override
@@ -43,7 +43,7 @@ class CacheFailure extends Failure {
 
   @override
   String toString() {
-    return '(Error en Cache: $message)';
+    return ' $message';
   }
 
   @override
@@ -57,7 +57,7 @@ class ValidationFailure extends Failure {
 
   @override
   String toString() {
-    return '(Error en Validación: $message)';
+    return ' $message';
   }
 
   @override
@@ -71,7 +71,7 @@ class AuthenticationFailure extends Failure {
 
   @override
   String toString() {
-    return '(Error en Autenticación: $message)';
+    return ' $message';
   }
 
   @override

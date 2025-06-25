@@ -43,6 +43,7 @@ class FacturaListLoading extends FacturaListState {}
 
 class FacturaListLoaded extends FacturaListState {
   final List<FacturaListadoModel> facturas;
+  final List<FacturaListadoModel> filteredList;
 
   // Guardamos el estado actual de los filtros
   final InvoiceStatus selectedStatus;
@@ -52,6 +53,7 @@ class FacturaListLoaded extends FacturaListState {
 
   const FacturaListLoaded({
     required this.facturas,
+    required this.filteredList,
     this.selectedStatus = InvoiceStatus.aprobada,
     this.selectedDateFilterType = DateFilterType.hoy,
     this.customStartDate,
@@ -60,6 +62,7 @@ class FacturaListLoaded extends FacturaListState {
 
   FacturaListLoaded copyWith({
     List<FacturaListadoModel>? facturas,
+    List<FacturaListadoModel>? filteredList,
     InvoiceStatus? selectedStatus,
     DateFilterType? selectedDateFilterType,
     DateTime? customStartDate,
@@ -67,6 +70,7 @@ class FacturaListLoaded extends FacturaListState {
   }) {
     return FacturaListLoaded(
       facturas: facturas ?? this.facturas,
+      filteredList: filteredList ?? this.filteredList,
       selectedStatus: selectedStatus ?? this.selectedStatus,
       selectedDateFilterType:
           selectedDateFilterType ?? this.selectedDateFilterType,
@@ -78,6 +82,7 @@ class FacturaListLoaded extends FacturaListState {
   @override
   List<Object?> get props => [
     facturas,
+    filteredList,
     selectedStatus,
     selectedDateFilterType,
     customStartDate,
