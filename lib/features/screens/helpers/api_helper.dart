@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/helpers/DatabaseHelper.dart';
 import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
 
 class ApiResult {

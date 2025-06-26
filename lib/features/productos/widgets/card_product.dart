@@ -1,7 +1,9 @@
+import 'package:facturador_app/app/shared/helpers/dialog_confirmar_eliminar.dart';
 import 'package:facturador_app/controller/models/producto_response.dart';
 import 'package:facturador_app/features/productos/bloc/productos_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class ProductCardWidget extends StatelessWidget {
   final ProductosModel producto;
@@ -25,7 +27,11 @@ class ProductCardWidget extends StatelessWidget {
             Text('Precio: \$${producto.precio.toStringAsFixed(2)} '),
             const SizedBox(height: 8),
             Text('Descripción: ${producto.descripcion}'),
-            _ItemButtonProducto(isActivo: isActivo, codigo: producto.codigo),
+            _ItemButtonProducto(
+              isActivo: isActivo,
+              codigo: producto.codigo,
+              producto: producto,
+            ),
           ],
         ),
       ),
@@ -34,10 +40,15 @@ class ProductCardWidget extends StatelessWidget {
 }
 
 class _ItemButtonProducto extends StatelessWidget {
-  const _ItemButtonProducto({required this.isActivo, required this.codigo});
+  const _ItemButtonProducto({
+    required this.isActivo,
+    required this.codigo,
+    required this.producto,
+  });
 
   final bool isActivo;
   final String codigo;
+  final ProductosModel producto;
 
   @override
   Widget build(BuildContext context) {
@@ -48,19 +59,29 @@ class _ItemButtonProducto extends StatelessWidget {
           TextButton.icon(
             icon: const Icon(Icons.edit, size: 16),
             label: const Text('Editar'),
-            onPressed: () {
-              /* Navegar a pantalla de edición pasando el `cliente` */
+            onPressed: () async {
+              final bool? result = await context.push<bool>(
+                '/products/edit',
+                extra: producto,
+              );
+              if (result ?? false) {
+                context.read<ProductosBloc>().add(CargarProductos());
+              }
             },
           ),
         if (isActivo)
           TextButton.icon(
             icon: const Icon(Icons.delete_outline, size: 16, color: Colors.red),
             label: const Text('Eliminar', style: TextStyle(color: Colors.red)),
-            onPressed: () {
-              context.read<ProductosBloc>().add(
-                ActualizarEstadoProducto(codigo: codigo, nuevoEstado: 0),
-              );
-            },
+            onPressed:
+                () => confirmarRecuperarEliminar(
+                  context,
+                  'Eliminar producto',
+                  '¿Está seguro que desea eliminar este producto?',
+                  () => context.read<ProductosBloc>().add(
+                    ActualizarEstadoProducto(codigo: codigo, nuevoEstado: 0),
+                  ),
+                ),
           )
         else
           TextButton.icon(
@@ -69,11 +90,15 @@ class _ItemButtonProducto extends StatelessWidget {
               'Restaurar',
               style: TextStyle(color: Colors.green),
             ),
-            onPressed: () {
-              context.read<ProductosBloc>().add(
-                ActualizarEstadoProducto(codigo: codigo, nuevoEstado: 1),
-              );
-            },
+            onPressed:
+                () => confirmarRecuperarEliminar(
+                  context,
+                  'Restaurar producto',
+                  '¿Está seguro que desea recuperar este producto?',
+                  () => context.read<ProductosBloc>().add(
+                    ActualizarEstadoProducto(codigo: codigo, nuevoEstado: 1),
+                  ),
+                ),
           ),
       ],
     );

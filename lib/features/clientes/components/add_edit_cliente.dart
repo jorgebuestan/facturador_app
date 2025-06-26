@@ -2,11 +2,9 @@ import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:facturador_app/app/shared/widgets/custom_button_widget.dart';
 import 'package:facturador_app/controller/models/cliente_response.dart';
 import 'package:facturador_app/controller/repositories/cliente_repository.dart';
-import 'package:facturador_app/features/clientes/bloc/clientes_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:logger/logger.dart';
 
 class AddEditClientScreen extends StatefulWidget {
   final ClienteModel? cliente;
@@ -44,8 +42,8 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
     _clienteRepository = context.read<ClienteRepository>();
     _authBloc = context.read<AuthBloc>();
     if (widget.cliente != null) {
-      _selectedDocumentType = widget.cliente!.idTipoDocumento ?? -1;
-      _documentoController.text = widget.cliente!.documento ?? '';
+      _selectedDocumentType = widget.cliente!.idTipoDocumento;
+      _documentoController.text = widget.cliente!.documento;
       _direccionController.text = widget.cliente!.direccion ?? '';
       _telefonoController.text = widget.cliente!.telefono ?? '';
       _emailController.text = widget.cliente!.email ?? '';

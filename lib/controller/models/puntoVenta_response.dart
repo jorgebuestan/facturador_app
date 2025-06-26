@@ -9,6 +9,8 @@ class PuntosVentasModel extends Equatable {
   final int secuencia;
   final String nombreComercial;
   final String direccion;
+  final String? extensionLogo;
+  final String? logo;
   final int estado;
 
   PuntosVentasModel({
@@ -21,6 +23,8 @@ class PuntosVentasModel extends Equatable {
     required this.nombreComercial,
     required this.direccion,
     required this.estado,
+    this.extensionLogo,
+    this.logo,
   });
 
   @override
@@ -34,6 +38,8 @@ class PuntosVentasModel extends Equatable {
     nombreComercial,
     direccion,
     estado,
+    extensionLogo,
+    logo,
   ];
 
   factory PuntosVentasModel.fromJson(Map<String, dynamic> json) {
@@ -46,6 +52,8 @@ class PuntosVentasModel extends Equatable {
       secuencia: json['secuencia'] ?? 0,
       nombreComercial: json['nombre_comercial'] ?? '',
       direccion: json['direccion'] ?? '',
+      extensionLogo: json['extension_logo'] ?? '',
+      logo: json['logo'] ?? '',
       estado: json['estado'] ?? 0,
     );
   }
@@ -73,6 +81,8 @@ class PuntosVentasModel extends Equatable {
     int? secuencia,
     String? nombreComercial,
     String? direccion,
+    String? extensionLogo,
+    String? logo,
     int? estado,
   }) {
     return PuntosVentasModel(
@@ -85,6 +95,8 @@ class PuntosVentasModel extends Equatable {
       secuencia: secuencia ?? this.secuencia,
       nombreComercial: nombreComercial ?? this.nombreComercial,
       direccion: direccion ?? this.direccion,
+      extensionLogo: extensionLogo ?? this.extensionLogo,
+      logo: logo ?? this.logo,
       estado: estado ?? this.estado,
     );
   }

@@ -3,10 +3,10 @@ import 'package:facturador_app/features/screens/establecimiento_screen.dart';
 import 'package:facturador_app/features/screens/punto_venta_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:facturador_app/app/shared/widgets/custom_button.dart';
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/helpers/DatabaseHelper.dart';
 import 'dashboard_screen.dart';
 import 'cliente_screen.dart';
-import 'package:facturador_app/features/helpers/api_helper.dart';
+import 'package:facturador_app/features/screens/helpers/api_helper.dart';
 import 'package:facturador_app/app/constant/config.dart';
 import 'dart:convert';
 
@@ -79,7 +79,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
           break;
       }
     } catch (e) {
-      print('Error loading records: $e');
+      results = [];
     }
 
     setState(() {
@@ -328,7 +328,7 @@ class _NuevoRegistroScreenState extends State<NuevoRegistroScreen> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            "Mostrar ${tipoRegistro} eliminados",
+                            "Mostrar $tipoRegistro eliminados",
                             style: TextStyle(
                               color: Color(0xFF090452),
                               fontWeight: FontWeight.w500,

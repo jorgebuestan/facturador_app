@@ -141,9 +141,7 @@ class ClientesBloc extends Bloc<ClientesEvent, ClientesState> {
       final authState = _authBloc.state;
       final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
       event.data['ruc'] = ruc; // Aseguramos que el RUC esté en los datos
-      final cliente = await _clienteRepository.registrarCliente(
-        data: event.data,
-      );
+      await _clienteRepository.registrarCliente(data: event.data);
 
       emit(ClienteAccionSuccess('Cliente registrado correctamente'));
       add(CargarClientes(showEliminados: 0));
@@ -160,9 +158,7 @@ class ClientesBloc extends Bloc<ClientesEvent, ClientesState> {
       final authState = _authBloc.state;
       final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
       event.data['ruc'] = ruc; // Aseguramos que el RUC esté en los datos
-      final cliente = await _clienteRepository.actualizarInformacionCliente(
-        data: event.data,
-      );
+      await _clienteRepository.actualizarInformacionCliente(data: event.data);
 
       emit(ClienteAccionSuccess('Cliente actualizado correctamente'));
       add(CargarClientes(showEliminados: 0));

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../helpers/DatabaseHelper.dart';
+import 'helpers/DatabaseHelper.dart';
 import '../dashboard/widgets/drawer_menu.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -306,8 +306,6 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
       context,
     ).showSnackBar(SnackBar(content: Text('Enviando factura al SRI...')));
 
-    print('📤 Enviando body: ${jsonEncode(body)}');
-
     final response = await http.post(
       Uri.parse("${ApiConstants.baseUrl}/api/movil/CrearFactura"),
       headers: {
@@ -315,10 +313,6 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
         'Authorization': 'Bearer $token',
       },
       body: jsonEncode(body),
-    );
-
-    print(
-      '📥 Respuesta CrearFactura: ${response.statusCode} => ${response.body}',
     );
 
     if (response.statusCode == 200) {
@@ -349,8 +343,6 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
           'motivo_anulacion': 'Envío al SRI',
         };
 
-        print('📤 Enviando ProcesarFactura: ${jsonEncode(procesarBody)}');
-
         final procesarResponse = await http.post(
           Uri.parse("${ApiConstants.baseUrl}/api/movil/ProcesarFactura"),
           headers: {
@@ -358,10 +350,6 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
             'Authorization': 'Bearer $token',
           },
           body: jsonEncode(procesarBody),
-        );
-
-        print(
-          '📥 Respuesta ProcesarFactura: ${procesarResponse.statusCode} => ${procesarResponse.body}',
         );
 
         if (procesarResponse.statusCode == 200) {
@@ -379,8 +367,6 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
             'motivo_anulacion': 'Envío al SRI',
           };
 
-          print('📤 Enviando segunda acción: ${jsonEncode(segundaAccion)}');
-
           final segundaRespuesta = await http.post(
             Uri.parse("${ApiConstants.baseUrl}/api/movil/ProcesarFactura"),
             headers: {
@@ -388,10 +374,6 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
               'Authorization': 'Bearer $token',
             },
             body: jsonEncode(segundaAccion),
-          );
-
-          print(
-            '📥 Respuesta segunda acción: ${segundaRespuesta.statusCode} => ${segundaRespuesta.body}',
           );
 
           if (segundaRespuesta.statusCode == 200) {

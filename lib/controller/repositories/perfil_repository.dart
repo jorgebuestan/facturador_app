@@ -2,7 +2,6 @@ import 'package:facturador_app/controller/api/api_client.dart';
 import 'package:facturador_app/controller/models/perfil_response.dart';
 import 'package:facturador_app/core/errors/exceptions.dart';
 import 'package:facturador_app/core/errors/failures.dart';
-import 'package:logger/logger.dart';
 
 class PerfilRepository {
   final ApiClient apiClient;

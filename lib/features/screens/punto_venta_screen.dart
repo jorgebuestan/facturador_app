@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:facturador_app/app/shared/widgets/custom_button.dart';
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/features/helpers/api_helper.dart';
+import 'package:facturador_app/features/screens/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/helpers/api_helper.dart';
 import 'package:facturador_app/app/constant/config.dart';
 import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
@@ -14,7 +14,7 @@ import 'nuevo_registro_screen.dart';
 class PuntoVentaScreen extends StatefulWidget {
   final Map<String, dynamic>? puntoVenta;
 
-  const PuntoVentaScreen({Key? key, this.puntoVenta}) : super(key: key);
+  const PuntoVentaScreen({super.key, this.puntoVenta});
 
   @override
   _PuntoVentaScreenState createState() => _PuntoVentaScreenState();

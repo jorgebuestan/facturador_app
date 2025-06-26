@@ -1,5 +1,4 @@
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
-import 'package:facturador_app/controller/repositories/cliente_repository.dart';
 import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:facturador_app/features/reports/bloc/factura_list_bloc.dart';
 import 'package:facturador_app/features/reports/widgets/card_factura.dart';
@@ -16,7 +15,6 @@ class FacturasListadoScreen extends StatelessWidget {
       create:
           (context) => FacturaListBloc(
             facturaRepository: context.read<FacturaRepository>(),
-            clientesRepository: context.read<ClienteRepository>(),
             authBloc: context.read<AuthBloc>(),
           )..add(const CargarFacturas()),
       child: Scaffold(
@@ -51,18 +49,10 @@ class FacturasListadoScreen extends StatelessWidget {
                         );
                       },
                       child: ListView.builder(
-                        itemCount: state.facturas.length,
+                        itemCount: state.filteredList.length,
                         itemBuilder: (context, index) {
-                          final factura = state.facturas[index];
-                          return ItemFacturaCard(
-                            title:
-                                (factura.cliente.idTipoDocumento == 1
-                                    ? '${factura.cliente.nombres} ${factura.cliente.apellidos}'
-                                    : factura.cliente.razonSocial!),
-                            date: (factura.fechaFactura.toString()),
-                            total: (factura.totalCobrar.toString()),
-                            status: (factura.idEstadoDocumento),
-                          );
+                          final factura = state.filteredList[index];
+                          return ItemFacturaCard(factura: factura);
                         },
                       ),
                     );

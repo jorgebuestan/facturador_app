@@ -22,6 +22,8 @@ class DetalleFacturaItems extends Equatable {
   double get subtotal => double.parse(
     ((precioUnitario * cantidad) - (descuento ?? 0.0)).toStringAsFixed(2),
   );
+  double get stotal =>
+      double.parse(((precioUnitario * cantidad)).toStringAsFixed(2));
 
   double get ivaValue =>
       double.parse((subtotal * ivaOption.valor).toStringAsFixed(2));

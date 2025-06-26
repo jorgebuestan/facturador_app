@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/helpers/DatabaseHelper.dart';
 import 'package:facturador_app/features/auth/screen/welcome_screen.dart';
 
 class AuthHelper {

@@ -9,6 +9,9 @@ class EstablecimientoModel extends Equatable {
   final int idProvincia;
   final int idCanton;
   final String? direccion;
+  final String? telefono1;
+  final String? telefono2;
+  final String? email;
   final int estado; // 0 para activo, 1 para eliminado
 
   EstablecimientoModel({
@@ -21,6 +24,9 @@ class EstablecimientoModel extends Equatable {
     required this.idCanton,
     required this.estado,
     this.direccion,
+    this.telefono1,
+    this.telefono2,
+    this.email,
   });
 
   factory EstablecimientoModel.fromJson(Map<String, dynamic> json) {
@@ -34,6 +40,9 @@ class EstablecimientoModel extends Equatable {
       idCanton: json['id_canton'],
       estado: json['estado'],
       direccion: json['direccion'],
+      telefono1: json['telefono1'],
+      telefono2: json['telefono2'],
+      email: json['email'],
     );
   }
 
@@ -61,6 +70,10 @@ class EstablecimientoModel extends Equatable {
     idProvincia,
     idCanton,
     direccion,
+    telefono1,
+    telefono2,
+    email,
+    estado,
   ];
 
   EstablecimientoModel copyWith({
@@ -73,6 +86,9 @@ class EstablecimientoModel extends Equatable {
     int? idCanton,
     String? direccion,
     int? estado,
+    String? telefono1,
+    String? telefono2,
+    String? email,
   }) {
     return EstablecimientoModel(
       id: id ?? this.id,
@@ -85,6 +101,9 @@ class EstablecimientoModel extends Equatable {
       idCanton: idCanton ?? this.idCanton,
       direccion: direccion ?? this.direccion,
       estado: estado ?? this.estado,
+      telefono1: telefono1 ?? this.telefono1,
+      telefono2: telefono2 ?? this.telefono2,
+      email: email ?? this.email,
     );
   }
 }

@@ -127,4 +127,37 @@ class FacturaRepository {
       );
     }
   }
+
+  Future<String> obtenerRide({
+    required String ruc,
+    required int tipoComprobante,
+    required String numeroEstablecimiento,
+    required String numeroPuntoVenta,
+    required String secuencia,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/ObtenerRide',
+        data: {
+          'ruc': ruc,
+          'id_tipo_comprobante': tipoComprobante,
+          'numero_establecimiento': numeroEstablecimiento,
+          'numero_punto_venta': numeroPuntoVenta,
+          'numero_secuencial': secuencia,
+        },
+      );
+
+      if (response['CodigoError'] != 200) {
+        throw ServerFailure(
+          message: 'Error al obtener RIDE: ${response['DescripcionError']}',
+        );
+      }
+
+      return response['message'];
+    } catch (e) {
+      throw ServerFailure(
+        message: 'Error inesperado al obtener RIDE: ${e.toString()}',
+      );
+    }
+  }
 }

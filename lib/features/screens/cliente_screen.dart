@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:facturador_app/app/shared/widgets/custom_button.dart';
 import 'package:flutter/services.dart';
-import 'package:facturador_app/features/helpers/api_helper.dart';
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/app/constant/config.dart';
+import 'package:facturador_app/features/screens/helpers/api_helper.dart';
+import 'package:facturador_app/features/screens/helpers/DatabaseHelper.dart';
 import 'package:sqflite/sqflite.dart';
 import 'dart:convert';
 import 'nuevo_registro_screen.dart';
@@ -12,7 +11,7 @@ class ClienteScreen extends StatefulWidget {
   final Map<String, dynamic>?
   cliente; // Nuevo: recibe cliente a modificar, si es null es registro nuevo
 
-  const ClienteScreen({Key? key, this.cliente}) : super(key: key);
+  const ClienteScreen({super.key, this.cliente});
 
   @override
   _ClienteScreenState createState() => _ClienteScreenState();

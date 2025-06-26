@@ -5,6 +5,8 @@ import 'package:facturador_app/features/productos/widgets/search_product.dart';
 import 'package:facturador_app/features/productos/widgets/toggle_product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:logger/web.dart';
 
 class ListProductsComponents extends StatelessWidget {
   const ListProductsComponents({super.key});
@@ -42,8 +44,15 @@ class ListProductsComponents extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8.0),
               child: CustomButtonWidget(
-                onPressed: () {
-                  // context.push('/products/edit', extra: null);
+                onPressed: () async {
+                  final bool? result = await context.push<bool>(
+                    '/products/edit',
+                    extra: null,
+                  );
+                  Logger().d('Result from product edit: $result');
+                  if (result ?? false) {
+                    context.read<ProductosBloc>().add(CargarProductos());
+                  }
                 },
                 title: 'Agregar Producto',
               ),

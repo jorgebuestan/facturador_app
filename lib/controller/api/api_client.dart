@@ -155,7 +155,6 @@ class ApiClient {
       }
       return json.decode(response.body) as Map<String, dynamic>;
     }
-
     String errorMessage = 'Error del servidor';
 
     try {
@@ -187,9 +186,9 @@ class ApiClient {
       }
     }
 
-    if (response.statusCode == 401) {
-      throw AuthenticationException(message: errorMessage);
-    }
+    // if (response.statusCode == 401) {
+    //   throw AuthenticationException(message: errorMessage);
+    // }
 
     throw ServerException(
       message: errorMessage,

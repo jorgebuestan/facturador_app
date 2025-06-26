@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../features/helpers/DatabaseHelper.dart';
+import '../../../features/screens/helpers/DatabaseHelper.dart';
 import '../../../controller/models/cliente.dart';
 
 class ClienteModal extends StatefulWidget {

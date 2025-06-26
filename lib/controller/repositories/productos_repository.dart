@@ -65,4 +65,59 @@ class ProductosRepository {
       );
     }
   }
+
+  Future<bool> registrarProducto({required Map<String, dynamic> data}) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/RegistrarProducto',
+        data: data,
+      );
+      if (response['CodigoError'] != 200) {
+        throw ServerException(
+          message:
+              response['DescripcionError'] ?? 'Error al registrar el producto',
+        );
+      }
+      return true;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message: 'Error inesperado durante Registrar Producto: ${e.toString()}',
+      );
+    }
+  }
+
+  Future<bool> actualizarInformacionProducto({
+    required Map<String, dynamic> data,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/ActualizarProducto',
+        data: data,
+      );
+      if (response['CodigoError'] != 200) {
+        throw ServerException(
+          message:
+              response['DescripcionError'] ?? 'Error al actualizar el producto',
+        );
+      }
+      return true;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message:
+            'Error inesperado durante Actualizar Producto: ${e.toString()}',
+      );
+    }
+  }
 }

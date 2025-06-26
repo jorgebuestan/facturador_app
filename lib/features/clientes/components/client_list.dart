@@ -1,3 +1,4 @@
+import 'package:facturador_app/app/shared/helpers/dialog_confirmar_eliminar.dart';
 import 'package:facturador_app/app/shared/widgets/custom_button_widget.dart';
 import 'package:facturador_app/controller/models/cliente_response.dart';
 import 'package:facturador_app/features/clientes/bloc/clientes_bloc.dart';
@@ -198,14 +199,20 @@ class _ClientCard extends StatelessWidget {
                       'Eliminar',
                       style: TextStyle(color: Colors.red),
                     ),
-                    onPressed: () {
-                      context.read<ClientesBloc>().add(
-                        ActualizarEstadoCliente(
-                          documento: cliente.documento,
-                          nuevoEstado: 0,
+                    onPressed:
+                        () => confirmarRecuperarEliminar(
+                          context,
+                          'Eliminar Cliente',
+                          '¿Estás seguro de que deseas eliminar este cliente?',
+                          () {
+                            context.read<ClientesBloc>().add(
+                              ActualizarEstadoCliente(
+                                documento: cliente.documento,
+                                nuevoEstado: 0,
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
                   )
                 else
                   TextButton.icon(
@@ -218,14 +225,20 @@ class _ClientCard extends StatelessWidget {
                       'Restaurar',
                       style: TextStyle(color: Colors.green),
                     ),
-                    onPressed: () {
-                      context.read<ClientesBloc>().add(
-                        ActualizarEstadoCliente(
-                          documento: cliente.documento,
-                          nuevoEstado: 1,
+                    onPressed:
+                        () => confirmarRecuperarEliminar(
+                          context,
+                          'Restaurar Cliente',
+                          '¿Estás seguro de que deseas restaurar este cliente?',
+                          () {
+                            context.read<ClientesBloc>().add(
+                              ActualizarEstadoCliente(
+                                documento: cliente.documento,
+                                nuevoEstado: 1,
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
                   ),
               ],
             ),

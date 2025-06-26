@@ -1,3 +1,5 @@
+import 'dart:math';
+
 class Validators {
   static String? validateEmail(String? value) {
     if (value == null || value.isEmpty) {
@@ -79,5 +81,10 @@ class Validators {
     } catch (_) {
       return false;
     }
+  }
+
+  static double roundDouble(double value, int places) {
+    final mod = pow(10.0, places);
+    return ((value * mod).round().toDouble() / mod);
   }
 }

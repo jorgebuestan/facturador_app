@@ -132,7 +132,7 @@ class ProductosBloc extends Bloc<ProductosEvent, ProductosState> {
   ) async {
     try {
       final authState = _authBloc.state;
-      final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
+      authState is AuthAuthenticated ? authState.user.user.ruc : '';
       final result = null;
 
       if (result != null) {
@@ -152,7 +152,7 @@ class ProductosBloc extends Bloc<ProductosEvent, ProductosState> {
   ) async {
     try {
       final authState = _authBloc.state;
-      final ruc = authState is AuthAuthenticated ? authState.user.user.ruc : '';
+      authState is AuthAuthenticated ? authState.user.user.ruc : '';
       // final result = await _productosRepository.actualizarProducto(
       //   ruc: ruc,
       //   codigo: event.codigo,

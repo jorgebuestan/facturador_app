@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../dashboard/widgets/drawer_menu.dart';
 import 'nuevo_registro_screen.dart';
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/helpers/DatabaseHelper.dart';
 import 'dart:math';
 
 class DashboardScreen extends StatefulWidget {
@@ -162,14 +162,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       BoxShadow(
                                         color: Color(
                                           0xE6B9F2FF,
-                                        ).withOpacity(0.9),
+                                        ).withValues(alpha: 0.9),
                                         blurRadius: 10,
                                         spreadRadius: 0,
                                       ),
                                       BoxShadow(
                                         color: Color(
                                           0xCCD8BFD8,
-                                        ).withOpacity(0.8),
+                                        ).withValues(alpha: 0.8),
                                         blurRadius: 15,
                                         spreadRadius: 0,
                                       ),
@@ -197,7 +197,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                               shadows: [
                                                 Shadow(
                                                   color: Colors.white
-                                                      .withOpacity(0.7),
+                                                      .withValues(alpha: 0.7),
                                                   offset: Offset(1, 1),
                                                   blurRadius: 2,
                                                 ),
@@ -215,7 +215,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                               shadows: [
                                                 Shadow(
                                                   color: Colors.white
-                                                      .withOpacity(0.7),
+                                                      .withValues(alpha: 0.7),
                                                   offset: Offset(1, 1),
                                                   blurRadius: 2,
                                                 ),
@@ -249,7 +249,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                           Text(
                                             transaccionesTotales <= 0
                                                 ? '0'
-                                                : '${transaccionesDisponibles}',
+                                                : '$transaccionesDisponibles',
                                             style: TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
@@ -269,13 +269,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${transaccionesConsumidas} Emitidas',
+                                      '$transaccionesConsumidas Emitidas',
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                     Text(
-                                      '${transaccionesDisponibles} Disponibles',
+                                      '$transaccionesDisponibles Disponibles',
                                     ),
                                   ],
                                 ),

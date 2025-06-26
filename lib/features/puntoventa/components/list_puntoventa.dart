@@ -5,6 +5,7 @@ import 'package:facturador_app/features/puntoventa/widgets/search_puntoventa.dar
 import 'package:facturador_app/features/puntoventa/widgets/toggle_puntoventa.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class ListPuntoVentaComponents extends StatelessWidget {
   const ListPuntoVentaComponents({super.key});
@@ -42,8 +43,16 @@ class ListPuntoVentaComponents extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8.0),
               child: CustomButtonWidget(
-                onPressed: () {
-                  // context.push('/products/edit', extra: null);
+                onPressed: () async {
+                  final bool? result = await context.push<bool>(
+                    '/puntoventa/edit',
+                    extra: null,
+                  );
+                  if (result ?? false) {
+                    context.read<PuntoVentaBloc>().add(
+                      const CargarPuntoVenta(),
+                    );
+                  }
                 },
                 title: 'Agregar Punto de Venta',
               ),

@@ -5,6 +5,7 @@ import 'package:facturador_app/features/establecimientos/widgets/search_establec
 import 'package:facturador_app/features/establecimientos/widgets/toggle_establecimiento.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class ListEstablecimientosComponents extends StatelessWidget {
   const ListEstablecimientosComponents({super.key});
@@ -42,8 +43,16 @@ class ListEstablecimientosComponents extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8.0),
               child: CustomButtonWidget(
-                onPressed: () {
-                  // context.push('/products/edit', extra: null);
+                onPressed: () async {
+                  final bool? result = await context.push<bool>(
+                    '/establecimiento/edit',
+                    extra: null,
+                  );
+                  if (result ?? false) {
+                    context.read<EstablecimientosBloc>().add(
+                      CargarEstablecimientos(),
+                    );
+                  }
                 },
                 title: 'Agregar Establecimiento',
               ),

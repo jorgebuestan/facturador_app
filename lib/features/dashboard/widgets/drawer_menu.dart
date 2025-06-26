@@ -167,7 +167,7 @@ class DrawerMenu extends StatelessWidget {
                     ),
                     onTap: () {
                       context.pop();
-                      context.push('/factura/listar');
+                      context.push('/factura/emitidas');
                     },
                   ),
                 ],

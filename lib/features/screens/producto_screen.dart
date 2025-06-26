@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:facturador_app/app/shared/widgets/custom_button.dart';
 import 'package:flutter/services.dart';
 import 'nuevo_registro_screen.dart';
-import 'package:facturador_app/features/helpers/api_helper.dart';
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
+import 'package:facturador_app/features/screens/helpers/api_helper.dart';
+import 'package:facturador_app/features/screens/helpers/DatabaseHelper.dart';
 import 'package:facturador_app/app/constant/config.dart';
 import 'package:sqflite/sqflite.dart';
 import 'dart:convert';
@@ -12,7 +12,7 @@ class ProductoScreen extends StatefulWidget {
   final Map<String, dynamic>?
   producto; // Nuevo: recibe producto a modificar, si es null es registro nuevo
 
-  const ProductoScreen({Key? key, this.producto}) : super(key: key);
+  const ProductoScreen({super.key, this.producto});
 
   @override
   _ProductoScreenState createState() => _ProductoScreenState();

@@ -2,6 +2,7 @@ import 'package:facturador_app/controller/models/puntoVenta_response.dart';
 import 'package:facturador_app/features/puntoventa/bloc/punto_venta_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class PuntoVentaCardWidget extends StatelessWidget {
   final PuntosVentasModel puntoventa;
@@ -70,8 +71,14 @@ class _ItemButtonEstablecimiento extends StatelessWidget {
           TextButton.icon(
             icon: const Icon(Icons.edit, size: 16),
             label: const Text('Editar'),
-            onPressed: () {
-              /* Navegar a pantalla de edición pasando el `cliente` */
+            onPressed: () async {
+              final bool? result = await context.push<bool>(
+                '/puntoventa/edit',
+                extra: puntoventa,
+              );
+              if (result ?? false) {
+                context.read<PuntoVentaBloc>().add(const CargarPuntoVenta());
+              }
             },
           ),
         if (isActivo)

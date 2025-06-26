@@ -10,8 +10,6 @@ part 'registros_state.dart';
 
 class RegistrosBloc extends Bloc<RegistrosEvent, RegistrosState> {
   RegistrosBloc() : super(RegistrosInitial()) {
-    on<RegistrosEvent>((event, emit) {
-      // TODO: implement event handler
-    });
+    on<RegistrosEvent>((event, emit) {});
   }
 }

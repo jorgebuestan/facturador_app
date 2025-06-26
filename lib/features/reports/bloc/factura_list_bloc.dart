@@ -2,7 +2,6 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
 import 'package:facturador_app/controller/models/facturas_response.dart';
-import 'package:facturador_app/controller/repositories/cliente_repository.dart';
 import 'package:facturador_app/controller/repositories/factura_repository.dart';
 import 'package:logger/logger.dart';
 
@@ -15,7 +14,6 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
 
   FacturaListBloc({
     required FacturaRepository facturaRepository,
-    required ClienteRepository clientesRepository,
     required AuthBloc authBloc,
   }) : _facturaRepository = facturaRepository,
        _authBloc = authBloc,
@@ -43,7 +41,7 @@ class FacturaListBloc extends Bloc<FacturaListEvent, FacturaListState> {
 
       final status = loadedState?.selectedStatus ?? InvoiceStatus.aprobada;
       final dateType =
-          loadedState?.selectedDateFilterType ?? DateFilterType.hoy;
+          loadedState?.selectedDateFilterType ?? DateFilterType.semana;
       final customStart = loadedState?.customStartDate;
       final customEnd = loadedState?.customEndDate;
 

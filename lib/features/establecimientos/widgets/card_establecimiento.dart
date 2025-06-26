@@ -2,6 +2,7 @@ import 'package:facturador_app/controller/models/establecimiento_response.dart';
 import 'package:facturador_app/features/establecimientos/bloc/establecimientos_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class EstablecimientoCardWidget extends StatelessWidget {
   final EstablecimientoModel establecimiento;
@@ -29,6 +30,7 @@ class EstablecimientoCardWidget extends StatelessWidget {
             _ItemButtonEstablecimiento(
               isActivo: isActivo,
               codigo: establecimiento.numeroEstablecimiento,
+              establecimiento: establecimiento,
             ),
           ],
         ),
@@ -41,10 +43,12 @@ class _ItemButtonEstablecimiento extends StatelessWidget {
   const _ItemButtonEstablecimiento({
     required this.isActivo,
     required this.codigo,
+    required this.establecimiento,
   });
 
   final bool isActivo;
   final int codigo;
+  final EstablecimientoModel establecimiento;
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +59,16 @@ class _ItemButtonEstablecimiento extends StatelessWidget {
           TextButton.icon(
             icon: const Icon(Icons.edit, size: 16),
             label: const Text('Editar'),
-            onPressed: () {
-              /* Navegar a pantalla de edición pasando el `cliente` */
+            onPressed: () async {
+              final bool? result = await context.push<bool>(
+                '/establecimiento/edit',
+                extra: establecimiento,
+              );
+              if (result ?? false) {
+                context.read<EstablecimientosBloc>().add(
+                  CargarEstablecimientos(),
+                );
+              }
             },
           ),
         if (isActivo)

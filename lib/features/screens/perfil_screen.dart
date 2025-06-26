@@ -1,13 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:facturador_app/app/blocs/auth/auth_bloc_bloc.dart';
-import 'package:facturador_app/app/constant/config.dart';
 import 'package:facturador_app/controller/models/auth_response.dart';
 import 'package:facturador_app/controller/models/perfil_response.dart';
 import 'package:facturador_app/controller/repositories/perfil_repository.dart';
 import 'package:flutter/material.dart';
-import 'package:facturador_app/features/helpers/DatabaseHelper.dart';
-import 'package:facturador_app/features/helpers/api_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';

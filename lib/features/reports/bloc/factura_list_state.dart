@@ -55,7 +55,7 @@ class FacturaListLoaded extends FacturaListState {
     required this.facturas,
     required this.filteredList,
     this.selectedStatus = InvoiceStatus.aprobada,
-    this.selectedDateFilterType = DateFilterType.hoy,
+    this.selectedDateFilterType = DateFilterType.semana,
     this.customStartDate,
     this.customEndDate,
   });

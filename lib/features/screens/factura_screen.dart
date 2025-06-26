@@ -3,7 +3,7 @@ import 'package:facturador_app/features/facturas/helpers/confirmar_salida.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
-import '../helpers/DatabaseHelper.dart';
+import 'helpers/DatabaseHelper.dart';
 import '../../controller/models/cliente.dart';
 import '../../controller/models/producto.dart';
 import '../../app/shared/widgets/cliente_modal.dart';
@@ -60,7 +60,6 @@ class _FacturaScreenState extends State<FacturaScreen> {
   Future<void> cargarFormasPago() async {
     final db = await DatabaseHelper.database;
     final result = await db.query('formas_pago');
-    print("Formas de pago encontradas: $result"); // 👈 Agrega esto
     setState(() {
       formasPago = result;
     });
@@ -338,8 +337,9 @@ class _FacturaScreenState extends State<FacturaScreen> {
                     context: context,
                     builder: (_) => ClienteModal(),
                   );
-                  if (cliente != null)
+                  if (cliente != null) {
                     setState(() => clienteSeleccionado = cliente);
+                  }
                 },
                 child: InputDecorator(
                   decoration: InputDecoration(
@@ -489,8 +489,8 @@ class _FacturaScreenState extends State<FacturaScreen> {
                   children: [
                     TextButton(
                       onPressed: mostrarDesgloseFactura,
-                      child: Text('Ver más'),
                       style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      child: Text('Ver más'),
                     ),
                     Container(
                       padding: EdgeInsets.symmetric(
@@ -515,7 +515,6 @@ class _FacturaScreenState extends State<FacturaScreen> {
               SizedBox(height: 12),
               ElevatedButton(
                 onPressed: guardarFactura,
-                child: Text('Generar Factura'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Color(0xFFFF9600),
                   padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
@@ -523,6 +522,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
+                child: Text('Generar Factura'),
               ),
             ],
           ),

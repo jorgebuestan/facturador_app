@@ -107,4 +107,62 @@ class PuntosVentasRepository {
       );
     }
   }
+
+  Future<bool> registrarPuntoVenta({required Map<String, dynamic> data}) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/RegistrarPuntoVenta',
+        data: data,
+      );
+      if (response['CodigoError'] != 200) {
+        throw ServerException(
+          message:
+              response['DescripcionError'] ??
+              'Error al registrar el Punto de Venta',
+        );
+      }
+      return true;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message:
+            'Error inesperado durante Registrar Punto de Venta: ${e.toString()}',
+      );
+    }
+  }
+
+  Future<bool> actualizarInformacionPuntoVenta({
+    required Map<String, dynamic> data,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/ActualizarPuntoVenta',
+        data: data,
+      );
+      if (response['CodigoError'] != 200) {
+        throw ServerException(
+          message:
+              response['DescripcionError'] ??
+              'Error al actualizar el Punto de Venta',
+        );
+      }
+      return true;
+    } on ServerException catch (e) {
+      throw ServerFailure(message: e.message, statusCode: e.statusCode);
+    } on NetworkException catch (e) {
+      throw NetworkFailure(message: e.message);
+    } on AuthenticationException catch (e) {
+      throw AuthenticationFailure(message: e.message);
+    } catch (e) {
+      throw ServerFailure(
+        message:
+            'Error inesperado durante Actualizar Punto de Venta: ${e.toString()}',
+      );
+    }
+  }
 }
