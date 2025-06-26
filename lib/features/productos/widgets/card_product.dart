@@ -23,9 +23,8 @@ class ProductCardWidget extends StatelessWidget {
               tipoProducto,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 8),
+            const Divider(),
             Text('Precio: \$${producto.precio.toStringAsFixed(2)} '),
-            const SizedBox(height: 8),
             Text('Descripción: ${producto.descripcion}'),
             _ItemButtonProducto(
               isActivo: isActivo,

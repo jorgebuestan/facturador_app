@@ -42,8 +42,16 @@ class ClientListView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8.0),
               child: CustomButtonWidget(
-                onPressed: () {
-                  context.push('/clients/edit', extra: null);
+                onPressed: () async {
+                  final bool? result = await context.push<bool>(
+                    '/clients/edit',
+                    extra: null,
+                  );
+                  if (result ?? false) {
+                    context.read<ClientesBloc>().add(
+                      CargarClientes(showEliminados: 0),
+                    );
+                  }
                 },
                 title: 'Agregar Cliente',
               ),
@@ -183,9 +191,16 @@ class _ClientCard extends StatelessWidget {
                   TextButton.icon(
                     icon: const Icon(Icons.edit, size: 16),
                     label: const Text('Editar'),
-                    onPressed: () {
-                      /* Navegar a pantalla de edición pasando el `cliente` */
-                      context.push('/clients/edit', extra: cliente);
+                    onPressed: () async {
+                      final bool? result = await context.push<bool>(
+                        '/clients/edit',
+                        extra: cliente,
+                      );
+                      if (result ?? false) {
+                        context.read<ClientesBloc>().add(
+                          CargarClientes(showEliminados: 0),
+                        );
+                      }
                     },
                   ),
                 if (isActivo)

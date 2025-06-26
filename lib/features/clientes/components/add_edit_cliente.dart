@@ -5,6 +5,7 @@ import 'package:facturador_app/controller/repositories/cliente_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class AddEditClientScreen extends StatefulWidget {
   final ClienteModel? cliente;
@@ -290,13 +291,13 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
       final response = await _clienteRepository.registrarCliente(data: body);
       if (response) {
         _showSuccessDialog("Cliente registrado correctamente.", () {
-          Navigator.pop(context);
+          context.pop(true);
         });
       } else {
         _showErrorDialog("Error", "No se pudo registrar el cliente.");
       }
     } catch (e) {
-      _showErrorDialog("Error", "No se pudo registrar el cliente.");
+      _showErrorDialog("Error", "No se pudo registrar el cliente: $e");
     }
   }
 
@@ -311,13 +312,13 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
       );
       if (response) {
         _showSuccessDialog("Cliente actualizado correctamente.", () {
-          Navigator.pop(context);
+          context.pop(true);
         });
       } else {
         _showErrorDialog("Error", "No se pudo actualizar el cliente.");
       }
     } catch (e) {
-      _showErrorDialog("Error", "No se pudo actualizar el cliente.");
+      _showErrorDialog("Error", "No se pudo actualizar el cliente: $e");
     }
   }
 

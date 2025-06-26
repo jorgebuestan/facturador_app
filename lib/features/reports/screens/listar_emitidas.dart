@@ -22,7 +22,7 @@ class FacturasEmitidasScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Color(0xFF090452),
-          title: Text('Facturas'),
+          title: Text('Facturas Emitidas'),
           foregroundColor: Colors.white,
           centerTitle: true,
           iconTheme: const IconThemeData(color: Colors.white),

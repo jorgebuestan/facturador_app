@@ -160,4 +160,36 @@ class FacturaRepository {
       );
     }
   }
+
+  Future<Map<String, dynamic>> obtenerDetalleFactura({
+    required String ruc,
+    required String numeroEstablecimiento,
+    required String numeroPuntoVenta,
+    required String secuencia,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        endpoint: '/ObtenerDetalleFactura',
+        data: {
+          'ruc': ruc,
+          'numero_establecimiento': numeroEstablecimiento,
+          'numero_punto_venta': numeroPuntoVenta,
+          'numero_secuencial': secuencia,
+        },
+      );
+
+      if (response['CodigoError'] != 200) {
+        throw ServerFailure(
+          message:
+              'Error al obtener factura por ID: ${response['DescripcionError']}',
+        );
+      }
+
+      return response;
+    } catch (e) {
+      throw ServerFailure(
+        message: 'Error inesperado al obtener factura por ID: ${e.toString()}',
+      );
+    }
+  }
 }

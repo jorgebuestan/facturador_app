@@ -30,15 +30,13 @@ class PuntoVentaCardWidget extends StatelessWidget {
               tipoComprobante,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 8),
+            const Divider(),
             Text(
-              'Establecimiento: \$${puntoventa.numeroEstablecimiento.toString().padLeft(3, '0')} ',
+              'Establecimiento: ${puntoventa.numeroEstablecimiento.toString().padLeft(3, '0')} ',
             ),
-            const SizedBox(height: 8),
             Text(
               'Punto de Venta: ${puntoventa.numeroPuntoVenta.toString().padLeft(3, '0')}',
             ),
-            const SizedBox(height: 8),
             Text(
               'Secuencia: ${puntoventa.secuencia.toString().padLeft(8, '0')}',
             ),

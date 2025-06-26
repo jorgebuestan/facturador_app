@@ -21,11 +21,11 @@ class EstablecimientoCardWidget extends StatelessWidget {
               establecimiento.nombreComercial,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 8),
+            const Divider(),
             Text(
-              'Codigo del Establecimiento: \$${establecimiento.numeroEstablecimiento} ',
+              'Codigo del Establecimiento: ${establecimiento.numeroEstablecimiento.toString().padLeft(3, '0')} ',
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text('Dirección: ${establecimiento.direccion}'),
             _ItemButtonEstablecimiento(
               isActivo: isActivo,
