@@ -1,4 +1,4 @@
-package com.example.facturador_app
+package com.facplus.facturador
 
 import io.flutter.embedding.android.FlutterActivity
 

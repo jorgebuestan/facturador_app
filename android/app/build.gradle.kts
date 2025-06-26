@@ -38,14 +38,7 @@ android {
         versionName = flutter.versionName
     }
 
-    signingConfigs {
-
-        create("debug") {
-            storeFile = file("$rootDir/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
+    signingConfigs { 
 
         create("release") {
             storeFile = file(keystoreProperties["storeFile"] as String)
@@ -57,11 +50,9 @@ android {
 
     buildTypes {
 
-            getByName("debug") {
-            // Usa la firma por defecto del sistema para debug
-            signingConfig = signingConfigs.getByName("debug")
+        getByName("debug") {
+            // No agregues signingConfig aquí, dejar que Gradle use su default
         }
-
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
