@@ -74,7 +74,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ? 0
         : transaccionesConsumidas / transaccionesTotales;
 
-    bool isPremium = tipoPlan == "PREMIUM";
+    bool isPremium = tipoPlan == "ILIMITADO" || tipoPlan == "PREMIUM";
 
     return Scaffold(
       drawer: DrawerMenu(),

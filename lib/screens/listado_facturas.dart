@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../helpers/DatabaseHelper.dart';
 import 'drawer_menu.dart';
+import 'pdf_viewer_screen.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:facturador_app/config.dart';
@@ -451,7 +452,13 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
             SnackBar(content: Text('✅ RIDE descargado: $fileName')),
           );
 
-          OpenFile.open(path);
+          //OpenFile.open(path);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PdfViewerScreen(filePath: path),
+            ),
+          );
         } catch (e) {
           print('❌ Error al escribir el archivo: $e');
           ScaffoldMessenger.of(context).showSnackBar(

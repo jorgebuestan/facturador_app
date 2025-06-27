@@ -360,66 +360,92 @@ class _FacturaScreenState extends State<FacturaScreen> {
                 icon: Icon(Icons.add),
                 label: Text('Agregar Producto'),
                 onPressed: () async {
-                  final db = await DatabaseHelper.database;
-                  final data = await db.query('productos');
+  final db = await DatabaseHelper.database;
+  final data = await db.query('productos');
 
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: Text('Selecciona un producto'),
-                      content: SizedBox(
-                        width: double.maxFinite,
-                        height: 400,
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: data.length,
-                          itemBuilder: (_, i) {
-                            final item = data[i];
-                            try {
-                              final ivaRow = listaIvas.firstWhere(
-                                (e) => e['id'] == item['id_cantidad_iva'],
-                                orElse: () => {'valor': 0.0},
-                              );
+  List<Map<String, dynamic>> listaFiltrada = List.from(data);
+  TextEditingController controller = TextEditingController();
 
-                              final producto = Producto(
-                                id: item['id'] as int,
-                                codigo: item['codigo'].toString(),
-                                descripcion: item['descripcion'].toString(),
-                                precio: (item['precio'] as num).toDouble(),
-                                cantidad: 1,
-                                descuento: 0.0,
-                                idCantidadIva: (item['id_cantidad_iva'] as int? ?? 0),
-                                porcentajeIva: (ivaRow['valor'] as num).toDouble(),
-                                descripcionAdicional: item['descripcion_adicional']?.toString() ?? '',  
-                              );
+  showDialog(
+    context: context,
+    builder: (_) => StatefulBuilder(
+      builder: (context, setStateDialog) => AlertDialog(
+        title: Text('Selecciona un producto'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: 'Buscar producto...',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (value) {
+                setStateDialog(() {
+                  listaFiltrada = data.where((item) {
+                    final descripcion = item['descripcion'].toString().toLowerCase();
+                    return descripcion.contains(value.toLowerCase());
+                  }).toList();
+                });
+              },
+            ),
+            SizedBox(height: 10),
+            SizedBox(
+              height: 300, // altura fija para evitar el crash
+              width: double.maxFinite,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: listaFiltrada.length,
+                itemBuilder: (_, i) {
+                  final item = listaFiltrada[i];
+                  try {
+                    final ivaRow = listaIvas.firstWhere(
+                      (e) => e['id'] == item['id_cantidad_iva'],
+                      orElse: () => {'valor': 0.0},
+                    );
 
-                              return Card(
-                                margin: EdgeInsets.symmetric(vertical: 6),
-                                elevation: 1,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ), 
-                                child: ListTile(
-                                  title: Text(producto.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
-                                  subtitle: Text('Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${(producto.porcentajeIva * 100).toStringAsFixed(0)}%'),
-                                  onTap: () {
-                                    Navigator.of(context).pop();
-                                    agregarProducto(producto);
-                                  },
-                                ),
-                              );
-                            } catch (e) {
-                              return ListTile(
-                                title: Text('Producto inválido'),
-                                subtitle: Text('Error: $e'),
-                              );
-                            }
-                          },
-                        ),
+                    final producto = Producto(
+                      id: item['id'] as int,
+                      codigo: item['codigo'].toString(),
+                      descripcion: item['descripcion'].toString(),
+                      precio: (item['precio'] as num).toDouble(),
+                      cantidad: 1,
+                      descuento: 0.0,
+                      idCantidadIva: (item['id_cantidad_iva'] as int? ?? 0),
+                      porcentajeIva: (ivaRow['valor'] as num).toDouble(),
+                      descripcionAdicional: item['descripcion_adicional']?.toString() ?? '',
+                    );
+
+                    return Card(
+                      margin: EdgeInsets.symmetric(vertical: 6),
+                      elevation: 1,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    ),
-                  );
+                      child: ListTile(
+                        title: Text(producto.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text('Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${(producto.porcentajeIva * 100).toStringAsFixed(0)}%'),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          agregarProducto(producto);
+                        },
+                      ),
+                    );
+                  } catch (e) {
+                    return ListTile(
+                      title: Text('Producto inválido'),
+                      subtitle: Text('Error: $e'),
+                    );
+                  }
                 },
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+},
               ),
               Divider(),
               Align(
