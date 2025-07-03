@@ -39,9 +39,10 @@ class _ClienteModalState extends State<ClienteModal> {
     final q = query.toLowerCase();
     setState(() {
       filtrados = clientes.where((c) {
-        return c.nombre.toLowerCase().contains(q) ||
-               (c.ruc?.toLowerCase() ?? '').contains(q) ||
-               (c.direccion?.toLowerCase() ?? '').contains(q);
+        return (c.nombre.toLowerCase() + ' ' + (c.apellido?.toLowerCase() ?? '')).contains(q) ||
+       (c.razonSocial?.toLowerCase() ?? '').contains(q) ||
+       (c.ruc.toLowerCase()).contains(q) ||
+       (c.direccion.toLowerCase()).contains(q);
       }).toList();
     });
   }

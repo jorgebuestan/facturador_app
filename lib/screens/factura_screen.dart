@@ -324,7 +324,13 @@ class _FacturaScreenState extends State<FacturaScreen> {
                     border: OutlineInputBorder(),
                     suffixIcon: Icon(Icons.search),
                   ),
-                  child: Text(clienteSeleccionado?.nombre ?? 'Seleccionar cliente'),
+                  child: Text(
+                      clienteSeleccionado != null
+                        ? (clienteSeleccionado!.razonSocial?.isNotEmpty == true
+                            ? clienteSeleccionado!.razonSocial!
+                            : "${clienteSeleccionado!.nombre} ${clienteSeleccionado!.apellido ?? ''}".trim())
+                        : 'Seleccionar cliente',
+                    ),
                 ),
               ),
               SizedBox(height: 12),
