@@ -47,8 +47,8 @@ Future<Producto?> mostrarEditarProductoModal(
                 controller: cantidadController,
                 decoration: InputDecoration(labelText: 'Cantidad'),
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                inputFormatters: [ 
+                  FilteringTextInputFormatter.allow(RegExp(r'[\d.,]+')),
                   DecimalPointInputFormatter(),
                 ],
               ),
@@ -57,7 +57,7 @@ Future<Producto?> mostrarEditarProductoModal(
                 decoration: InputDecoration(labelText: 'Precio'),
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                  FilteringTextInputFormatter.allow(RegExp(r'[\d.,]+')),
                   DecimalPointInputFormatter(),
                 ],
               ),
@@ -66,7 +66,7 @@ Future<Producto?> mostrarEditarProductoModal(
                 decoration: InputDecoration(labelText: 'Descuento'),
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                  FilteringTextInputFormatter.allow(RegExp(r'[\d.,]+')),
                   DecimalPointInputFormatter(),
                 ],
               ),
@@ -131,20 +131,30 @@ Future<Producto?> mostrarEditarProductoModal(
 class DecimalPointInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
-    String newText = newValue.text;
+      TextEditingValue oldValue,
+      TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll(',', '.');
 
-    // Reemplazar coma por punto
-    newText = newText.replaceAll(',', '.');
-
-    // Permitir solo un punto decimal
-    if ('.'.allMatches(newText).length > 1) {
-      return oldValue;
+    // Permitir vacío (para que se pueda borrar)
+    if (text.isEmpty) {
+      return newValue.copyWith(text: '');
     }
 
+    // No permitir que empiece con punto
+    if (text.startsWith('.')) return oldValue;
+
+    // No permitir más de un punto decimal
+    if ('.'.allMatches(text).length > 1) return oldValue;
+
+    // Validar número con hasta 2 decimales
+    final regex = RegExp(r'^\d+(\.\d{0,2})?$');
+    if (!regex.hasMatch(text)) return oldValue;
+
+    // Retornar el nuevo valor con el texto corregido
     return TextEditingValue(
-      text: newText,
-      selection: TextSelection.collapsed(offset: newText.length),
+      text: text,
+      selection: newValue.selection,
     );
   }
 }
