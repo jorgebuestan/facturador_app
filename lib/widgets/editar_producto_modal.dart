@@ -126,24 +126,25 @@ Future<Producto?> mostrarEditarProductoModal(
     },
   );
 }
+
+
 class DecimalPointInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final String newText = newValue.text;
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    String newText = newValue.text;
 
-    // Bloquear comas
-    if (newText.contains(',')) {
-      return oldValue;
-    }
+    // Reemplazar coma por punto
+    newText = newText.replaceAll(',', '.');
 
     // Permitir solo un punto decimal
     if ('.'.allMatches(newText).length > 1) {
       return oldValue;
     }
 
-    return newValue;
+    return TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newText.length),
+    );
   }
 }
