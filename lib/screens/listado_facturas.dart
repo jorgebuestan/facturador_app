@@ -525,7 +525,9 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
           final bytes = base64Decode(data['message']);
           final fileName = 'RIDE-${factura['numero_establecimiento']}-${factura['numero_punto_venta']}-${factura['secuencia']}.pdf';
 
-          final directory = await getExternalStorageDirectory();
+          final directory = Platform.isIOS
+    ? await getApplicationDocumentsDirectory()
+    : await getExternalStorageDirectory();
           if (directory == null) {
             print('❌ No se pudo acceder al almacenamiento externo.');
             ScaffoldMessenger.of(context).showSnackBar(
