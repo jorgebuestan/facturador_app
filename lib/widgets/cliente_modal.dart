@@ -84,7 +84,9 @@ class _ClienteModalState extends State<ClienteModal> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           title: Text(
-                            c.nombre,
+                            c.razonSocial?.isNotEmpty == true
+                                ? c.razonSocial!
+                                : "${c.nombre} ${c.apellido ?? ''}".trim(),
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text("${c.ruc} - ${c.direccion}"),
