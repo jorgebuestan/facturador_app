@@ -7,6 +7,7 @@ import '../screens/factura_screen.dart';
 import '../screens/listado_facturas.dart';
 import '../screens/dashboard_screen.dart'; 
 import '../screens/perfil_screen.dart';  
+import '../helpers/auth_helper.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
@@ -15,6 +16,16 @@ class DrawerMenu extends StatelessWidget {
     final db = await DatabaseHelper.database;
     await db.delete('auth');
     await db.delete('user');
+    await db.delete('clientes');
+    await db.delete('productos');
+    await db.delete('establecimientos');
+    await db.delete('puntos_venta');
+    await db.delete('facturas');
+    await db.delete('facturas_detalle');
+    await db.delete('notas_credito');
+    await db.delete('notas_credito_detalle');
+    await db.delete('guias_remision');
+    await db.delete('guias_remision_detalle');
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => LoginScreen()),

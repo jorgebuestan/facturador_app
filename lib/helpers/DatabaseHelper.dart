@@ -713,6 +713,15 @@ class DatabaseHelper {
       await db.insert('cantidad_iva', {'id': 9, 'codigo': '10', 'descripcion': '13%', 'valor': 0.13}); 
     }
   }
+
+  static Future<int?> obtenerIdUsuarioActual() async {
+    final db = await database;
+    final result = await db.query('user', limit: 1);
+    if (result.isNotEmpty) {
+      return result.first['id'] as int?;
+    }
+    return null;
+  }
 }
 
 

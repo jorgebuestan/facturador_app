@@ -20,6 +20,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
   List<Map<String, dynamic>> formasPago = [];
   int? formaPagoSeleccionadaId;
   DateTime fechaFactura = DateTime.now();
+  late TextEditingController observacionesController;
 
   @override
   void initState() {
@@ -28,6 +29,13 @@ class _FacturaScreenState extends State<FacturaScreen> {
     cargarIvas();
     cargarPuntos();
     cargarFormasPago();
+    observacionesController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    observacionesController.dispose();
+    super.dispose();
   }
 
   Future<void> cargarIvas() async {
@@ -103,7 +111,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
         'id_estado_documento': 1,
         'autorizacion': '',
         'fecha_factura': fechaFactura.toIso8601String(),
-        'observaciones': '',
+        'observaciones': observacionesController.text.trim(),
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       });
@@ -470,6 +478,15 @@ class _FacturaScreenState extends State<FacturaScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              SizedBox(height: 12),
+              TextField(
+                controller: observacionesController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: 'Observaciones',
+                  border: OutlineInputBorder(),
                 ),
               ),
               SizedBox(height: 12),

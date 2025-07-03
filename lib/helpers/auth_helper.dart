@@ -15,6 +15,16 @@ class AuthHelper {
     if (tokenTimestamp == null) {
       await db.delete('auth');
       await db.delete('user');
+      await db.delete('clientes');
+      await db.delete('productos');
+      await db.delete('establecimientos');
+      await db.delete('puntos_venta');
+      await db.delete('facturas');
+      await db.delete('facturas_detalle');
+      await db.delete('notas_credito');
+      await db.delete('notas_credito_detalle');
+      await db.delete('guias_remision');
+      await db.delete('guias_remision_detalle');
       await _showExpiredDialog(context);
       return false;
     }
@@ -23,6 +33,16 @@ class AuthHelper {
     if (now.isAfter(expiry)) {
       await db.delete('auth');
       await db.delete('user');
+      await db.delete('clientes');
+      await db.delete('productos');
+      await db.delete('establecimientos');
+      await db.delete('puntos_venta');
+      await db.delete('facturas');
+      await db.delete('facturas_detalle');
+      await db.delete('notas_credito');
+      await db.delete('notas_credito_detalle');
+      await db.delete('guias_remision');
+      await db.delete('guias_remision_detalle');
       await _showExpiredDialog(context);
       return false;
     }
@@ -52,6 +72,30 @@ class AuthHelper {
           ),
         ],
       ),
+    );
+  }
+
+  static Future<void> logoutCompleto(BuildContext context) async {
+    final db = await DatabaseHelper.database;
+
+    // Borrar todo lo relacionado al usuario anterior
+    await db.delete('auth');
+    await db.delete('user');
+    await db.delete('clientes');
+    await db.delete('productos');
+    await db.delete('establecimientos');
+    await db.delete('puntos_venta');
+    await db.delete('facturas');
+    await db.delete('facturas_detalle');
+    await db.delete('notas_credito');
+    await db.delete('notas_credito_detalle');
+    await db.delete('guias_remision');
+    await db.delete('guias_remision_detalle');
+
+    // Redirigir a la pantalla de bienvenida
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => WelcomeScreen()),
+      (route) => false,
     );
   }
 }

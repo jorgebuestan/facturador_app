@@ -102,6 +102,7 @@ class SyncHelper {
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerClientes");
+    final idUsuario = await DatabaseHelper.obtenerIdUsuarioActual();
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -111,7 +112,8 @@ class SyncHelper {
       },
     );
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(response.body); 
+      await db.delete('clientes', where: 'id_usuario = ?', whereArgs: [idUsuario]);
       for (var cliente in data['message']) {
         await db.insert('clientes', cliente, conflictAlgorithm: ConflictAlgorithm.replace);
       }
@@ -124,6 +126,7 @@ class SyncHelper {
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerProductos");
+    final idUsuario = await DatabaseHelper.obtenerIdUsuarioActual();
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -133,7 +136,8 @@ class SyncHelper {
       },
     );
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(response.body); 
+      await db.delete('productos', where: 'id_usuario = ?', whereArgs: [idUsuario]);
       for (var item in data['message']) {
         await db.insert('productos', item, conflictAlgorithm: ConflictAlgorithm.replace);
       }
@@ -147,7 +151,7 @@ class SyncHelper {
       final ruc = auth['ruc'];
       final db = await DatabaseHelper.database;
       final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerEstablecimientos");
-
+      final idUsuario = await DatabaseHelper.obtenerIdUsuarioActual();
       print("Enviando solicitud a: $url");
       print("Token: $token");
       print("RUC: $ruc");
@@ -165,8 +169,8 @@ class SyncHelper {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        print("Respuesta decodificada: $data");
-
+        print("Respuesta decodificada: $data"); 
+        await db.delete('establecimientos', where: 'id_usuario = ?', whereArgs: [idUsuario]);
         for (var item in data['message']) {
           print("Insertando establecimiento: $item");
           await db.insert('establecimientos', item, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -188,6 +192,7 @@ class SyncHelper {
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerPuntosVenta");
+    final idUsuario = await DatabaseHelper.obtenerIdUsuarioActual();
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -198,6 +203,7 @@ class SyncHelper {
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
+      await db.delete('puntos_venta', where: 'id_usuario = ?', whereArgs: [idUsuario]);
       for (var item in data['message']) {
         await db.insert('puntos_venta', item, conflictAlgorithm: ConflictAlgorithm.replace);
       }
@@ -290,6 +296,7 @@ class SyncHelper {
     final ruc = auth['ruc'];
     final db = await DatabaseHelper.database;
     final url = Uri.parse("${AppConfig.baseUrl}/api/movil/BuscarFacturas");
+    final idUsuario = await DatabaseHelper.obtenerIdUsuarioActual();
     final response = await http.post(
       url,
       body: jsonEncode({"ruc": ruc}),
@@ -300,6 +307,7 @@ class SyncHelper {
     );
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
+      await db.delete('facturas', where: 'id_usuario = ?', whereArgs: [idUsuario]);
       for (var item in data['message']) {
         item.remove('cliente'); // 👈 Eliminar el nodo no compatible
         await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);

@@ -16,6 +16,15 @@ class ListadoFacturasScreen extends StatefulWidget {
 
 class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
   List<Map<String, dynamic>> facturas = [];
+    final Map<int, String> estadoDocumentoDescripcion = {
+    1: 'PENDIENTE',
+    2: 'EN PROCESO SRI',
+    3: 'ENVIADA SRI',
+    4: 'AUTORIZADA',
+    5: 'DEVUELTA',
+    6: 'RECHAZADA',
+    7: 'ANULADA',
+  };
 
   @override
   void initState() {
@@ -174,6 +183,64 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
       );
   }
 
+
+  Future<void> actualizarEstadoFactura(Map<String, dynamic> factura) async {
+  final db = await DatabaseHelper.database;
+  final authData = await db.query('auth', limit: 1);
+  final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
+  final token = authData.isNotEmpty ? authData.first['token'] : null;
+
+  if (ruc == null || token == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('❌ Token o RUC no disponibles')),
+    );
+    return;
+  }
+
+  final response = await http.post(
+    Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token'
+    },
+    body: jsonEncode({
+      'ruc': ruc,
+      'numero_establecimiento': factura['numero_establecimiento'],
+      'numero_punto_venta': factura['numero_punto_venta'],
+      'numero_secuencial': factura['secuencia'],
+    }),
+  );
+
+  if (response.statusCode == 200) {
+    final data = jsonDecode(response.body);
+    if (data['CodigoError'] == 200 && data['message'] != null) {
+      final f = data['message'];
+
+      await db.update('facturas', {
+        'firmado': f['firmado'] ?? 0,
+        'id_estado_documento': f['id_estado_documento'] ?? 0,
+        'autorizacion': f['autorizacion'] ?? '',
+        'updated_at': DateTime.now().toIso8601String(),
+      }, where: 'id = ?', whereArgs: [factura['id']]);
+
+      print('🔄 Estado actualizado desde API: ${f['id_estado_documento']}');
+      await cargarFacturas();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('✅ Estado actualizado')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('⚠️ ${data['DescripcionError']}')),
+      );
+    }
+  } else {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
+    );
+  }
+}
+
   double getIVA(double base, double porcentaje) {
   return double.parse((base * porcentaje).toStringAsFixed(2));
 }
@@ -254,7 +321,7 @@ double redondearPHP(double valor) {
     'numero_punto_venta': factura['numero_punto_venta'],
     'fecha_emision': fechaFormateada,
     'id_forma_pago': factura['id_forma_pago'],
-    'observaciones':  'Obs',
+    'observaciones':  factura['observaciones'],
     'productos': jsonEncode(productos),
   };
 
@@ -341,19 +408,44 @@ double redondearPHP(double valor) {
 
         if (segundaRespuesta.statusCode == 200) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('✅ Factura enviada al SRI de manera correcta')),
+            SnackBar(content: Text('✅ Factura enviada al SRI, actualizando estado...')),
           );
 
-          // 🟢 Marcar como firmada en la BD
-          await db.update('facturas', {
-            'firmado': 1,
-            'updated_at': DateTime.now().toIso8601String(),
-          }, where: 'id = ?', whereArgs: [factura['id']]);
+          final detalleResponse = await http.post(
+            Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token'
+            },
+            body: jsonEncode({
+              'ruc': ruc,
+              'numero_establecimiento': factura['numero_establecimiento'],
+              'numero_punto_venta': factura['numero_punto_venta'],
+              'numero_secuencial': factura['secuencia'],
+            }),
+          );
 
-          print('✅ Factura actualizada como firmada (firmado = 1)');
+          if (detalleResponse.statusCode == 200) {
+            final detalleData = jsonDecode(detalleResponse.body);
+            if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
+              final f = detalleData['message'];
 
-          // 🔄 Recargar facturas en la pantalla
-         
+              await db.update('facturas', {
+                'firmado': f['firmado'] ?? 0,
+                'id_estado_documento': f['id_estado_documento'] ?? 0,
+                'autorizacion': f['autorizacion'] ?? '',
+                'updated_at': DateTime.now().toIso8601String(),
+              }, where: 'id = ?', whereArgs: [factura['id']]);
+
+              print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
+            } else {
+              print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
+            }
+          } else {
+            print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
+          }
+
+          await cargarFacturas();
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('⚠️ Hubo un problema al enviar la factura al SRI')),
@@ -564,14 +656,23 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
                     margin: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     child: ListTile(
                       title: Text(f['nombre_cliente']?.toString() ?? 'Sin nombre', style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(
-                        'Fecha: ${formatoFecha(f['fecha_factura'])}\n'
-                        'Total: \$${f['total_cobrar']}'
-                        '${(f['secuencia'] != null && f['secuencia'].toString().isNotEmpty)
-                          ? '\nN°: ${f['numero_establecimiento'].toString().padLeft(3, '0')}-'
-                            '${f['numero_punto_venta'].toString().padLeft(3, '0')}-'
-                            '${f['secuencia'].toString().padLeft(9, '0')}'
-                          : ''}'
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Fecha: ${formatoFecha(f['fecha_factura'])}'),
+                          Text('Total: \$${f['total_cobrar']}'),
+                          if (f['secuencia'] != null && f['secuencia'].toString().isNotEmpty)
+                            Text(
+                              'N°: ${f['numero_establecimiento'].toString().padLeft(3, '0')}-'
+                              '${f['numero_punto_venta'].toString().padLeft(3, '0')}-'
+                              '${f['secuencia'].toString().padLeft(9, '0')}',
+                            ),
+                          if (f['observaciones'] != null && f['observaciones'].toString().trim().isNotEmpty)
+                            Text(
+                              'Obs: ${f['observaciones']}',
+                              style: TextStyle(fontStyle: FontStyle.italic, fontSize: 13, color: Colors.black87),
+                            ),
+                        ],
                       ),
                       onTap: () => mostrarDetalleFactura(f['id']),
                       trailing: Row(
@@ -583,18 +684,43 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
                               tooltip: 'Enviar SRI',
                               onPressed: () => enviarFacturaAlSRI(f),
                             ),
-                          Icon(
-                            firmada
-                                ? Icons.verified
-                                : Icons.error_outline,
-                            color: firmada ? Colors.green : Colors.orange,
+                          Builder(
+                            builder: (_) {
+                              final estado = f['id_estado_documento'];
+                              print('🟡 Estado actual del documento: $estado'); // también puedes hacer debugging
+                              print('📌 ID: ${f['id']} - Estado: ${f['id_estado_documento']} - Firmado: $firmada - Autorizacion: $tieneAutorizacion');
+                              return Row(
+                                children: [ 
+                                  if (f['id_estado_documento'] == 4)
+                        Icon(Icons.verified, color: Colors.green)
+                      else
+                        if (estado == 1 && f['secuencia'] != null && f['secuencia'].toString().isNotEmpty)
+                        IconButton(
+                          icon: Icon(Icons.refresh, color: Colors.orange),
+                          tooltip: 'Actualizar estado',
+                          onPressed: () => actualizarEstadoFactura(f),
+                        )
+                      else
+                        IconButton(
+                          icon: Icon(Icons.close, color: Colors.red),
+                          tooltip: 'Ver motivo de rechazo',
+                          onPressed: () => (),
+                        ), 
+                                  SizedBox(width: 4),
+                                  Text(
+                        estadoDocumentoDescripcion[estado] ?? 'Desconocido',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                                ],
+                              );
+                            },
                           ),
                           if (firmada && tieneAutorizacion)
-                          IconButton(
-                            icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
-                            tooltip: 'Descargar RIDE',
-                            onPressed: () => descargarRide(f),
-                          ),
+                            IconButton(
+                              icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
+                              tooltip: 'Descargar RIDE',
+                              onPressed: () => descargarRide(f),
+                            ),
                         ],
                       ),
                     ),
