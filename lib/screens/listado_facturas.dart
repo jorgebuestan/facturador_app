@@ -480,8 +480,8 @@ Future<void> descargarRide(Map<String, dynamic> factura) async {
   final token = authData.isNotEmpty ? authData.first['token'] : null;
 
   print('🔐 RUC: $ruc');
-  final tokenStr = token?.toString();
-  print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenStr.substring(0, 10) + '...' : tokenStr)}');
+  final tokenStr = token?.toString(); // O: token as String?;
+print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenStr.substring(0, 10) + '...' : tokenStr)}');
 
   if (ruc == null || token == null) {
     print('❌ Error: No se encontró token o RUC');
@@ -525,35 +525,30 @@ Future<void> descargarRide(Map<String, dynamic> factura) async {
           final bytes = base64Decode(data['message']);
           final fileName = 'RIDE-${factura['numero_establecimiento']}-${factura['numero_punto_venta']}-${factura['secuencia']}.pdf';
 
-          Directory? directory;
-          if (Platform.isAndroid) {
-            directory = await getExternalStorageDirectory();
-          } else if (Platform.isIOS) {
-            directory = await getApplicationDocumentsDirectory();
-          }
-
+          final directory = await getExternalStorageDirectory();
           if (directory == null) {
-            print('❌ No se pudo acceder al directorio.');
+            print('❌ No se pudo acceder al almacenamiento externo.');
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('❌ No se puede acceder al almacenamiento')),
             );
             return;
           }
 
-          final filePath = '${directory.path}/$fileName';
-          final file = File(filePath);
+          final path = '${directory.path}/$fileName';
+          final file = File(path);
           await file.writeAsBytes(bytes);
 
-          print('✅ RIDE guardado correctamente en: $filePath');
+          print('✅ RIDE guardado correctamente en: $path');
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('✅ RIDE descargado: $fileName')),
           );
 
+          //OpenFile.open(path);
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => PdfViewerScreen(filePath: filePath),
+              builder: (_) => PdfViewerScreen(filePath: path),
             ),
           );
         } catch (e) {
@@ -581,7 +576,6 @@ Future<void> descargarRide(Map<String, dynamic> factura) async {
     );
   }
 }
-
 
 
   String formatoFecha(String fechaCompleta) {
