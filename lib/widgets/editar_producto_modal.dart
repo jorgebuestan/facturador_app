@@ -88,7 +88,7 @@ Future<Producto?> mostrarEditarProductoModal(
               ),
               SizedBox(height: 12),
               Text(
-                'Total: \$${((double.tryParse(precioController.text) ?? 0.0) * (double.tryParse(cantidadController.text) ?? 1) - (double.tryParse(descuentoController.text) ?? 0.0)) * (1 + obtenerPorcentajeIva(idIvaSeleccionado))}',
+                'Total: \$${(((double.tryParse(precioController.text) ?? 0.0) * (double.tryParse(cantidadController.text) ?? 1) - (double.tryParse(descuentoController.text) ?? 0.0)) * (1 + obtenerPorcentajeIva(idIvaSeleccionado))).toStringAsFixed(4)}',
                 style: TextStyle(fontWeight: FontWeight.bold),
               )
             ],
