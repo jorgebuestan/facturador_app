@@ -226,6 +226,22 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
       print('🔄 Estado actualizado desde API: ${f['id_estado_documento']}');
       await cargarFacturas();
 
+      // 🔄 Volver a obtener la factura actualizada desde DB para asegurar secuencia correcta
+      final fActualizada = await db.query(
+        'facturas',
+        where: 'id = ?',
+        whereArgs: [factura['id']],
+        limit: 1,
+      );
+
+      if (fActualizada.isNotEmpty) {
+        final nuevoEstado = fActualizada.first['id_estado_documento'];
+        if (nuevoEstado != null && [1, 2, 3].contains(nuevoEstado)) {
+          // Solo vuelve a intentar si el estado aún está pendiente, en proceso o enviada
+          await actualizarEstadoFactura(fActualizada.first);
+        }
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('✅ Estado actualizado')),
       );
@@ -412,18 +428,47 @@ double redondearPHP(double valor) {
           );
 
           final detalleResponse = await http.post(
-            Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token'
-            },
-            body: jsonEncode({
-              'ruc': ruc,
-              'numero_establecimiento': factura['numero_establecimiento'],
-              'numero_punto_venta': factura['numero_punto_venta'],
-              'numero_secuencial': factura['secuencia'],
-            }),
-          );
+  Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $token'
+  },
+  body: jsonEncode({
+    'ruc': ruc,
+    'numero_establecimiento': factura['numero_establecimiento'],
+    'numero_punto_venta': factura['numero_punto_venta'],
+    'numero_secuencial': facturaCreada['secuencia'], // ✅ usar secuencia real creada
+  }),
+);
+
+if (detalleResponse.statusCode == 200) {
+  final detalleData = jsonDecode(detalleResponse.body);
+  if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
+    final f = detalleData['message'];
+
+    await db.update('facturas', {
+      'firmado': f['firmado'] ?? 0,
+      'id_estado_documento': f['id_estado_documento'] ?? 0,
+      'autorizacion': f['autorizacion'] ?? '',
+      'updated_at': DateTime.now().toIso8601String(),
+    }, where: 'id = ?', whereArgs: [factura['id']]);
+
+    print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
+
+    // ✅ Refrescar la lista
+    await cargarFacturas();
+
+    // ✅ Notificar estado final
+    final estadoDesc = estadoDocumentoDescripcion[f['id_estado_documento']] ?? 'Desconocido';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('✅ Estado actualizado: $estadoDesc')),
+    );
+  } else {
+    print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
+  }
+} else {
+  print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
+}
 
           if (detalleResponse.statusCode == 200) {
             final detalleData = jsonDecode(detalleResponse.body);
@@ -677,54 +722,63 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
                         ],
                       ),
                       onTap: () => mostrarDetalleFactura(f['id']),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (!firmada && !tieneAutorizacion)
-                            IconButton(
-                              icon: Icon(Icons.send, color: Colors.orange),
-                              tooltip: 'Enviar SRI',
-                              onPressed: () => enviarFacturaAlSRI(f),
-                            ),
-                          Builder(
-                            builder: (_) {
-                              final estado = f['id_estado_documento'];
-                              print('🟡 Estado actual del documento: $estado'); // también puedes hacer debugging
-                              print('📌 ID: ${f['id']} - Estado: ${f['id_estado_documento']} - Firmado: $firmada - Autorizacion: $tieneAutorizacion');
-                              return Row(
-                                children: [ 
-                                  if (f['id_estado_documento'] == 4)
-                        Icon(Icons.verified, color: Colors.green)
-                      else
-                        if (estado == 1 && f['secuencia'] != null && f['secuencia'].toString().isNotEmpty)
-                        IconButton(
-                          icon: Icon(Icons.refresh, color: Colors.orange),
-                          tooltip: 'Actualizar estado',
-                          onPressed: () => actualizarEstadoFactura(f),
-                        )
-                      else
-                        IconButton(
-                          icon: Icon(Icons.close, color: Colors.red),
-                          tooltip: 'Ver motivo de rechazo',
-                          onPressed: () => (),
-                        ), 
-                                  SizedBox(width: 4),
-                                  Text(
-                        estadoDocumentoDescripcion[estado] ?? 'Desconocido',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
-                      ),
-                                ],
-                              );
-                            },
-                          ),
-                          if (firmada && tieneAutorizacion)
-                            IconButton(
-                              icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
-                              tooltip: 'Descargar RIDE',
-                              onPressed: () => descargarRide(f),
-                            ),
-                        ],
-                      ),
+                     trailing: Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Builder(
+      builder: (_) {
+        final estado = f['id_estado_documento'];
+        final firmada = f['firmado'] == 1;
+        final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
+
+        Widget? icono;
+
+        if (estado == 4) {
+          icono = Icon(Icons.verified, color: Colors.green);
+        } else if (!firmada) {
+          icono = IconButton(
+            icon: Icon(Icons.send, color: Colors.orange),
+            tooltip: 'Enviar al SRI',
+            onPressed: () => enviarFacturaAlSRI(f),
+          );
+        } else if (firmada &&  [1, 2, 3].contains(estado)){
+          icono = IconButton(
+            icon: Icon(Icons.refresh, color: Colors.orange),
+            tooltip: 'Actualizar estado',
+            onPressed: () => actualizarEstadoFactura(f),
+          );
+        } else if (estado == 5 || estado == 6) {
+          icono = IconButton(
+            icon: Icon(Icons.close, color: Colors.red),
+            tooltip: 'Ver motivo de rechazo',
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('⚠️ La factura fue rechazada o devuelta por el SRI')),
+              );
+            },
+          );
+        }
+
+        return Row(
+          children: [
+            if (icono != null) icono,
+            SizedBox(width: 4),
+            Text(
+              estadoDocumentoDescripcion[estado] ?? 'Desconocido',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ],
+        );
+      },
+    ),
+    if (f['firmado'] == 1 && f['id_estado_documento'] == 4)
+      IconButton(
+        icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
+        tooltip: 'Descargar RIDE',
+        onPressed: () => descargarRide(f),
+      ),
+  ],
+),
                     ),
                   );
                 },

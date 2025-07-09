@@ -48,7 +48,14 @@ class _FacturaScreenState extends State<FacturaScreen> {
 
   Future<void> cargarPuntos() async {
     final db = await DatabaseHelper.database;
-    final puntos = await db.query('puntos_venta');
+
+    // Filtra por id_tipo_comprobante = 1
+    final puntos = await db.query(
+      'puntos_venta',
+      where: 'id_tipo_comprobante = ?',
+      whereArgs: [1],
+    );
+
     setState(() {
       puntosCombinados = puntos;
     });

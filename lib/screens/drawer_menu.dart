@@ -20,8 +20,33 @@ class DrawerMenu extends StatelessWidget {
     await db.delete('productos');
     await db.delete('establecimientos');
     await db.delete('puntos_venta');
-    await db.delete('facturas');
-    await db.delete('facturas_detalle');
+    
+    // 1. Obtener IDs de facturas con secuencia válida (las que se van a eliminar)
+    final facturasConSecuencia = await db.query(
+      'facturas',
+      columns: ['id'],
+      where: 'secuencia IS NOT NULL AND TRIM(secuencia) != ""',
+    );
+
+    // 2. Extraer IDs a una lista
+    final ids = facturasConSecuencia.map((row) => row['id'] as int).toList();
+
+    // 3. Si hay IDs, eliminar los detalles correspondientes
+    if (ids.isNotEmpty) {
+      final placeholders = List.filled(ids.length, '?').join(', ');
+      await db.delete(
+        'facturas_detalle',
+        where: 'id_factura IN ($placeholders)',
+        whereArgs: ids,
+      );
+    }
+
+    // 4. Luego eliminar las facturas
+    await db.delete(
+      'facturas',
+      where: 'secuencia IS NOT NULL AND TRIM(secuencia) != ""',
+    );
+
     await db.delete('notas_credito');
     await db.delete('notas_credito_detalle');
     await db.delete('guias_remision');

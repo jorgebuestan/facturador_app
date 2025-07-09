@@ -330,10 +330,13 @@ class SyncScreen extends StatelessWidget {
       Navigator.of(context).pop();
 
       if (result.success) {
+        await db.delete('facturas'); // 🔥 Elimina todas las facturas antes de sincronizar
+
         for (var item in result.data['message']) {
-		  item.remove('cliente'); // ✅ Evita error por campo no esperado
+          item.remove('cliente'); // ✅ Evita error por campo no esperado
           await db.insert('facturas', item, conflictAlgorithm: ConflictAlgorithm.replace);
         }
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Facturas sincronizadas")),
         );
