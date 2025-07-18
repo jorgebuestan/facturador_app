@@ -8,6 +8,8 @@ import '../screens/listado_facturas.dart';
 import '../screens/dashboard_screen.dart'; 
 import '../screens/perfil_screen.dart';  
 import '../helpers/auth_helper.dart';
+import '../screens/notacredito_screen.dart'; 
+import '../screens/listado_notascredito.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
@@ -212,6 +214,32 @@ class DrawerMenu extends StatelessWidget {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (context) => ListadoFacturasScreen()),
+                  );
+                },
+              ),
+            ],
+          ),
+          ExpansionTile(
+            leading: Icon(Icons.receipt_long),
+            title: Text('Notas de Crédito', style: TextStyle(fontWeight: FontWeight.bold)),
+            children: [
+              ListTile(
+                leading: Icon(Icons.add),
+                title: Text('Nueva Nota de crédito', style: TextStyle(fontWeight: FontWeight.bold)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => NotaCreditoScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.list),
+                title: Text('Ver emitidas', style: TextStyle(fontWeight: FontWeight.bold)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => ListadoNotasCreditoScreen()),
                   );
                 },
               ),

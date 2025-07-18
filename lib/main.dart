@@ -2,6 +2,7 @@ import 'package:facturador_app/screens/welcome_screen.dart';
 import 'package:flutter/material.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/factura_screen.dart';
+import 'screens/notacredito_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'; 
 import 'helpers/DatabaseHelper.dart';
 
@@ -36,6 +37,8 @@ class FacPlusApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => DashboardScreen());
           case '/factura':
             return MaterialPageRoute(builder: (_) => FacturaScreen());
+          case '/notaCredito':
+            return MaterialPageRoute(builder: (_) => NotaCreditoScreen());
           default:
             return MaterialPageRoute(builder: (_) => WelcomeScreen());
         }

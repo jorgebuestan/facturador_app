@@ -148,34 +148,39 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
             ],
           ),
           content: SizedBox(
-        width: double.maxFinite,
-        child: detalles.isEmpty
-            ? Text('No hay detalles disponibles.')
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Divider(thickness: 1),
-                  ...detalles.map((item) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4.0),
-                            child: Text(
-                              (item['descripcion_producto']?.toString() ?? '').toUpperCase(),
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            width: double.maxFinite,
+            height: MediaQuery.of(context).size.height * 0.6, // altura máxima
+            child: detalles.isEmpty
+                ? Center(child: Text('No hay detalles disponibles.'))
+                : SingleChildScrollView(
+                    child: Column(
+                      children: detalles.map((item) {
+                        return Card(
+                          margin: EdgeInsets.symmetric(vertical: 6),
+                          elevation: 3,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  (item['descripcion_producto']?.toString() ?? '').toUpperCase(),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                ),
+                                SizedBox(height: 6),
+                                buildRow('Cantidad:', '${item['cantidad_producto']}'),
+                                buildRow('Precio:', '\$${item['precio_individual']}'),
+                                buildRow('Descuento:', '\$${item['descuento']}'),
+                                buildRow('IVA:', '\$${item['valor_iva']}'),
+                                buildRow('Subtotal:', '\$${item['subtotal']}'),
+                              ],
                             ),
                           ),
-                          buildRow('Cantidad:', '${item['cantidad_producto']}'),
-                          buildRow('Precio:', '\$${item['precio_individual']}'),
-                          buildRow('Descuento:', '\$${item['descuento']}'),
-                          buildRow('IVA:', '\$${item['valor_iva']}'),
-                          buildRow('Subtotal:', '\$${item['subtotal']}'),
-                          Divider(thickness: 1),
-                        ],
-                      )), 
-                ],
-              ),
-      ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: Text('Cerrar')),
           ],
@@ -263,10 +268,15 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
 
 double getPorcentajeIVA(int idCantidadIva) {
   switch (idCantidadIva) {
-    case 2: return 0.0;
-    case 3: return 0.12;
+    case 1: return 0.0;
+    case 2: return 0.12;
+    case 3: return 0.14;
     case 4: return 0.15;
     case 5: return 0.05;
+    case 6: return 0.00;
+    case 7: return 0.00;
+    case 8: return 0.08;
+    case 9: return 0.13;
     default: return 0.0;
   }
 }
@@ -723,62 +733,62 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
                       ),
                       onTap: () => mostrarDetalleFactura(f['id']),
                      trailing: Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    Builder(
-      builder: (_) {
-        final estado = f['id_estado_documento'];
-        final firmada = f['firmado'] == 1;
-        final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Builder(
+                          builder: (_) {
+                            final estado = f['id_estado_documento'];
+                            final firmada = f['firmado'] == 1;
+                            final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
 
-        Widget? icono;
+                            Widget? icono;
 
-        if (estado == 4) {
-          icono = Icon(Icons.verified, color: Colors.green);
-        } else if (!firmada) {
-          icono = IconButton(
-            icon: Icon(Icons.send, color: Colors.orange),
-            tooltip: 'Enviar al SRI',
-            onPressed: () => enviarFacturaAlSRI(f),
-          );
-        } else if (firmada &&  [1, 2, 3].contains(estado)){
-          icono = IconButton(
-            icon: Icon(Icons.refresh, color: Colors.orange),
-            tooltip: 'Actualizar estado',
-            onPressed: () => actualizarEstadoFactura(f),
-          );
-        } else if (estado == 5 || estado == 6) {
-          icono = IconButton(
-            icon: Icon(Icons.close, color: Colors.red),
-            tooltip: 'Ver motivo de rechazo',
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('⚠️ La factura fue rechazada o devuelta por el SRI')),
-              );
-            },
-          );
-        }
+                            if (estado == 4) {
+                              icono = Icon(Icons.verified, color: Colors.green);
+                            } else if (!firmada) {
+                              icono = IconButton(
+                                icon: Icon(Icons.send, color: Colors.orange),
+                                tooltip: 'Enviar al SRI',
+                                onPressed: () => enviarFacturaAlSRI(f),
+                              );
+                            } else if (firmada &&  [1, 2, 3].contains(estado)){
+                              icono = IconButton(
+                                icon: Icon(Icons.refresh, color: Colors.orange),
+                                tooltip: 'Actualizar estado',
+                                onPressed: () => actualizarEstadoFactura(f),
+                              );
+                            } else if (estado == 5 || estado == 6) {
+                              icono = IconButton(
+                                icon: Icon(Icons.close, color: Colors.red),
+                                tooltip: 'Ver motivo de rechazo',
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('⚠️ La factura fue rechazada o devuelta por el SRI')),
+                                  );
+                                },
+                              );
+                            }
 
-        return Row(
-          children: [
-            if (icono != null) icono,
-            SizedBox(width: 4),
-            Text(
-              estadoDocumentoDescripcion[estado] ?? 'Desconocido',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        );
-      },
-    ),
-    if (f['firmado'] == 1 && f['id_estado_documento'] == 4)
-      IconButton(
-        icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
-        tooltip: 'Descargar RIDE',
-        onPressed: () => descargarRide(f),
-      ),
-  ],
-),
+                            return Row(
+                              children: [
+                                if (icono != null) icono,
+                                SizedBox(width: 4),
+                                Text(
+                                  estadoDocumentoDescripcion[estado] ?? 'Desconocido',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        if (f['firmado'] == 1 && f['id_estado_documento'] == 4)
+                          IconButton(
+                            icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
+                            tooltip: 'Descargar RIDE',
+                            onPressed: () => descargarRide(f),
+                          ),
+                      ],
+                    ),
                     ),
                   );
                 },
