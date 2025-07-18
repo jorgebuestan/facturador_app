@@ -47,6 +47,22 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
     setState(() => facturas = result);
   }
 
+  Future<Map<String, dynamic>?> obtenerProductoDesdeSQLite(int idProducto) async {
+    final db = await DatabaseHelper.database; // NOT .instance
+    final result = await db.query(
+      'productos',
+      where: 'id = ?',
+      whereArgs: [idProducto],
+      limit: 1,
+    );
+    if (result.isEmpty) {
+    print('Producto no encontrado: ID $idProducto');
+      return null;
+    }
+    print('Producto encontrado: ${result.first}');
+    return result.isNotEmpty ? result.first : null;
+  }
+
   Future<void> mostrarDetalleFactura(int idFactura) async {
     final db = await DatabaseHelper.database;
     final detalleLocal = await db.query(
@@ -96,6 +112,10 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
               'numero_secuencial': f['secuencia'],
             }),
           );
+
+          print('STATUS CODE: ${response.statusCode}');
+          print('BODY: ${response.body}');
+          print('HEADERS: ${response.headers}');
 
           if (response.statusCode == 200) {
             final data = jsonDecode(response.body);
@@ -158,23 +178,32 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
                         return Card(
                           margin: EdgeInsets.symmetric(vertical: 6),
                           elevation: 3,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  (item['descripcion_producto']?.toString() ?? '').toUpperCase(),
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          child: FutureBuilder<Map<String, dynamic>?>(
+                            future: obtenerProductoDesdeSQLite(item['id_producto']),
+                            builder: (context, snapshot) {
+                              final descripcion = snapshot.data?['descripcion_producto']?.toString().trim().isNotEmpty == true
+                            ? snapshot.data!['descripcion_producto']
+                            : snapshot.data?['descripcion']?.toString() ?? 'Producto #${item['id_producto']}';
+
+                              return Padding(
+                                padding: const EdgeInsets.all(12.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      descripcion.toUpperCase(),
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                    ),
+                                    SizedBox(height: 6),
+                                    buildRow('Cantidad:', '${item['cantidad_producto']}'),
+                                    buildRow('Precio:', '\$${item['precio_individual']}'),
+                                    buildRow('Descuento:', '\$${item['descuento']}'),
+                                    buildRow('IVA:', '\$${item['valor_iva']}'),
+                                    buildRow('Subtotal:', '\$${item['subtotal']}'),
+                                  ],
                                 ),
-                                SizedBox(height: 6),
-                                buildRow('Cantidad:', '${item['cantidad_producto']}'),
-                                buildRow('Precio:', '\$${item['precio_individual']}'),
-                                buildRow('Descuento:', '\$${item['descuento']}'),
-                                buildRow('IVA:', '\$${item['valor_iva']}'),
-                                buildRow('Subtotal:', '\$${item['subtotal']}'),
-                              ],
-                            ),
+                              );
+                            },
                           ),
                         );
                       }).toList(),

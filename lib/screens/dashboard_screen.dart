@@ -320,7 +320,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         children: [
                           dashboardButton(context, 'Nueva Factura', 'assets/images/nueva_factura.png'),
                           dashboardButton(context, 'Registros', 'assets/images/registros.png'),
-                          //dashboardButton(context, 'Nota de Crédito', 'assets/images/nota_credito.png'),
+                          dashboardButton(context, 'Nueva Nota de Crédito', 'assets/images/nota_credito.png'),
                           //dashboardButton(context, 'Guía de Remisión', 'assets/images/guia_remision.png'),
                           //dashboardButton(context, 'No Autorizados', 'assets/images/no_autorizados.png'),
                           //dashboardButton(context, 'Reportes', 'assets/images/reportes.png'),
@@ -341,17 +341,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget dashboardButton(BuildContext context, String title, String imageAsset) {
     return ElevatedButton(
       onPressed: () {
-        if (title == 'Nueva Factura') {
-          Navigator.pushNamed(context, '/factura');
-        } else if (title == 'Registros') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => NuevoRegistroScreen()),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Funcionalidad "$title" aún no implementada')),
-          );
+        switch (title) {
+          case 'Nueva Factura':
+            Navigator.pushNamed(context, '/factura');
+            break;
+
+          case 'Registros':
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => NuevoRegistroScreen()),
+            );
+            break;
+
+          case 'Nueva Nota de Crédito':
+            Navigator.pushNamed(context, '/notaCredito');
+            break;
+
+          default:
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Funcionalidad "$title" aún no implementada')),
+            );
         }
       },
       style: ElevatedButton.styleFrom(
