@@ -68,6 +68,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _mostrarDialogoSinTransacciones() {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // evita cerrar al tocar fuera
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
+              SizedBox(width: 8),
+              Text("Sin Transacciones"),
+            ],
+          ),
+          content: Text(
+            "No tienes transacciones disponibles para emitir facturas o notas de crédito.",
+            style: TextStyle(fontSize: 15),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Cierra el diálogo
+              },
+              child: Text("Entendido"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     double porcentajeConsumido = (transaccionesTotales == 0)
@@ -307,24 +340,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                     ),
-                    SizedBox(height: 10),
+                    SizedBox(height: 10), 
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: GridView.count(
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.3,
-                        children: [
-                          dashboardButton(context, 'Nueva Factura', 'assets/images/nueva_factura.png'),
-                          dashboardButton(context, 'Registros', 'assets/images/registros.png'),
-                          dashboardButton(context, 'Nueva Nota de Crédito', 'assets/images/nota_credito.png'),
-                          //dashboardButton(context, 'Guía de Remisión', 'assets/images/guia_remision.png'),
-                          //dashboardButton(context, 'No Autorizados', 'assets/images/no_autorizados.png'),
-                          //dashboardButton(context, 'Reportes', 'assets/images/reportes.png'),
-                        ],
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          return GridView.count(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 1.2,
+                            shrinkWrap: true,
+                            physics: NeverScrollableScrollPhysics(),
+                            children: [
+                              dashboardButton(context, 'Nueva Factura', 'assets/images/nueva_factura.png'),
+                              dashboardButton(context, 'Registros', 'assets/images/registros.png'),
+                              dashboardButton(context, 'Nueva Nota de Crédito', 'assets/images/nota_credito.png'),
+                              //dashboardButton(context, 'Guía de Remisión', 'assets/images/guia_remision.png'),
+                              //dashboardButton(context, 'No Autorizados', 'assets/images/no_autorizados.png'),
+                              //dashboardButton(context, 'Reportes', 'assets/images/reportes.png'),
+                            ],
+                          );
+                        },
                       ),
                     ),
                     SizedBox(height: 20),
@@ -339,24 +376,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget dashboardButton(BuildContext context, String title, String imageAsset) {
+    bool bloqueado = (title == 'Nueva Factura' || title == 'Nueva Nota de Crédito') &&
+                    transaccionesDisponibles <= 0;
+
     return ElevatedButton(
       onPressed: () {
+        if (bloqueado) {
+          _mostrarDialogoSinTransacciones();
+          return;
+        }
+
         switch (title) {
           case 'Nueva Factura':
             Navigator.pushNamed(context, '/factura');
             break;
-
           case 'Registros':
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => NuevoRegistroScreen()),
-            );
+            Navigator.push(context,
+                MaterialPageRoute(builder: (context) => NuevoRegistroScreen()));
             break;
-
           case 'Nueva Nota de Crédito':
             Navigator.pushNamed(context, '/notaCredito');
             break;
-
           default:
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Funcionalidad "$title" aún no implementada')),
@@ -364,28 +404,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
       },
       style: ElevatedButton.styleFrom(
-        backgroundColor: Color(0xFFE8F1FA),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        backgroundColor: bloqueado ? Colors.grey[300] : Color(0xFFE8F1FA),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: EdgeInsets.all(12),
         elevation: 0,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset(
-            imageAsset,
-            width: 60,
-            height: 60,
-          ),
-          SizedBox(height: 10),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFF090452),
-              fontWeight: FontWeight.bold,
+          Image.asset(imageAsset, width: 50, height: 50),
+          SizedBox(height: 8),
+          Flexible(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: bloqueado ? Colors.grey : Color(0xFF090452),
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

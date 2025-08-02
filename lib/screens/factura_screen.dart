@@ -5,6 +5,13 @@ import '../models/producto.dart';
 import '../widgets/cliente_modal.dart';
 import '../widgets/editar_producto_modal.dart';
 import 'listado_facturas.dart';
+   
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:facturador_app/config.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:open_file/open_file.dart';
 
 class FacturaScreen extends StatefulWidget {
   @override
@@ -21,6 +28,17 @@ class _FacturaScreenState extends State<FacturaScreen> {
   int? formaPagoSeleccionadaId;
   DateTime fechaFactura = DateTime.now();
   late TextEditingController observacionesController;
+
+  List<Map<String, dynamic>> facturas = [];
+    final Map<int, String> estadoDocumentoDescripcion = {
+    1: 'PENDIENTE',
+    2: 'EN PROCESO SRI',
+    3: 'ENVIADA SRI',
+    4: 'AUTORIZADA',
+    5: 'DEVUELTA',
+    6: 'RECHAZADA',
+    7: 'ANULADA',
+  };
 
   @override
   void initState() {
@@ -58,17 +76,44 @@ class _FacturaScreenState extends State<FacturaScreen> {
 
     setState(() {
       puntosCombinados = puntos;
+      puntoSeleccionadoId = puntos.isNotEmpty
+          ? int.tryParse(puntos.first['id'].toString())
+          : null;
     });
   }
 
   Future<void> cargarFormasPago() async {
-    final db = await DatabaseHelper.database;
-    final result = await db.query('formas_pago');
-    print("Formas de pago encontradas: $result"); // 👈 Agrega esto
-    setState(() {
-      formasPago = result;
-    });
+  final db = await DatabaseHelper.database;
+  final result = await db.query('formas_pago');
+  print("Formas de pago encontradas: $result");
+
+  Map<String, Object?>? formaDefault;
+
+  try {
+    // Buscar la opción que contenga 'SIN UTILIZACIÓN' en la descripción
+    formaDefault = result.firstWhere(
+      (f) => f['descripcion']
+          .toString()
+          .toUpperCase()
+          .contains('SIN UTILIZACIÓN'),
+    );
+  } catch (e) {
+    formaDefault = null;
   }
+
+  setState(() {
+    formasPago = result;
+
+    // Si encuentra la opción por defecto, la selecciona. Si no, toma la primera.
+    if (formaDefault != null) {
+      formaPagoSeleccionadaId = int.tryParse(formaDefault['id'].toString());
+    } else if (result.isNotEmpty) {
+      formaPagoSeleccionadaId = int.tryParse(result.first['id'].toString());
+    } else {
+      formaPagoSeleccionadaId = null;
+    }
+  });
+}
 
   void agregarProducto(Producto producto) {
     setState(() => productos.add(producto));
@@ -145,6 +190,19 @@ class _FacturaScreenState extends State<FacturaScreen> {
         SnackBar(content: Text('Factura guardada localmente')),
       );
 
+      // ✅ Obtener la factura recién creada para enviarla
+      final factura = await db.query(
+        'facturas',
+        where: 'id = ?',
+        whereArgs: [facturaId],
+        limit: 1,
+      );
+
+      if (factura.isNotEmpty) {
+        await enviarFacturaAlSRI(factura.first); // 👈 Envío automático
+      }
+
+
       // Limpiar campos
       setState(() {
         productos.clear();
@@ -152,11 +210,8 @@ class _FacturaScreenState extends State<FacturaScreen> {
         formaPagoSeleccionadaId = null;
       });
 
-      // Navegar a listado de facturas
-      /*Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => ListadoFacturasScreen()),
-      );+*/
+
+       
 
       Navigator.pushReplacement(
         context,
@@ -169,6 +224,373 @@ class _FacturaScreenState extends State<FacturaScreen> {
       );
     }
   }
+
+  double getIVA(double base, double porcentaje) {
+    return double.parse((base * porcentaje).toStringAsFixed(2));
+  }
+
+  double getPorcentajeIVA(int idCantidadIva) {
+    switch (idCantidadIva) {
+      case 1: return 0.0;
+      case 2: return 0.12;
+      case 3: return 0.14;
+      case 4: return 0.15;
+      case 5: return 0.05;
+      case 6: return 0.00;
+      case 7: return 0.00;
+      case 8: return 0.08;
+      case 9: return 0.13;
+      default: return 0.0;
+    }
+  }
+
+  double redondearPHP(double valor) {
+    return (valor * 100).round() / 100;
+  }
+
+
+  Future<void> enviarFacturaAlSRI(Map<String, dynamic> factura) async {
+    final db = await DatabaseHelper.database;
+    final authData = await db.query('auth', limit: 1);
+    final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
+    final token = authData.isNotEmpty ? authData.first['token'] : null;
+
+    final detalles = await db.query('facturas_detalle', where: 'id_factura = ?', whereArgs: [factura['id']]);
+    if (ruc == null || token == null || detalles.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo enviar: datos incompletos')),
+      );
+      return;
+    }
+
+    final productos = detalles.map((d) {
+      final precio = double.tryParse(d['precio_individual'].toString()) ?? 0.0;
+      final cantidad = double.tryParse(d['cantidad_producto'].toString()) ?? 0.0;
+      final descuento = double.tryParse(d['descuento'].toString()) ?? 0.0;
+      final idIva = int.tryParse(d['id_cantidad_iva'].toString()) ?? 1;
+
+      final porcentajeIva = getPorcentajeIVA(idIva);
+      final base = precio * cantidad;
+      final iva = redondearPHP(base * porcentajeIva);
+      final total = redondearPHP(base + iva - descuento);
+
+      return {
+        'id': d['id_producto'],
+        'cantidad': cantidad,
+        'precio': precio,
+        'total_iva': porcentajeIva,
+        'precio_total': total,
+        'descuento': descuento,
+        'descripcion_adicional': '',
+        'id_cantidad_iva': idIva,
+      };
+    }).toList();
+      
+    final fechaFormateada = DateTime.parse(factura['fecha_factura']).toIso8601String().split('T').first;
+
+    final cliente = await db.query(
+      'clientes',
+      where: 'id = ?',
+      whereArgs: [factura['id_cliente']],
+      limit: 1,
+    );
+
+    final documentoCliente = cliente.isNotEmpty ? cliente.first['documento'] : null;
+
+    if (documentoCliente == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('❌ No se encontró documento del cliente.')),
+      );
+      return;
+    }
+
+    final body = {
+      'ruc': ruc,
+      'documento_cliente': documentoCliente,
+      'numero_establecimiento': factura['numero_establecimiento'],
+      'numero_punto_venta': factura['numero_punto_venta'],
+      'fecha_emision': fechaFormateada,
+      'id_forma_pago': factura['id_forma_pago'],
+      'observaciones':  factura['observaciones'],
+      'productos': jsonEncode(productos),
+    };
+
+    /*ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Enviando factura al SRI...')),
+    );*/
+
+    mostrarDialogoCargando(context, "Enviando factura al SRI...");
+    
+ 
+
+    print('📤 Enviando body: ${jsonEncode(body)}');
+
+    final response = await http.post(
+      Uri.parse("${AppConfig.baseUrl}/api/movil/CrearFactura"),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token'
+      },
+      body: jsonEncode(body),
+    );
+    Navigator.pop(context);
+    print('📥 Respuesta CrearFactura: ${response.statusCode} => ${response.body}');
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['CodigoError'] == 200 && data['data']?['factura'] != null) {
+        final facturaCreada = data['data']['factura'];
+
+        await db.update('facturas', {
+          'autorizacion': facturaCreada['autorizacion'],
+          'secuencia': facturaCreada['secuencia'],
+        }, where: 'id = ?', whereArgs: [factura['id']]);
+
+        /*ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Factura enviada, procesando...')),
+        );*/
+
+        mostrarDialogoCargando(context, "Factura enviada, procesando..."); 
+        
+
+        final procesarBody = {
+          'ruc': ruc,
+          'numero_establecimiento': factura['numero_establecimiento'],
+          'numero_punto_venta': factura['numero_punto_venta'],
+          'numero_secuencial': facturaCreada['secuencia'],
+          'accion': 1,
+          'motivo_anulacion': 'Envío al SRI'
+        };
+
+        print('📤 Enviando ProcesarFactura: ${jsonEncode(procesarBody)}');
+
+        final procesarResponse = await http.post(
+          Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token'
+          },
+          body: jsonEncode(procesarBody),
+        );
+        Navigator.pop(context);
+        print('📥 Respuesta ProcesarFactura: ${procesarResponse.statusCode} => ${procesarResponse.body}');
+
+        if (procesarResponse.statusCode == 200) {
+          /*ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('✅ Factura firmada. Enviando al SRI...')),
+          );*/
+
+          mostrarDialogoCargando(context, "✅ Factura firmada. Enviando al SRI..."); 
+          
+
+          // Segundo envío con acción = 2
+          final segundaAccion = {
+            'ruc': ruc,
+            'numero_establecimiento': factura['numero_establecimiento'],
+            'numero_punto_venta': factura['numero_punto_venta'],
+            'numero_secuencial': facturaCreada['secuencia'],
+            'accion': 2,
+            'motivo_anulacion': 'Envío al SRI'
+          };
+
+          print('📤 Enviando segunda acción: ${jsonEncode(segundaAccion)}');
+
+          final segundaRespuesta = await http.post(
+            Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token'
+            },
+            body: jsonEncode(segundaAccion),
+          );
+          Navigator.pop(context);
+          print('📥 Respuesta segunda acción: ${segundaRespuesta.statusCode} => ${segundaRespuesta.body}');
+
+          if (segundaRespuesta.statusCode == 200) {
+
+            /*ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('✅ Factura enviada al SRI, actualizando estado...')),
+            );*/
+
+            mostrarDialogoCargando(context, "✅ Factura enviada al SRI, actualizando estado..."); 
+            
+
+            final detalleResponse = await http.post(
+              Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token'
+              },
+              body: jsonEncode({
+                'ruc': ruc,
+                'numero_establecimiento': factura['numero_establecimiento'],
+                'numero_punto_venta': factura['numero_punto_venta'],
+                'numero_secuencial': facturaCreada['secuencia'], // ✅ usar secuencia real creada
+              }),
+            );
+            Navigator.pop(context);
+            if (detalleResponse.statusCode == 200) {
+              final detalleData = jsonDecode(detalleResponse.body);
+              if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
+                final f = detalleData['message'];
+
+                await db.update('facturas', {
+                  'firmado': f['firmado'] ?? 0,
+                  'id_estado_documento': f['id_estado_documento'] ?? 0,
+                  'autorizacion': f['autorizacion'] ?? '',
+                  'updated_at': DateTime.now().toIso8601String(),
+                }, where: 'id = ?', whereArgs: [factura['id']]);
+
+                print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
+
+  
+
+                  // Obtener el usuario actual de la tabla auth
+                  print('🔍 Obteniendo usuario para actualizar transacciones...');
+                  final authResult = await db.query('auth', limit: 1);
+
+                  if (authResult.isEmpty) {
+                    print('❌ auth vacío. No hay usuario en SQLite para actualizar.');
+                    return;
+                  }
+
+                  final user = authResult.first;
+                  final ruc = user['ruc'];
+                  final token = user['token'];
+                  print('🧾 Usuario encontrado. RUC: $ruc');
+
+                  try {
+                    final uri = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerTransacciones");
+                    print('📤 Enviando a ObtenerTransacciones...');
+
+                    final response = await http.post(
+                      uri,
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer $token',
+                      },
+                      body: jsonEncode({'ruc': ruc}),
+                    );
+
+                    print('📥 Respuesta ObtenerTransacciones: ${response.statusCode} => ${response.body}');
+
+                    if (response.statusCode == 200) {
+                      final data = jsonDecode(response.body);
+
+                      final transaccionesDisponibles = data['transacciones_disponibles'];
+                      final transaccionesTotales = data['transacciones_totales'];
+                      final transaccionesConsumidas = data['transacciones_consumidas'];
+
+                      print('🔢 Transacciones recibidas: disponibles=$transaccionesDisponibles, totales=$transaccionesTotales, consumidas=$transaccionesConsumidas');
+
+                      final result = await db.update(
+                        'auth',
+                        {
+                          'transacciones_disponibles': transaccionesDisponibles,
+                          'transacciones_totales': transaccionesTotales,
+                          'transacciones_consumidas': transaccionesConsumidas,
+                        },
+                        where: 'id = ?',
+                        whereArgs: [user['id']],
+                      );
+
+                      print('🟢 auth actualizado. Filas afectadas: $result');
+                    } else {
+                      print('❌ Error HTTP en ObtenerTransacciones: ${response.statusCode}');
+                      print('➡️ Cuerpo: ${response.body}');
+                    }
+                  } catch (e) {
+                    print('❌ Excepción al llamar a ObtenerTransacciones: $e');
+                  }
+    
+
+                final estadoDesc = estadoDocumentoDescripcion[f['id_estado_documento']] ?? 'Desconocido';
+                print('✅ Estado actualizado: $estadoDesc');
+                /*ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('✅ Estado actualizado: $estadoDesc')),
+                );*/
+
+                mostrarDialogoCargando(context, "✅ Estado actualizado de la Factura: $estadoDesc"); 
+                Navigator.pop(context);
+  
+              } else {
+                print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
+              }
+            } else {
+              print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
+            }
+
+            if (detalleResponse.statusCode == 200) {
+              final detalleData = jsonDecode(detalleResponse.body);
+              if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
+                final f = detalleData['message'];
+
+                await db.update('facturas', {
+                  'firmado': f['firmado'] ?? 0,
+                  'id_estado_documento': f['id_estado_documento'] ?? 0,
+                  'autorizacion': f['autorizacion'] ?? '',
+                  'updated_at': DateTime.now().toIso8601String(),
+                }, where: 'id = ?', whereArgs: [factura['id']]);
+
+                print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
+              } else {
+                print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
+              }
+            } else {
+              print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
+            }
+  
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('⚠️ Hubo un problema al enviar la factura al SRI')),
+            );
+          }
+  
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('❌ Error al procesar factura.')),
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('❌ Error al crear factura: ${data['DescripcionError']}')),
+        );
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
+      );
+    }
+  }
+
+void mostrarDialogoCargando(BuildContext context, String mensaje) {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (BuildContext context) {
+      return WillPopScope(
+        onWillPop: () async => false,
+        child: Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                const SizedBox(width: 20),
+                Expanded(child: Text(mensaje)),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
 
   void mostrarDesgloseFactura() {
   // Agrupar IVA por porcentaje (excluyendo IVA 0%)
@@ -262,7 +684,7 @@ class _FacturaScreenState extends State<FacturaScreen> {
               SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 value: formaPagoSeleccionadaId,
-                decoration: InputDecoration(labelText: 'Forma de Pago'),
+                decoration: InputDecoration(labelText: 'Forma de Pago', border: OutlineInputBorder(), ),
                 isExpanded: true, // importante para evitar overflow
                 selectedItemBuilder: (context) {
                   return formasPago.map((f) {

@@ -11,8 +11,66 @@ import '../helpers/auth_helper.dart';
 import '../screens/notacredito_screen.dart'; 
 import '../screens/listado_notascredito.dart';
 
-class DrawerMenu extends StatelessWidget {
+class DrawerMenu extends StatefulWidget {
   const DrawerMenu({super.key});
+
+  @override
+  _DrawerMenuState createState() => _DrawerMenuState();
+}
+
+class _DrawerMenuState extends State<DrawerMenu> {
+  int transaccionesDisponibles = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAuthData();
+  }
+
+  Future<void> _loadAuthData() async {
+    final db = await DatabaseHelper.database;
+    final auth = await db.query('auth', limit: 1);
+    if (auth.isNotEmpty) {
+      setState(() {
+        transaccionesDisponibles = auth.first['transacciones_disponibles'] is int
+            ? auth.first['transacciones_disponibles'] as int
+            : int.tryParse(auth.first['transacciones_disponibles']?.toString() ?? '0') ?? 0;
+      });
+    }
+  }
+
+  void _mostrarDialogoBloqueado(BuildContext context) {
+  showDialog(
+    context: context,
+    barrierDismissible: false, // evita cerrar al tocar fuera del cuadro
+    builder: (BuildContext context) {
+      return AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
+            SizedBox(width: 8),
+            Text("Sin Transacciones"),
+          ],
+        ),
+        content: Text(
+          "No tienes transacciones disponibles para emitir facturas o notas de crédito.",
+          style: TextStyle(fontSize: 15),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop(); // Cierra el diálogo
+            },
+            child: Text("Entendido"),
+          ),
+        ],
+      );
+    },
+  );
+}
 
   Future<void> _logout(BuildContext context) async {
     final db = await DatabaseHelper.database;
@@ -23,7 +81,7 @@ class DrawerMenu extends StatelessWidget {
     await db.delete('establecimientos');
     await db.delete('puntos_venta');
     
-    // 1. Obtener IDs de facturas con secuencia válida (las que se van a eliminar)
+    // 1. Obtener IDs de facturas con secuencia válida
     final facturasConSecuencia = await db.query(
       'facturas',
       columns: ['id'],
@@ -201,6 +259,10 @@ class DrawerMenu extends StatelessWidget {
                 leading: Icon(Icons.add),
                 title: Text('Nueva factura', style: TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () {
+                  if (transaccionesDisponibles <= 0) {
+                    _mostrarDialogoBloqueado(context);
+                    return;
+                  }
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (context) => FacturaScreen()),
@@ -227,6 +289,10 @@ class DrawerMenu extends StatelessWidget {
                 leading: Icon(Icons.add),
                 title: Text('Nueva Nota de crédito', style: TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () {
+                  if (transaccionesDisponibles <= 0) {
+                    _mostrarDialogoBloqueado(context);
+                    return;
+                  }
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (context) => NotaCreditoScreen()),
@@ -245,21 +311,6 @@ class DrawerMenu extends StatelessWidget {
               ),
             ],
           ),
-          /*ListTile(
-            leading: Icon(Icons.note),
-            title: Text('Notas de Crédito', style: TextStyle(fontWeight: FontWeight.bold)),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: Icon(Icons.local_shipping),
-            title: Text('Guías de remisión', style: TextStyle(fontWeight: FontWeight.bold)),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: Icon(Icons.bar_chart),
-            title: Text('Reportes', style: TextStyle(fontWeight: FontWeight.bold)),
-            onTap: () {},
-          ),*/
           Divider(),
           ListTile(
             leading: Icon(Icons.sync),

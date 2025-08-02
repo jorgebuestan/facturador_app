@@ -65,7 +65,7 @@ Future<Producto?> mostrarEditarProductoModal(
                   TextField(
                     controller: cantidadController,
                     decoration: InputDecoration(labelText: 'Cantidad'),
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.numberWithOptions(decimal: true), 
                     inputFormatters: [DecimalPointInputFormatter()],
                     onChanged: (_) => setState(() {}),
                   ),

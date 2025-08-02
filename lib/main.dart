@@ -5,6 +5,7 @@ import 'screens/factura_screen.dart';
 import 'screens/notacredito_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'; 
 import 'helpers/DatabaseHelper.dart';
+import 'observers/global_navigator_observer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized(); 
@@ -30,6 +31,8 @@ class FacPlusApp extends StatelessWidget {
         Locale('en', 'US'), // inglés (opcional)
       ],
       locale: Locale('es', 'ES'), // Fuerza el idioma a español
+
+      navigatorObservers: [GlobalNavigatorObserver()],
 
       onGenerateRoute: (settings) {
         switch (settings.name) {

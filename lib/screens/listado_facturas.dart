@@ -33,19 +33,23 @@ class _ListadoFacturasScreenState extends State<ListadoFacturasScreen> {
   }
 
   Future<void> cargarFacturas() async {
-    final db = await DatabaseHelper.database;
-    final result = await db.rawQuery('''
-      SELECT f.*, 
-            CASE 
-              WHEN c.id_tipo_documento = 2 THEN c.razon_social 
-              ELSE (c.nombres || ' ' || c.apellidos)
-            END AS nombre_cliente
-      FROM facturas f
-      LEFT JOIN clientes c ON c.id = f.id_cliente
-      ORDER BY f.fecha_factura DESC
-    ''');
-    setState(() => facturas = result);
-  }
+  final db = await DatabaseHelper.database;
+  final result = await db.rawQuery('''
+    SELECT f.*, 
+          CASE 
+            WHEN c.id_tipo_documento = 2 THEN c.razon_social 
+            ELSE (c.nombres || ' ' || c.apellidos)
+          END AS nombre_cliente
+    FROM facturas f
+    LEFT JOIN clientes c ON c.id = f.id_cliente
+    ORDER BY 
+      DATE(f.fecha_factura) DESC,
+      CAST(f.numero_establecimiento AS INTEGER) DESC,
+      CAST(f.numero_punto_venta AS INTEGER) DESC,
+      CAST(f.secuencia AS INTEGER) DESC
+  ''');
+  setState(() => facturas = result);
+}
 
   Future<Map<String, dynamic>?> obtenerProductoDesdeSQLite(int idProducto) async {
     final db = await DatabaseHelper.database; // NOT .instance
@@ -314,7 +318,7 @@ double redondearPHP(double valor) {
   return (valor * 100).round() / 100;
 }
 
-  Future<void> enviarFacturaAlSRI(Map<String, dynamic> factura) async {
+Future<void> enviarFacturaAlSRI(Map<String, dynamic> factura) async {
   final db = await DatabaseHelper.database;
   final authData = await db.query('auth', limit: 1);
   final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
@@ -462,52 +466,115 @@ double redondearPHP(double valor) {
         print('📥 Respuesta segunda acción: ${segundaRespuesta.statusCode} => ${segundaRespuesta.body}');
 
         if (segundaRespuesta.statusCode == 200) {
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('✅ Factura enviada al SRI, actualizando estado...')),
           );
 
           final detalleResponse = await http.post(
-  Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
-  headers: {
-    'Content-Type': 'application/json',
-    'Authorization': 'Bearer $token'
-  },
-  body: jsonEncode({
-    'ruc': ruc,
-    'numero_establecimiento': factura['numero_establecimiento'],
-    'numero_punto_venta': factura['numero_punto_venta'],
-    'numero_secuencial': facturaCreada['secuencia'], // ✅ usar secuencia real creada
-  }),
-);
+            Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token'
+            },
+            body: jsonEncode({
+              'ruc': ruc,
+              'numero_establecimiento': factura['numero_establecimiento'],
+              'numero_punto_venta': factura['numero_punto_venta'],
+              'numero_secuencial': facturaCreada['secuencia'], // ✅ usar secuencia real creada
+            }),
+          );
 
-if (detalleResponse.statusCode == 200) {
-  final detalleData = jsonDecode(detalleResponse.body);
-  if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
-    final f = detalleData['message'];
+          if (detalleResponse.statusCode == 200) {
+            final detalleData = jsonDecode(detalleResponse.body);
+            if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
+              final f = detalleData['message'];
 
-    await db.update('facturas', {
-      'firmado': f['firmado'] ?? 0,
-      'id_estado_documento': f['id_estado_documento'] ?? 0,
-      'autorizacion': f['autorizacion'] ?? '',
-      'updated_at': DateTime.now().toIso8601String(),
-    }, where: 'id = ?', whereArgs: [factura['id']]);
+              await db.update('facturas', {
+                'firmado': f['firmado'] ?? 0,
+                'id_estado_documento': f['id_estado_documento'] ?? 0,
+                'autorizacion': f['autorizacion'] ?? '',
+                'updated_at': DateTime.now().toIso8601String(),
+              }, where: 'id = ?', whereArgs: [factura['id']]);
 
-    print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
+              print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
 
-    // ✅ Refrescar la lista
-    await cargarFacturas();
+ 
 
-    // ✅ Notificar estado final
-    final estadoDesc = estadoDocumentoDescripcion[f['id_estado_documento']] ?? 'Desconocido';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('✅ Estado actualizado: $estadoDesc')),
-    );
-  } else {
-    print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
-  }
-} else {
-  print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
-}
+                // Obtener el usuario actual de la tabla auth
+                print('🔍 Obteniendo usuario para actualizar transacciones...');
+                final authResult = await db.query('auth', limit: 1);
+
+                if (authResult.isEmpty) {
+                  print('❌ auth vacío. No hay usuario en SQLite para actualizar.');
+                  return;
+                }
+
+                final user = authResult.first;
+                final ruc = user['ruc'];
+                final token = user['token'];
+                print('🧾 Usuario encontrado. RUC: $ruc');
+
+                try {
+                  final uri = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerTransacciones");
+                  print('📤 Enviando a ObtenerTransacciones...');
+
+                  final response = await http.post(
+                    uri,
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Authorization': 'Bearer $token',
+                    },
+                    body: jsonEncode({'ruc': ruc}),
+                  );
+
+                  print('📥 Respuesta ObtenerTransacciones: ${response.statusCode} => ${response.body}');
+
+                  if (response.statusCode == 200) {
+                    final data = jsonDecode(response.body);
+
+                    final transaccionesDisponibles = data['transacciones_disponibles'];
+                    final transaccionesTotales = data['transacciones_totales'];
+                    final transaccionesConsumidas = data['transacciones_consumidas'];
+
+                    print('🔢 Transacciones recibidas: disponibles=$transaccionesDisponibles, totales=$transaccionesTotales, consumidas=$transaccionesConsumidas');
+
+                    final result = await db.update(
+                      'auth',
+                      {
+                        'transacciones_disponibles': transaccionesDisponibles,
+                        'transacciones_totales': transaccionesTotales,
+                        'transacciones_consumidas': transaccionesConsumidas,
+                      },
+                      where: 'id = ?',
+                      whereArgs: [user['id']],
+                    );
+
+                    print('🟢 auth actualizado. Filas afectadas: $result');
+                  } else {
+                    print('❌ Error HTTP en ObtenerTransacciones: ${response.statusCode}');
+                    print('➡️ Cuerpo: ${response.body}');
+                  }
+                } catch (e) {
+                  print('❌ Excepción al llamar a ObtenerTransacciones: $e');
+                }
+  
+              // ✅ Refrescar la lista
+             print('🔁 Llamando a cargarFacturas()...');
+              await cargarFacturas();
+
+              final estadoDesc = estadoDocumentoDescripcion[f['id_estado_documento']] ?? 'Desconocido';
+              print('✅ Estado actualizado: $estadoDesc');
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('✅ Estado actualizado: $estadoDesc')),
+              );
+ 
+            } else {
+              print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
+            }
+          } else {
+            print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
+          }
 
           if (detalleResponse.statusCode == 200) {
             final detalleData = jsonDecode(detalleResponse.body);
@@ -746,7 +813,7 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Fecha: ${formatoFecha(f['fecha_factura'])}'),
-                          Text('Total: \$${f['total_cobrar']}'),
+                          Text('Total: \$${(f['total_cobrar'] as num).toStringAsFixed(2)}'),
                           if (f['secuencia'] != null && f['secuencia'].toString().isNotEmpty)
                             Text(
                               'N°: ${f['numero_establecimiento'].toString().padLeft(3, '0')}-'

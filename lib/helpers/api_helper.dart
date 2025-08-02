@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -21,55 +22,15 @@ class ApiResult {
 }
 
 class ApiHelper {
-  static Future<String?> _getValidTokenOrLogout(BuildContext context) async {
+  /// Obtiene el token almacenado sin validar caducidad local
+  static Future<String?> _getToken() async {
     final db = await DatabaseHelper.database;
     final result = await db.query('auth', limit: 1);
     if (result.isEmpty) return null;
-    final token = result.first['token'] as String;
-    final tokenTimestampStr = result.first['token_timestamp'] as String;
-    final tokenTimestamp = DateTime.tryParse(tokenTimestampStr);
-    if (tokenTimestamp == null) {
-      await db.delete('auth');
-      await db.delete('user');
-      await _showExpiredDialog(context);
-      return null;
-    }
-    final now = DateTime.now();
-    final expiry = tokenTimestamp.add(Duration(hours: 24));
-    if (now.isAfter(expiry)) {
-      await db.delete('auth');
-      await db.delete('user');
-      await _showExpiredDialog(context);
-      return null;
-    }
-    return token;
+    return result.first['token'] as String;
   }
 
-  static Future<void> _showExpiredDialog(BuildContext context) async {
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dContext) => AlertDialog(
-        title: Text("Sesión expirada"),
-        content: Text(
-          "Tu sesión ha expirado. Por favor, vuelve a iniciar sesión para continuar utilizando la aplicación.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dContext).pop();
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => WelcomeScreen()),
-                (route) => false,
-              );
-            },
-            child: Text("Aceptar"),
-          ),
-        ],
-      ),
-    );
-  }
-
+  /// Manejo centralizado de peticiones POST
   static Future<ApiResult> post(
     BuildContext context,
     String url, {
@@ -80,15 +41,16 @@ class ApiHelper {
   }) async {
     String? token;
     if (requireAuth) {
-      token = await _getValidTokenOrLogout(context);
+      token = await _getToken();
       if (token == null) {
         return ApiResult(
           success: false,
-          errorTitle: "Sesión expirada",
-          errorMessage: "Tu sesión ha expirado. Por favor, inicia sesión nuevamente.",
+          errorTitle: "Sin token",
+          errorMessage: "No se encontró un token válido. Por favor, inicia sesión nuevamente.",
         );
       }
     }
+
     final mergedHeaders = {
       'Content-Type': 'application/json',
       if (requireAuth) 'Authorization': 'Bearer $token',
@@ -103,6 +65,25 @@ class ApiHelper {
         encoding: encoding,
       );
 
+      // Manejo de error 401: redirigir al login y limpiar datos
+      if (response.statusCode == 401) {
+        final db = await DatabaseHelper.database;
+        await db.delete('auth');
+        await db.delete('user');
+        if (context.mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => WelcomeScreen()),
+            (route) => false,
+          );
+        }
+        return ApiResult(
+          success: false,
+          statusCode: response.statusCode,
+          errorTitle: "Sesión no válida",
+          errorMessage: "Debes iniciar sesión nuevamente.",
+        );
+      }
+
       if (response.statusCode == 200) {
         return ApiResult(
           success: true,
@@ -115,7 +96,6 @@ class ApiHelper {
           final error = jsonDecode(response.body);
           String? errorMsg;
           if (error["message"] is Map) {
-            // Convierte el mapa de errores en un string legible
             errorMsg = (error["message"] as Map).entries
                 .map((e) => "${e.key}: ${(e.value is List && e.value.isNotEmpty) ? e.value[0] : e.value}")
                 .join('\n');
