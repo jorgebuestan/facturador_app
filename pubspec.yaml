@@ -1,7 +1,7 @@
 name: facturador_app
 description: "FacPlus by Pulsotek"
 publish_to: 'none'
-version: 0.1.1+18
+version: 7.1.1+2
 
 environment:
   sdk: ^3.7.2
@@ -23,7 +23,7 @@ dependencies:
   flutter_launcher_icons: ^0.13.1
   flutter_pdfview: ^1.2.7
   share_plus: ^7.2.1
-  intl: ^0.19.0
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
@@ -38,4 +38,5 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
+  remove_alpha_ios: true
   image_path: "assets/icono_app.png"
