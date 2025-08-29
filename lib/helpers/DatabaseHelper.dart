@@ -17,7 +17,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2, // Aumenta esto cada vez que agregues/modifiques tablas
+      version: 3, // Aumenta esto cada vez que agregues/modifiques tablas
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -233,6 +233,7 @@ class DatabaseHelper {
           autorizacion TEXT,
           fecha_factura TEXT,
           observaciones TEXT,
+          is_api INTEGER NOT NULL DEFAULT 0,
           created_at TEXT,
           updated_at TEXT
         )
@@ -343,6 +344,17 @@ class DatabaseHelper {
           updated_at TEXT
         )
       ''');
+    }
+
+    if (oldVersion < 3) {
+      final res = await db.rawQuery('PRAGMA table_info(facturas)');
+      final hasIsApi = res.any((row) =>
+          (row['name'] as String).toLowerCase() == 'is_api');
+      if (!hasIsApi) {
+        await db.execute(
+          "ALTER TABLE facturas ADD COLUMN is_api INTEGER NOT NULL DEFAULT 0"
+        );
+      }
     }
   }
 
@@ -721,6 +733,18 @@ class DatabaseHelper {
       return result.first['id'] as int?;
     }
     return null;
+  }
+ 
+
+  /// Verifica si la columna existe (compatible con SQLite amplio)
+  Future<bool> _columnExists(Database db, String table, String column) async {
+    final res = await db.rawQuery('PRAGMA table_info($table)');
+    for (final row in res) {
+      if ((row['name'] as String).toLowerCase() == column.toLowerCase()) {
+        return true;
+      }
+    }
+    return false;
   }
 }
 

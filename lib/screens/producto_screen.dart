@@ -271,10 +271,18 @@ class _ProductoScreenState extends State<ProductoScreen> {
       body: jsonEncode(body),
     );
 
+    debugPrint("Response API producto: ${result.toString()}");
+    debugPrint("API data: ${result.data}");
+
     if (result.success) {
       // Guardar/Actualizar en SQLite
+      final Map<String, dynamic> data = (result.data as Map).cast<String, dynamic>();
+      final Map<String, dynamic> msg  = (data['message'] as Map).cast<String, dynamic>();
+      final int serverId = (msg['id'] as num).toInt();
+
       final db = await DatabaseHelper.database;
       Map<String, dynamic> productoSqlite = {
+        "id": serverId, 
         "id_tipo_producto": _selectedTipoProducto,
         "descripcion": _nombreController.text.trim(),
         "codigo": _codigoController.text.trim(),
