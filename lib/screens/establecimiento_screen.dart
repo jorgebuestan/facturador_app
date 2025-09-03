@@ -28,12 +28,12 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
 
   int? _selectedProvinciaId;
   int? _selectedCantonId;
-  String? _selectedActividadId;
+  //String? _selectedActividadId;
   List<Map<String, dynamic>> _provincias = [];
   List<Map<String, dynamic>> _cantones = [];
   List<Map<String, dynamic>> _actividadesSugeridas = [];
   bool _loadingProvincias = true;
-  bool _loadingActividades = false;
+  //bool _loadingActividades = false;
 
   @override
   void initState() {
@@ -55,7 +55,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
     _selectedCantonId = est['id_canton'];
 
     // Buscar actividad económica por id en tabla actividades_economicas
-    int? actividadId = est['id_actividad_economica'];
+    //int? actividadId = est['id_actividad_economica'];
     /*if (actividadId != null) {
       final db = await DatabaseHelper.database;
       final result = await db.query(
@@ -75,7 +75,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       _selectedActividadId = null;
       _actividadController.text = '';
     }*/
-    _selectedActividadId = null;
+    //_selectedActividadId = null;
     _actividadController.text = '';
 
     // Cargar cantones si corresponde
@@ -123,7 +123,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
     }
   }
 
-  Future<void> _searchActividades(String query) async {
+  /*Future<void> _searchActividades(String query) async {
     if (query.length < 3) {
       setState(() {
         _actividadesSugeridas = [];
@@ -131,7 +131,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       return;
     }
 
-    setState(() => _loadingActividades = true);
+    //setState(() => _loadingActividades = true);
     final db = await DatabaseHelper.database;
     final results = await db.query(
       'actividades_economicas',
@@ -141,9 +141,9 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
     );
     setState(() {
       _actividadesSugeridas = results;
-      _loadingActividades = false;
+      //_loadingActividades = false;
     });
-  }
+  }*/
 
   void _clearFields() {
     setState(() {
@@ -156,7 +156,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
       _emailController.clear();
       _selectedProvinciaId = null;
       _selectedCantonId = null;
-      _selectedActividadId = null;
+      //_selectedActividadId = null;
       _cantones = [];
       _actividadesSugeridas = [];
     });
@@ -538,7 +538,7 @@ class _EstablecimientoScreenState extends State<EstablecimientoScreen> {
                             subtitle: Text(actividad['codigo']),
                             onTap: () {
                               setState(() {
-                                _selectedActividadId = actividad['id'].toString();
+                                //_selectedActividadId = actividad['id'].toString();
                                 _actividadController.text = actividad['descripcion'];
                                 _actividadesSugeridas = [];
                               });

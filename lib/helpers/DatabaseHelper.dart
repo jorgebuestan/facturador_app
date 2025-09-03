@@ -734,18 +734,7 @@ class DatabaseHelper {
     }
     return null;
   }
- 
-
-  /// Verifica si la columna existe (compatible con SQLite amplio)
-  Future<bool> _columnExists(Database db, String table, String column) async {
-    final res = await db.rawQuery('PRAGMA table_info($table)');
-    for (final row in res) {
-      if ((row['name'] as String).toLowerCase() == column.toLowerCase()) {
-        return true;
-      }
-    }
-    return false;
-  }
+  
 }
 
 

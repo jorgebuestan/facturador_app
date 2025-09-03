@@ -165,7 +165,7 @@ class SyncScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _obtenerActividadesEconomicas(BuildContext context) async {
+  /*Future<void> _obtenerActividadesEconomicas(BuildContext context) async {
     _mostrarDialogoCarga(context, "Sincronizando actividades económicas...");
     try {
       final db = await DatabaseHelper.database;
@@ -192,7 +192,7 @@ class SyncScreen extends StatelessWidget {
         SnackBar(content: Text("Error al sincronizar actividades económicas: $e")),
       );
     }
-  }
+  }*/
 
   Future<void> _obtenerProvincias(BuildContext context) async {
     _mostrarDialogoCarga(context, "Sincronizando provincias...");

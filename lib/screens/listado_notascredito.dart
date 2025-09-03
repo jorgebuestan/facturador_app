@@ -6,8 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:facturador_app/config.dart';
 import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:open_file/open_file.dart';
+import 'package:path_provider/path_provider.dart'; 
 
 class ListadoNotasCreditoScreen extends StatefulWidget {
   @override
@@ -719,8 +718,8 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
                 separatorBuilder: (_, __) => Divider(color: Colors.grey.shade300, height: 1),
                 itemBuilder: (_, i) {
                   final f = notas[i];
-                  final firmada = f['firmado'] == 1;
-                  final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
+                  //final firmada = f['firmado'] == 1;
+                  //final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
 
                   return Card(
                     margin: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -752,7 +751,7 @@ print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenSt
                           builder: (_) {
                             final estado = f['id_estado_documento'];
                             final firmada = f['firmado'] == 1;
-                            final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
+                            //final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
 
                             Widget? icono;
 

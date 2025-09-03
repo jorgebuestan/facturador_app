@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:open_file/open_file.dart';
+import 'dart:convert';   
 
 import '../config.dart';
 import '../helpers/DatabaseHelper.dart';
@@ -124,11 +121,11 @@ class _NotaCreditoScreenState extends State<NotaCreditoScreen> {
     try {
       print('🔄 Obteniendo detalle para factura ID: $idFactura');
       final db = await DatabaseHelper.database;
-    final detalleLocal = await db.query(
+    /*final detalleLocal = await db.query(
       'facturas_detalle',
       where: 'id_factura = ?',
       whereArgs: [idFactura],
-    );
+    );*/
     final factura = await db.query('facturas', where: 'id = ?', whereArgs: [idFactura], limit: 1); 
       final authData = await db.query('auth', limit: 1);
       final ruc = authData.first['ruc'];
@@ -166,7 +163,7 @@ class _NotaCreditoScreenState extends State<NotaCreditoScreen> {
             int idIva = item['id_cantidad_iva'] ?? 0;
             double porcentajeIva = 0.0;
             try {
-              final ivaRow = listaIvas.firstWhere((iva) => iva['id'] == idIva); 
+              //final ivaRow = listaIvas.firstWhere((iva) => iva['id'] == idIva); 
               porcentajeIva = getPorcentajeIVA(idIva);
             } catch (_) {}
             return Producto(
@@ -204,14 +201,14 @@ class _NotaCreditoScreenState extends State<NotaCreditoScreen> {
   });
   double get _totalPagar => _subtotal - _totalDescuento + _totalIva;
 
-  void _editarProducto(int index) async {
+  /*void _editarProducto(int index) async {
     Producto? editado = await mostrarEditarProductoModal(context, productosNota[index], listaIvas);
     if (editado != null) {
       setState(() {
         productosNota[index] = editado;
       });
     }
-  }
+  }*/
 
   double getPorcentajeIVA(int idCantidadIva) {
     switch (idCantidadIva) {

@@ -7,22 +7,22 @@ class SyncService {
   static Future<void> actualizarTransacciones() async {
     final db = await DatabaseHelper.database;
 
-    print('🔍 Obteniendo usuario para actualizar transacciones...');
+    //print('🔍 Obteniendo usuario para actualizar transacciones...');
     final authResult = await db.query('auth', limit: 1);
 
     if (authResult.isEmpty) {
-      print('❌ auth vacío. No hay usuario en SQLite para actualizar.');
+      //print('❌ auth vacío. No hay usuario en SQLite para actualizar.');
       return;
     }
 
     final user = authResult.first;
     final ruc = user['ruc'];
     final token = user['token'];
-    print('🧾 Usuario encontrado. RUC: $ruc');
+    //print('🧾 Usuario encontrado. RUC: $ruc');
 
     try {
       final uri = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerTransacciones");
-      print('📤 Enviando a ObtenerTransacciones...');
+      //print('📤 Enviando a ObtenerTransacciones...');
 
       final response = await http.post(
         uri,
@@ -33,7 +33,7 @@ class SyncService {
         body: jsonEncode({'ruc': ruc}),
       );
 
-      print('📥 Respuesta ObtenerTransacciones: ${response.statusCode} => ${response.body}');
+      //print('📥 Respuesta ObtenerTransacciones: ${response.statusCode} => ${response.body}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -42,9 +42,9 @@ class SyncService {
         final transaccionesTotales = data['transacciones_totales'];
         final transaccionesConsumidas = data['transacciones_consumidas'];
 
-        print('🔢 Transacciones recibidas: disponibles=$transaccionesDisponibles, totales=$transaccionesTotales, consumidas=$transaccionesConsumidas');
+        //print('🔢 Transacciones recibidas: disponibles=$transaccionesDisponibles, totales=$transaccionesTotales, consumidas=$transaccionesConsumidas');
 
-        final result = await db.update(
+        await db.update(
           'auth',
           {
             'transacciones_disponibles': transaccionesDisponibles,
@@ -55,13 +55,13 @@ class SyncService {
           whereArgs: [user['id']],
         );
 
-        print('🟢 auth actualizado. Filas afectadas: $result');
+        //print('🟢 auth actualizado. Filas afectadas: $result');
       } else {
-        print('❌ Error HTTP en ObtenerTransacciones: ${response.statusCode}');
-        print('➡️ Cuerpo: ${response.body}');
+        //print('❌ Error HTTP en ObtenerTransacciones: ${response.statusCode}');
+        //print('➡️ Cuerpo: ${response.body}');
       }
     } catch (e) {
-      print('❌ Excepción al llamar a ObtenerTransacciones: $e');
+      //print('❌ Excepción al llamar a ObtenerTransacciones: $e');
     }
   }
 }

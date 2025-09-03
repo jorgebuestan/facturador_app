@@ -6,8 +6,7 @@ import '../screens/nuevo_registro_screen.dart';
 import '../screens/factura_screen.dart'; 
 import '../screens/listado_facturas.dart';
 import '../screens/dashboard_screen.dart'; 
-import '../screens/perfil_screen.dart';  
-import '../helpers/auth_helper.dart';
+import '../screens/perfil_screen.dart';   
 import '../screens/notacredito_screen.dart'; 
 import '../screens/listado_notascredito.dart';
 
