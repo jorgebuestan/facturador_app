@@ -560,6 +560,7 @@ class DatabaseHelper {
           autorizacion TEXT,
           fecha_factura TEXT,
           observaciones TEXT,
+          is_api INTEGER NOT NULL DEFAULT 0,
           created_at TEXT,
           updated_at TEXT
         )
