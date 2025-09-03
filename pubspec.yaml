@@ -1,7 +1,7 @@
 name: facturador_app
 description: "FacPlus by Pulsotek"
 publish_to: 'none'
-version: 7.1.1+19
+version: 8.1.1+20
 
 environment:
   sdk: ^3.7.2
