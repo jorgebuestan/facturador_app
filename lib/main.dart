@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/factura_screen.dart';
 import 'screens/notacredito_screen.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'; 
-import 'helpers/DatabaseHelper.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';  
 import 'observers/global_navigator_observer.dart';
 
 void main() async {

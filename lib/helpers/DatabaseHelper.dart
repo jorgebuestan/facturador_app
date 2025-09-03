@@ -15,12 +15,28 @@ class DatabaseHelper {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filePath);
 
-    return await openDatabase(
+    final db = await openDatabase(
       path,
-      version: 3, // Aumenta esto cada vez que agregues/modifiques tablas
+      version: 4, // súbelo para forzar migración si ya hay installs
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
+
+    // 🔒 Red de seguridad: asegura que la tabla tenga is_api
+    await _ensureFacturasHasIsApi(db);
+
+    return db;
+  }
+
+  static Future _ensureFacturasHasIsApi(Database db) async {
+    final res = await db.rawQuery('PRAGMA table_info(facturas)');
+    final hasIsApi = res.any((row) =>
+        (row['name'] as String).toLowerCase() == 'is_api');
+    if (!hasIsApi) {
+      await db.execute(
+        "ALTER TABLE facturas ADD COLUMN is_api INTEGER NOT NULL DEFAULT 0"
+      );
+    }
   }
 
   // Se ejecuta solo una vez cuando la base es creada por primera vez
