@@ -1,8 +1,9 @@
-
+// lib/helpers/api_helper.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:facturador_app/helpers/DatabaseHelper.dart';
+
+import 'package:facturador_app/helpers/auth_storage.dart';
 import 'package:facturador_app/screens/welcome_screen.dart';
 
 class ApiResult {
@@ -22,12 +23,15 @@ class ApiResult {
 }
 
 class ApiHelper {
-  /// Obtiene el token almacenado sin validar caducidad local
+  /// Lee el token desde AuthStorage (sin SQLite)
   static Future<String?> _getToken() async {
-    final db = await DatabaseHelper.database;
-    final result = await db.query('auth', limit: 1);
-    if (result.isEmpty) return null;
-    return result.first['token'] as String;
+    try {
+      final token = await AuthStorage.readToken();
+      if (token == null || token.isEmpty) return null;
+      return token;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Manejo centralizado de peticiones POST
@@ -45,16 +49,17 @@ class ApiHelper {
       if (token == null) {
         return ApiResult(
           success: false,
-          errorTitle: "Sin token",
-          errorMessage: "No se encontró un token válido. Por favor, inicia sesión nuevamente.",
+          errorTitle: "Sesión",
+          errorMessage: "No se encontró un token válido. Inicia sesión nuevamente.",
         );
       }
     }
 
-    final mergedHeaders = {
+    final mergedHeaders = <String, String>{
+      'Accept': 'application/json',
       'Content-Type': 'application/json',
       if (requireAuth) 'Authorization': 'Bearer $token',
-      if (headers != null) ...headers,
+      ...?headers,
     };
 
     try {
@@ -65,14 +70,11 @@ class ApiHelper {
         encoding: encoding,
       );
 
-      // Manejo de error 401: redirigir al login y limpiar datos
+      // 401 → ir a pantalla de bienvenida (logout visual)
       if (response.statusCode == 401) {
-        final db = await DatabaseHelper.database;
-        await db.delete('auth');
-        await db.delete('user');
         if (context.mounted) {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => WelcomeScreen()),
+            MaterialPageRoute(builder: (_) => const WelcomeScreen()),
             (route) => false,
           );
         }
@@ -84,41 +86,50 @@ class ApiHelper {
         );
       }
 
+      // Intenta decodificar como JSON siempre que sea posible
+      dynamic parsed;
+      try {
+        parsed = jsonDecode(response.body);
+      } catch (_) {
+        parsed = response.body; // no-json
+      }
+
       if (response.statusCode == 200) {
         return ApiResult(
           success: true,
-          data: jsonDecode(response.body),
+          data: parsed,
           statusCode: response.statusCode,
         );
       } else {
-        // Intentar decodificar el mensaje de error de la API
-        try {
-          final error = jsonDecode(response.body);
-          String? errorMsg;
-          if (error["message"] is Map) {
-            errorMsg = (error["message"] as Map).entries
-                .map((e) => "${e.key}: ${(e.value is List && e.value.isNotEmpty) ? e.value[0] : e.value}")
+        // Construir mensaje de error amigable si viene JSON
+        String? errorMsg;
+        String? errorTitle;
+
+        if (parsed is Map) {
+          errorTitle = (parsed['DescripcionError'] ?? parsed['error'] ?? 'Error').toString();
+
+          if (parsed['message'] is Map) {
+            errorMsg = (parsed['message'] as Map).entries
+                .map((e) {
+                  final v = e.value;
+                  final first = (v is List && v.isNotEmpty) ? v.first : v;
+                  return "${e.key}: $first";
+                })
                 .join('\n');
-          } else if (error["message"] is List) {
-            errorMsg = (error["message"] as List).join('\n');
+          } else if (parsed['message'] is List) {
+            errorMsg = (parsed['message'] as List).join('\n');
           } else {
-            errorMsg = error["message"]?.toString() ?? error["DescripcionError"]?.toString();
+            errorMsg = parsed['message']?.toString() ?? parsed['DescripcionError']?.toString();
           }
-          return ApiResult(
-            success: false,
-            statusCode: response.statusCode,
-            errorTitle: error["DescripcionError"] ?? "Error",
-            errorMessage: errorMsg ?? "Ocurrió un error inesperado.",
-            data: error,
-          );
-        } catch (_) {
-          return ApiResult(
-            success: false,
-            statusCode: response.statusCode,
-            errorTitle: "Error",
-            errorMessage: response.reasonPhrase ?? "Ocurrió un error inesperado.",
-          );
         }
+
+        return ApiResult(
+          success: false,
+          statusCode: response.statusCode,
+          errorTitle: errorTitle ?? "Error",
+          errorMessage: errorMsg ?? (response.reasonPhrase ?? "Ocurrió un error inesperado."),
+          data: parsed,
+        );
       }
     } catch (e) {
       return ApiResult(

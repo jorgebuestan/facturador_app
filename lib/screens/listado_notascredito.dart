@@ -1,22 +1,63 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import '../helpers/DatabaseHelper.dart';
 import 'drawer_menu.dart';
 import 'pdf_viewer_screen.dart';
-import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+import '../helpers/auth_storage.dart';
 import 'package:facturador_app/config.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart'; 
+
+/// ============================
+/// Listado de NOTAS DE CRÉDITO (sin SQLite)
+/// ============================
 
 class ListadoNotasCreditoScreen extends StatefulWidget {
+  const ListadoNotasCreditoScreen({super.key});
+
   @override
-  _ListadoNotasCreditoScreenState createState() => _ListadoNotasCreditoScreenState();
+  State<ListadoNotasCreditoScreen> createState() => _ListadoNotasCreditoScreenState();
 }
 
 class _ListadoNotasCreditoScreenState extends State<ListadoNotasCreditoScreen> {
-  List<Map<String, dynamic>> notas = [];
+  final List<Map<String, dynamic>> _notas = [];
+  bool _loading = true;
+  String? _error;
 
-  final Map<int, String> estadoDocumentoDescripcion = {
+  // Conectividad
+  bool _isOffline = false;
+  StreamSubscription<dynamic>? _connSub;
+
+  bool _isNone(dynamic r) {
+    if (r is List<ConnectivityResult>) return r.contains(ConnectivityResult.none);
+    if (r is Set<ConnectivityResult>) return r.contains(ConnectivityResult.none);
+    if (r is ConnectivityResult) return r == ConnectivityResult.none;
+    return false;
+  }
+
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  // URLs
+  String _joinUrl(String base, String path) {
+    final b = base.replaceAll(RegExp(r'/+$'), '');
+    final p = path.replaceAll(RegExp(r'^/+'), '');
+    return '$b/$p';
+  }
+
+  Uri _api(String path) => Uri.parse(_joinUrl(AppConfig.baseUrl, path));
+
+  // Endpoints
+  static const String kListarNotasEndpoint   = '/api/movil/BuscarNotasCredito';
+  static const String kDetalleNotaEndpoint   = '/api/movil/ObtenerDetalleNotaCredito';
+  static const String kProcesarNotaEndpoint  = '/api/movil/ProcesarNotaCredito';
+  static const String kRideEndpoint          = '/api/movil/ObtenerRide';
+
+  final Map<int, String> estadoDocumentoDescripcion = const {
     1: 'PENDIENTE',
     2: 'EN PROCESO SRI',
     3: 'ENVIADA SRI',
@@ -26,789 +67,837 @@ class _ListadoNotasCreditoScreenState extends State<ListadoNotasCreditoScreen> {
     7: 'ANULADA',
   };
 
+  // ---- Filtros ----
+  // Estado: por defecto AUTORIZADA (4). Usa 0 = Todos.
+  int? _estadoSeleccionado = 4;
+
+  // Fechas: por defecto último 1 mes
+  DateTime? _fIni;
+  DateTime? _fFin;
+
+  // Controllers de los campos de fecha (solo lectura, para mostrar)
+  final TextEditingController _fIniCtrl = TextEditingController();
+  final TextEditingController _fFinCtrl = TextEditingController();
+
   @override
   void initState() {
     super.initState();
-    cargarNotas();
+    _initConnectivity();
+    _setDefaultLast1Month(); // <--- por defecto 1 mes
+    _ensureSessionThenLoad();
   }
 
-  Future<void> cargarNotas() async {
-    final db = await DatabaseHelper.database;
-    final result = await db.rawQuery('''
-      SELECT n.*, 
-        CASE 
-          WHEN c.id_tipo_documento = 2 THEN c.razon_social 
-          ELSE (c.nombres || ' ' || c.apellidos)
-        END AS nombre_cliente
-      FROM notas_credito n
-      LEFT JOIN clientes c ON c.id = n.id_cliente
-      ORDER BY n.fecha_nota_credito DESC
-    ''');
-    setState(() => notas = result);
+  @override
+  void dispose() {
+    _connSub?.cancel();
+    _fIniCtrl.dispose();
+    _fFinCtrl.dispose();
+    super.dispose();
   }
 
-  Future<Map<String, dynamic>?> obtenerProductoDesdeSQLite(int idProducto) async {
-    final db = await DatabaseHelper.database; // NOT .instance
-    final result = await db.query(
-      'productos',
-      where: 'id = ?',
-      whereArgs: [idProducto],
-      limit: 1,
-    );
-    if (result.isEmpty) {
-    print('Producto no encontrado: ID $idProducto');
-      return null;
-    }
-    print('Producto encontrado: ${result.first}');
-    return result.isNotEmpty ? result.first : null;
+  // ---- Helpers de fechas ----
+  void _setDefaultLast1Month() {
+    final now = DateTime.now();
+    final fin = DateTime(now.year, now.month, now.day);
+    final ini = DateTime(fin.year, fin.month - 1, fin.day);
+    _fIni = ini;
+    _fFin = fin;
+    _fIniCtrl.text = _fmtYmd(ini);
+    _fFinCtrl.text = _fmtYmd(fin);
   }
 
-  Future<void> mostrarDetalleNotaCredito(int idNotaCredito) async {
-    final db = await DatabaseHelper.database;
-    final detalleLocal = await db.query(
-      'notas_credito_detalle',
-      where: 'id_nota_credito = ?',
-      whereArgs: [idNotaCredito],
-    );
-    final notaCredito = await db.query('notas_credito', where: 'id = ?', whereArgs: [idNotaCredito], limit: 1);
-
-    List<Map<String, dynamic>> detalles = detalleLocal;
-
-    if (detalleLocal.isEmpty) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          content: Row(
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(width: 16),
-              Expanded(child: Text('Sincronizando detalle desde API...')),
-            ],
-          ),
-        ),
-      );
-
-      try {
-        final authData = await db.query('auth', limit: 1);
-        final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
-        final token = authData.isNotEmpty ? authData.first['token'] : null;
-
-        
-        if (ruc != null && token != null && notaCredito.isNotEmpty) {
-          final f = notaCredito.first;
-
-          final uri = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleNotaCredito");
-          final response = await http.post(
-            uri,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token'
-            },
-            body: jsonEncode({
-              'ruc': ruc,
-              'numero_establecimiento': f['numero_establecimiento'],
-              'numero_punto_venta': f['numero_punto_venta'],
-              'numero_secuencial': f['secuencia'],
-            }),
-          );
-
-          if (response.statusCode == 200) {
-            final data = jsonDecode(response.body);
-            if (data['CodigoError'] == 200 && data.containsKey('0') && data['0'] is List) {
-              detalles = List<Map<String, dynamic>>.from(data['0']);
-
-              for (var d in detalles) {
-                await db.insert('notas_credito_detalle', {
-                  'id_nota_credito': idNotaCredito,
-                  'id_producto': d['id_producto'] ?? 0, 
-                  'id_cantidad_iva': d['id_cantidad_iva'] ?? 0,
-                  'codigo_ice': d['codigo_ice'] ?? '',
-                  'cantidad_producto': d['cantidad_producto'] ?? 0,
-                  'precio_individual': d['precio_individual'] ?? 0,
-                  'valor_iva': d['valor_iva'] ?? 0,
-                  'descuento': d['descuento'] ?? 0,
-                  'subtotal': d['subtotal'] ?? 0,
-                  'valor_ice': d['valor_ice'] ?? 0,
-                  'created_at': DateTime.now().toIso8601String(),
-                  'updated_at': DateTime.now().toIso8601String(),
-                });
-              }
-            }
-          }
-        }
-      } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al sincronizar detalle: $e')),
-        );
-      }
-
-      Navigator.of(context).pop();
-    }
-
-   showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Detalle de Nota de Crédito'),
-              if (notaCredito.isNotEmpty && notaCredito.first['secuencia'] != null)
-                Text(
-                  '${(notaCredito.first['numero_establecimiento'] ?? '').toString().padLeft(3, '0')}-'
-                  '${(notaCredito.first['numero_punto_venta'] ?? '').toString().padLeft(3, '0')}-'
-                  '${(notaCredito.first['secuencia'] ?? '').toString().padLeft(9, '0')}',
-                  style: TextStyle(fontSize: 14, color: Colors.grey[700]),
-                ),
-            ],
-          ),
-          content: SizedBox(
-            width: double.maxFinite,
-            height: MediaQuery.of(context).size.height * 0.6, // Altura máxima del diálogo
-            child: detalles.isEmpty
-                ? Center(child: Text('No hay detalles disponibles.'))
-                : SingleChildScrollView(
-                    child: Column(
-                      children: detalles.map((item) {
-                        return Card(
-                          margin: EdgeInsets.symmetric(vertical: 6),
-                          elevation: 3,
-                          child: FutureBuilder<Map<String, dynamic>?>(
-                            future: obtenerProductoDesdeSQLite(item['id_producto']),
-                            builder: (context, snapshot) {
-                              final descripcion = snapshot.data?['descripcion_producto']?.toString().trim().isNotEmpty == true
-                            ? snapshot.data!['descripcion_producto']
-                            : snapshot.data?['descripcion']?.toString() ?? 'Producto #${item['id_producto']}';
-
-                              return Padding(
-                                padding: const EdgeInsets.all(12.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      descripcion.toUpperCase(),
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                    ),
-                                    SizedBox(height: 6),
-                                    buildRow('Cantidad:', '${item['cantidad_producto']}'),
-                                    buildRow('Precio:', '\$${item['precio_individual']}'),
-                                    buildRow('Descuento:', '\$${item['descuento']}'),
-                                    buildRow('IVA:', '\$${item['valor_iva']}'),
-                                    buildRow('Subtotal:', '\$${item['subtotal']}'),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: Text('Cerrar')),
-          ],
-        ),
-      );
+  bool _rangoExcedeTresMeses(DateTime a, DateTime b) {
+    final start = a.isBefore(b) ? a : b;
+    final end   = a.isBefore(b) ? b : a;
+    final limite = DateTime(start.year, start.month + 3, start.day);
+    return end.isAfter(limite); // permite 3 meses exactos; bloquea si es mayor
   }
 
-
-  Future<void> actualizarEstadoFactura(Map<String, dynamic> notaCredito) async {
-    final db = await DatabaseHelper.database;
-    final authData = await db.query('auth', limit: 1);
-    final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
-    final token = authData.isNotEmpty ? authData.first['token'] : null;
-
-    if (ruc == null || token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('❌ Token o RUC no disponibles')),
-      );
-      return;
-    }
-
-    final response = await http.post(
-      Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleNotaCredito"),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
-      },
-      body: jsonEncode({
-        'ruc': ruc,
-        'numero_establecimiento': notaCredito['numero_establecimiento'],
-        'numero_punto_venta': notaCredito['numero_punto_venta'],
-        'numero_secuencial': notaCredito['secuencia'],
-      }),
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      if (data['CodigoError'] == 200 && data['message'] != null) {
-        final f = data['message'];
-
-        await db.update('notas_credito', {
-          'firmado': f['firmado'] ?? 0,
-          'id_estado_documento': f['id_estado_documento'] ?? 0,
-          'autorizacion': f['autorizacion'] ?? '',
-          'updated_at': DateTime.now().toIso8601String(),
-        }, where: 'id = ?', whereArgs: [notaCredito['id']]);
-
-        print('🔄 Estado actualizado desde API: ${f['id_estado_documento']}');
-        await cargarNotas();
-
-        // 🔄 Volver a obtener la notaCredito actualizada desde DB para asegurar secuencia correcta
-        final fActualizada = await db.query(
-          'notas_credito',
-          where: 'id = ?',
-          whereArgs: [notaCredito['id']],
-          limit: 1,
-        );
-
-        if (fActualizada.isNotEmpty) {
-          final nuevoEstado = fActualizada.first['id_estado_documento'];
-          if (nuevoEstado != null && [1, 2, 3].contains(nuevoEstado)) {
-            // Solo vuelve a intentar si el estado aún está pendiente, en proceso o enviada
-            await actualizarEstadoFactura(fActualizada.first);
-          }
-        }
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('✅ Estado actualizado')),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('⚠️ ${data['DescripcionError']}')),
-        );
-      }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
-      );
-    }
+  void _snack(String m) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
 
-    double getIVA(double base, double porcentaje) {
-    return double.parse((base * porcentaje).toStringAsFixed(2));
-  }
+  String _fmtYmd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  double getPorcentajeIVA(int idCantidadIva) {
-    switch (idCantidadIva) {
-      case 1: return 0.0;
-      case 2: return 0.12;
-      case 3: return 0.14;
-      case 4: return 0.15;
-      case 5: return 0.05;
-      case 6: return 0.00;
-      case 7: return 0.00;
-      case 8: return 0.08;
-      case 9: return 0.13;
-      default: return 0.0;
-    }
-  }
+  Future<void> _pickDate({ required bool isStart }) async {
+  final initial = (isStart ? _fIni : _fFin) ?? DateTime.now();
+  final first = DateTime(2000, 1, 1);
+  final last = DateTime(2100, 12, 31);
 
-  double redondearPHP(double valor) {
-    return (valor * 100).round() / 100;
-  }
-
-  Future<void> enviarNotaCreditoSRI(Map<String, dynamic> notaCredito) async {
-  final db = await DatabaseHelper.database;
-  final authData = await db.query('auth', limit: 1);
-  final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
-  final token = authData.isNotEmpty ? authData.first['token'] : null;
-
-  final detalles = await db.query('notas_credito_detalle', where: 'id_nota_credito = ?', whereArgs: [notaCredito['id']]);
-  if (ruc == null || token == null || detalles.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('No se pudo enviar: datos incompletos')),
-    );
-    return;
-  }
-
-  final productos = detalles.map((d) {
-    final precio = double.tryParse(d['precio_individual'].toString()) ?? 0.0;
-    final cantidad = double.tryParse(d['cantidad_producto'].toString()) ?? 0.0;
-    final descuento = double.tryParse(d['descuento'].toString()) ?? 0.0;
-    final idIva = int.tryParse(d['id_cantidad_iva'].toString()) ?? 1;
-
-    final porcentajeIva = getPorcentajeIVA(idIva);
-    final base = precio * cantidad;
-    final iva = redondearPHP(base * porcentajeIva);
-    final total = redondearPHP(base + iva - descuento);
-
-    return {
-      'id': d['id_producto'],
-      'cantidad': cantidad,
-      'precio': precio,
-      'total_iva': porcentajeIva,
-      'precio_total': total,
-      'descuento': descuento,
-      'descripcion_adicional': '',
-      'id_cantidad_iva': idIva,
-    };
-  }).toList();
-
-  final fechaFormateada = DateTime.parse(notaCredito['fecha_nota_credito']).toIso8601String().split('T').first;
-
-  final cliente = await db.query(
-    'clientes',
-    where: 'id = ?',
-    whereArgs: [notaCredito['id_cliente']],
-    limit: 1,
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: initial,
+    firstDate: first,
+    lastDate: last,
+    helpText: isStart ? 'Selecciona fecha inicial' : 'Selecciona fecha final',
+    cancelText: 'Cancelar',
+    confirmText: 'Aceptar',
+    locale: const Locale('es', ''),
   );
 
-  final documentoCliente = cliente.isNotEmpty ? cliente.first['documento'] : null;
-
-  if (documentoCliente == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('❌ No se encontró documento del cliente.')),
-    );
-    return;
+  if (picked != null) {
+    setState(() {
+      if (isStart) {
+        _fIni = DateTime(picked.year, picked.month, picked.day);
+        _fIniCtrl.text = _fmtYmd(_fIni!);
+      } else {
+        _fFin = DateTime(picked.year, picked.month, picked.day);
+        _fFinCtrl.text = _fmtYmd(_fFin!);
+      }
+    });
+  }
+}
+  // ==== conectividad / sesión ====
+  Future<void> _initConnectivity() async {
+    final initial = await Connectivity().checkConnectivity();
+    setState(() {
+      _isOffline = _isNone(initial);
+    });
+    _connSub = Connectivity().onConnectivityChanged.listen((res) {
+      final offline = _isNone(res);
+      if (offline != _isOffline) {
+        setState(() => _isOffline = offline);
+      }
+    });
   }
 
-  final body = {
-    'ruc': ruc,
-    'documento_cliente': documentoCliente,
-    'numero_establecimiento': notaCredito['numero_establecimiento'],
-    'numero_punto_venta': notaCredito['numero_punto_venta'],
-    'id_factura': notaCredito['id_factura'],
-    'fecha_emision': fechaFormateada,
-    'id_forma_pago': notaCredito['id_forma_pago'],
-    'observaciones': notaCredito['observaciones'],
-    'motivo': notaCredito['motivo'],
-    'productos': jsonEncode(productos),
-  };
-
-  // Verificar si ya fue creada
-  final yaCreada = (notaCredito['secuencia'] != null && notaCredito['secuencia'].toString().isNotEmpty)
-                && (notaCredito['autorizacion'] != null && notaCredito['autorizacion'].toString().isNotEmpty);
-
-  String secuenciaNota = notaCredito['secuencia'] ?? '';
-
-  if (!yaCreada) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Enviando notaCredito al SRI...')),
-    );
-
-    print('📤 Enviando body: ${jsonEncode(body)}');
-
-    final response = await http.post(
-      Uri.parse("${AppConfig.baseUrl}/api/movil/CrearNotaCredito"),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
-      },
-      body: jsonEncode(body),
-    );
-
-    print('📥 Respuesta CrearNotaCredito: ${response.statusCode} => ${response.body}');
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      if (data['CodigoError'] == 200 && data['data']?['notaCredito'] != null) {
-        final notaCreditoCreada = data['data']['notaCredito'];
-        secuenciaNota = notaCreditoCreada['secuencia'] ?? '';
-
-        await db.update('notas_credito', {
-          'autorizacion': notaCreditoCreada['autorizacion'],
-          'secuencia': secuenciaNota,
-        }, where: 'id = ?', whereArgs: [notaCredito['id']]);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('❌ Error al crear notaCredito: ${data['DescripcionError']}')),
-        );
+  Future<void> _ensureSessionThenLoad() async {
+    try {
+      final token = await AuthStorage.readToken();
+      if (token == null || token.isEmpty) {
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, '/login');
         return;
       }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
-      );
-      return;
+      await _ensureRuc(token);
+
+      if (!_isOffline) {
+        await _cargarNotas();
+      } else {
+        setState(() {
+          _loading = false;
+          _error = 'Sin conexión a Internet';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _loading = false;
+        _error = 'Error de sesión: $e';
+      });
     }
   }
 
-  // Paso 1: Acción = 1
-  final procesarBody = {
-    'ruc': ruc,
-    'numero_establecimiento': notaCredito['numero_establecimiento'],
-    'numero_punto_venta': notaCredito['numero_punto_venta'],
-    'numero_secuencial': secuenciaNota,
-    'accion': 1,
-    'motivo_anulacion': 'Envío al SRI'
-  };
+  Future<void> _ensureRuc(String token) async {
+    final profile = await AuthStorage.readProfile();
+    final ruc = profile?['ruc']?.toString() ?? '';
+    if (ruc.isNotEmpty) return;
 
-  print('📤 Enviando Procesar Nota de Crédito: ${jsonEncode(procesarBody)}');
+    if (_isOffline) return;
 
-  final procesarResponse = await http.post(
-    Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarNotaCredito"),
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer $token'
-    },
-    body: jsonEncode(procesarBody),
-  );
-
-  print('📥 Respuesta ProcesarNotaCredito: ${procesarResponse.statusCode} => ${procesarResponse.body}');
-
-  if (procesarResponse.statusCode == 200) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('✅ Factura firmada. Enviando al SRI...')),
+    final resp = await http.post(
+      Uri.parse('${AppConfig.baseUrl}/api/movil/usuario'),
+      headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
     );
 
-    // Paso 2: Acción = 2
-    final segundaAccion = {
-      'ruc': ruc,
-      'numero_establecimiento': notaCredito['numero_establecimiento'],
-      'numero_punto_venta': notaCredito['numero_punto_venta'],
-      'numero_secuencial': secuenciaNota,
-      'accion': 2,
-      'motivo_anulacion': 'Envío al SRI'
-    };
+    if (resp.statusCode == 200) {
+      final data = jsonDecode(resp.body);
+      final user = (data['user'] is Map) ? Map<String, dynamic>.from(data['user']) : <String, dynamic>{};
+      final rucApi = (data['ruc'] ?? user['ruc'] ?? '').toString();
 
-    print('📤 Enviando segunda acción: ${jsonEncode(segundaAccion)}');
+      if (rucApi.isNotEmpty) {
+        final merged = {
+          ...?profile,
+          'ruc': rucApi,
+          'token_timestamp': DateTime.now().toIso8601String(),
+        };
+        await AuthStorage.saveProfile(merged);
+      }
+    }
+  }
 
-    final segundaRespuesta = await http.post(
-      Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarNotaCredito"),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
-      },
-      body: jsonEncode(segundaAccion),
-    );
+  // ======================
+  // Cargar listado (API)
+  // ======================
+  Future<void> _cargarNotas() async {
+    try {
+      final token   = await AuthStorage.readToken();
+      final profile = await AuthStorage.readProfile();
+      final ruc     = profile?['ruc']?.toString() ?? '';
 
-    print('📥 Respuesta segunda acción: ${segundaRespuesta.statusCode} => ${segundaRespuesta.body}');
+      if (token == null || token.isEmpty) {
+        setState(() { _loading = false; _error = 'No hay sesión activa.'; });
+        return;
+      }
+      if (ruc.isEmpty) {
+        setState(() { _loading = false; _error = 'No se encontró RUC en el perfil.'; });
+        return;
+      }
+      if (_isOffline) {
+        setState(() { _loading = false; _error = 'Sin conexión a Internet'; });
+        return;
+      }
 
-    if (segundaRespuesta.statusCode == 200) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('✅ Factura enviada al SRI, actualizando estado...')),
-      );
+      // Validación local de rango
+      if (_fIni != null && _fFin != null && _fFin!.isBefore(_fIni!)) {
+        setState(() {
+          _loading = false;
+          _error   = 'La fecha final debe ser igual o posterior a la fecha inicial.';
+        });
+        return;
+      }
+      if (_fIni != null && _fFin != null && _rangoExcedeTresMeses(_fIni!, _fFin!)) {
+        setState(() {
+          _loading = false;
+          _error   = 'El rango máximo permitido es de 3 meses.';
+        });
+        return;
+      }
 
-      // Consultar estado final
-      final detalleResponse = await http.post(
-        Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleNotaCredito"),
+      setState(() { _loading = true; _error = null; });
+
+      final uri = _api(kListarNotasEndpoint);
+
+      // Armamos el payload. Omitimos 'estado' cuando es "Todos" (0).
+      final Map<String, dynamic> payload = {
+        'ruc': ruc,
+        if (_fIni != null) 'fecha_inicial': _fmtYmd(_fIni!),
+        if (_fFin != null) 'fecha_final'  : _fmtYmd(_fFin!),
+        if (_estadoSeleccionado != null && _estadoSeleccionado != 0)
+          'estado': _estadoSeleccionado,
+      };
+
+      final resp = await http.post(
+        uri,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token'
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
         },
-        body: jsonEncode({
-          'ruc': ruc,
-          'numero_establecimiento': notaCredito['numero_establecimiento'],
-          'numero_punto_venta': notaCredito['numero_punto_venta'],
-          'numero_secuencial': secuenciaNota,
-        }),
+        body: jsonEncode(payload),
       );
 
-      print('📥 Respuesta ObtenerDetalleNotaCredito: ${detalleResponse.statusCode} => ${detalleResponse.body}');
-
-      if (detalleResponse.statusCode == 200) {
-        final detalleData = jsonDecode(detalleResponse.body);
-        if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
-          final f = detalleData['message'];
-
-          await db.update('notas_credito', {
-            'firmado': f['firmado'] ?? 0,
-            'id_estado_documento': f['id_estado_documento'] ?? 0,
-            'autorizacion': f['autorizacion'] ?? '',
-            'updated_at': DateTime.now().toIso8601String(),
-          }, where: 'id = ?', whereArgs: [notaCredito['id']]);
-
-          print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
-
-          await cargarNotas();
-
-          final estadoDesc = estadoDocumentoDescripcion[f['id_estado_documento']] ?? 'Desconocido';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('✅ Estado actualizado: $estadoDesc')),
-          );
-        } else {
-          print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
-        }
-      } else {
-        print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
+      if (resp.statusCode != 200) {
+        setState(() { _loading = false; _error = 'Error HTTP: ${resp.statusCode}'; });
+        return;
       }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('⚠️ Hubo un problema al enviar la notaCredito al SRI')),
-      );
-    }
-  } else {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('❌ Error al procesar notaCredito.')),
-    );
-  }
-}
 
-
-Future<void> descargarRide(Map<String, dynamic> notaCredito) async {
-  print('📥 Iniciando descarga de RIDE...');
-
-  final db = await DatabaseHelper.database;
-  final authData = await db.query('auth', limit: 1);
-
-  final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
-  final token = authData.isNotEmpty ? authData.first['token'] : null;
-
-  print('🔐 RUC: $ruc');
-  final tokenStr = token?.toString(); // O: token as String?;
-print('🟠 Token: ${tokenStr == null ? 'null' : (tokenStr.length > 10 ? tokenStr.substring(0, 10) + '...' : tokenStr)}');
-
-  if (ruc == null || token == null) {
-    print('❌ Error: No se encontró token o RUC');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('❌ No hay token de autenticación')),
-    );
-    return;
-  }
-
-  final body = {
-    'ruc': ruc,
-    'id_tipo_comprobante': int.tryParse(notaCredito['id_tipo_comprobante'].toString()),
-    'numero_establecimiento': notaCredito['numero_establecimiento'],
-    'numero_punto_venta': notaCredito['numero_punto_venta'],
-    'numero_secuencial': notaCredito['secuencia'],
-  };
-
-  print('📤 Body a enviar a /ObtenerRide: ${jsonEncode(body)}');
-
-  final uri = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerRide");
-
-  try {
-    final response = await http.post(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
-      },
-      body: jsonEncode(body),
-    );
-
-    print('📥 Respuesta HTTP ${response.statusCode}');
-    print('📥 Cuerpo: ${response.body}');
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-
-      if (data['CodigoError'] == 200 && data['message'] != null) {
-        try {
-          print('✅ Decodificando base64 del RIDE...');
-          final bytes = base64Decode(data['message']);
-          final fileName = 'RIDE-${notaCredito['numero_establecimiento']}-${notaCredito['numero_punto_venta']}-${notaCredito['secuencia']}.pdf';
-
-          final directory = Platform.isIOS
-    ? await getApplicationDocumentsDirectory()
-    : await getExternalStorageDirectory();
-          if (directory == null) {
-            print('❌ No se pudo acceder al almacenamiento externo.');
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('❌ No se puede acceder al almacenamiento')),
-            );
-            return;
-          }
-
-          final path = '${directory.path}/$fileName';
-          final file = File(path);
-          await file.writeAsBytes(bytes);
-
-          print('✅ RIDE guardado correctamente en: $path');
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('✅ RIDE descargado: $fileName')),
-          );
-
-          //OpenFile.open(path);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => PdfViewerScreen(filePath: path),
-            ),
-          );
-        } catch (e) {
-          print('❌ Error al escribir el archivo: $e');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('⚠️ Error al guardar el PDF: $e')),
-          );
-        }
-      } else {
-        print('❌ Error lógico de la API: ${data['DescripcionError'] ?? 'sin descripción'}');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('❌ Error: ${data['DescripcionError'] ?? 'Respuesta inesperada'}')),
-        );
+      final data = jsonDecode(resp.body);
+      final ok = (data is Map) && (data['CodigoError'] == 200 || data['CodigoError']?.toString() == '200');
+      if (!ok) {
+        setState(() {
+          _loading = false;
+          _error   = (data is Map ? data['DescripcionError'] : null)?.toString()
+                   ?? 'Respuesta inesperada del servidor';
+        });
+        return;
       }
-    } else {
-      print('❌ Error HTTP ${response.statusCode} al llamar al endpoint');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
-      );
+
+      final notasRaw = (data['data'] ?? data['message'] ?? data['0'] ?? []) as List? ?? [];
+      final normalizadas = notasRaw
+          .whereType<Map>()
+          .map<Map<String, dynamic>>((m) => _mapNotaDesdeApi(Map<String, dynamic>.from(m)))
+          .toList();
+
+      // ordenar por fecha DESC y secuencia DESC
+      normalizadas.sort((a, b) {
+        final da = (a['fecha_nota_dt'] as DateTime?) ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final db = (b['fecha_nota_dt'] as DateTime?) ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final byFecha = db.compareTo(da);
+        if (byFecha != 0) return byFecha;
+
+        final sa = int.tryParse('${a['secuencia'] ?? 0}') ?? 0;
+        final sb = int.tryParse('${b['secuencia'] ?? 0}') ?? 0;
+        return sb.compareTo(sa);
+      });
+
+      setState(() {
+        _notas..clear()..addAll(normalizadas);
+        _loading = false;
+      });
+    } catch (e) {
+      setState(() { _loading = false; _error = 'Error al cargar notas: $e'; });
     }
-  } catch (e) {
-    print('❌ Excepción en la solicitud HTTP: $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('❌ Error de red: $e')),
-    );
   }
-}
 
+  // ==== mapeos / helpers ====
+  DateTime _safeDate(dynamic v) {
+    if (v == null) return DateTime.fromMillisecondsSinceEpoch(0);
+    final s = v.toString().trim().replaceFirst(' ', 'T');
+    return DateTime.tryParse(s) ?? DateTime.fromMillisecondsSinceEpoch(0);
+  }
 
-  String formatoFecha(String fechaCompleta) {
+  String _yyyyMmDd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  //String _fmtYmd2(DateTime d) => _yyyyMmDd(d);
+
+  Map<String, dynamic> _mapNotaDesdeApi(Map<String, dynamic> m) {
+    final fechaDt = _safeDate(
+      m['fecha_nota_credito'] ??
+      m['fecha_emision'] ??
+      m['fecha'] ??
+      m['fecha_nota'] ??
+      m['created_at'] ??
+      m['updated_at']
+    );
+
+    final total = double.tryParse(
+      (m['total_cobrar'] ?? m['total_con_impuestos'] ?? m['total'] ?? '0').toString()
+    ) ?? 0.0;
+
+    // Nombre cliente robusto
+    String nombreCliente = (m['nombre_cliente'] ?? m['razon_social'] ?? '').toString().trim();
+    if (nombreCliente.isEmpty && m['cliente'] is Map) {
+      final cli = Map<String, dynamic>.from(m['cliente']);
+      final rs  = (cli['razon_social'] ?? '').toString().trim();
+      final nyA = '${(cli['nombres'] ?? '').toString().trim()} ${(cli['apellidos'] ?? '').toString().trim()}'.trim();
+      nombreCliente = rs.isNotEmpty ? rs : (nyA.isNotEmpty ? nyA : '');
+    }
+    if (nombreCliente.isEmpty && m['cliente'] is String) {
+      nombreCliente = (m['cliente'] as String).trim();
+    }
+    if (nombreCliente.isEmpty) nombreCliente = 'Sin nombre';
+
+    return {
+      'id'                     : (m['id'] ?? m['id_nota_credito'] ?? m['pk'] ?? 0).toString(),
+      'nombre_cliente'         : nombreCliente,
+      'fecha_nota_dt'          : fechaDt,
+      'fecha_nota_txt'         : _yyyyMmDd(fechaDt),
+      'total'                  : total,
+      'numero_establecimiento' : (m['numero_establecimiento'] ?? m['establecimiento'] ?? '').toString(),
+      'numero_punto_venta'     : (m['numero_punto_venta'] ?? m['punto'] ?? '').toString(),
+      'secuencia'              : int.tryParse((m['secuencia'] ?? m['numero_factura'] ?? '0').toString()) ?? 0,
+      'estado'                 : m['estado_documento'] ?? m['id_estado_documento'] ?? 1,
+      'observaciones'          : (m['observaciones'] ?? m['motivo'] ?? '').toString(),
+      'autorizacion'           : m['autorizacion'],
+      'firmado'                : m['firmado'],
+      'id_tipo_comprobante'    : m['id_tipo_comprobante'], // ← para RIDE
+    };
+  }
+
+  // === Acciones ===
+
+  Future<void> _procesarNotaCredito(Map<String, dynamic> n) async {
+    final token   = await AuthStorage.readToken();
+    final profile = await AuthStorage.readProfile();
+    final ruc     = profile?['ruc']?.toString() ?? '';
+
+    if (token == null || token.isEmpty || ruc.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sesión inválida')));
+      return;
+    }
+    if (_isOffline) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión a Internet')));
+      return;
+    }
+
+    final est = (n['numero_establecimiento'] ?? '').toString().padLeft(3, '0');
+    final pto = (n['numero_punto_venta'] ?? '').toString().padLeft(3, '0');
+    final sec = (n['secuencia'] ?? '').toString().padLeft(9, '0');
+
+    final url = _api(kProcesarNotaEndpoint);
+    final body = {'ruc': ruc, 'numero_establecimiento': est, 'numero_punto_venta': pto, 'numero_secuencial': sec};
+
     try {
-      return DateTime.parse(fechaCompleta).toIso8601String().split('T').first;
-    } catch (_) {
-      return fechaCompleta;
+      final resp = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(body),
+      );
+
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        if ((data['CodigoError'] ?? 500) == 200) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enviado al SRI.')));
+          await _cargarNotas();
+        } else {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('⚠️ ${data['DescripcionError'] ?? 'Error al procesar'}')));
+        }
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('❌ Error HTTP: ${resp.statusCode}')));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al procesar: $e')));
     }
   }
 
-  Widget buildRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
+  Future<List<Map<String, dynamic>>> _obtenerDetalleNota(Map<String, dynamic> n) async {
+    final token   = await AuthStorage.readToken();
+    final profile = await AuthStorage.readProfile();
+    final ruc     = profile?['ruc']?.toString() ?? '';
+
+    if (token == null || token.isEmpty || ruc.isEmpty) return [];
+
+    final est = (n['numero_establecimiento'] ?? '').toString().padLeft(3, '0');
+    final pto = (n['numero_punto_venta'] ?? '').toString().padLeft(3, '0');
+    final sec = (n['secuencia'] ?? '').toString().padLeft(9, '0');
+
+    final url = _api(kDetalleNotaEndpoint);
+    final body = {'ruc': ruc, 'numero_establecimiento': est, 'numero_punto_venta': pto, 'numero_secuencial': sec};
+
+    try {
+      final resp = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(body),
+      );
+
+      if (resp.statusCode != 200) return [];
+      final data = jsonDecode(resp.body);
+      if (data is! Map || (data['CodigoError'] ?? 500) != 200) return [];
+
+      final det = (data['0'] ?? data['data'] ?? data['message'] ?? []) as List? ?? [];
+      return det.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _actualizarEstado(Map<String, dynamic> n) async {
+    await _obtenerDetalleNota(n);
+    await _cargarNotas();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Estado actualizado')));
+  }
+
+  Future<void> _descargarRide(Map<String, dynamic> n) async {
+    final token   = await AuthStorage.readToken();
+    final profile = await AuthStorage.readProfile();
+    final ruc     = profile?['ruc']?.toString() ?? '';
+
+    if (token == null || token.isEmpty || ruc.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sesión inválida')));
+      return;
+    }
+    if (_isOffline) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión a Internet')));
+      return;
+    }
+
+    final idTipoComp = () {
+      final raw = n['id_tipo_comprobante'];
+      return raw == null ? null : int.tryParse(raw.toString()); // "03" -> 3
+    }();
+
+    final est = (n['numero_establecimiento'] ?? '').toString().padLeft(3, '0');
+    final pto = (n['numero_punto_venta'] ?? '').toString().padLeft(3, '0');
+    final sec = (n['secuencia'] ?? '').toString().padLeft(9, '0');
+    final autorizacion = (n['autorizacion']?.toString() ?? '');
+
+    final url = _api(kRideEndpoint);
+    final body = <String, dynamic>{
+      'ruc': ruc,
+      if (idTipoComp != null) 'id_tipo_comprobante': idTipoComp,
+      'numero_establecimiento': est,
+      'numero_punto_venta': pto,
+      'numero_secuencial': sec,
+      if (autorizacion.isNotEmpty) 'autorizacion': autorizacion,
+    };
+
+    try {
+      final resp = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode(body),
+      );
+
+      if (resp.statusCode != 200) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error HTTP: ${resp.statusCode}')));
+        return;
+      }
+
+      final data = jsonDecode(resp.body);
+      if ((data['CodigoError'] ?? 500) != 200 || data['message'] == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo obtener el RIDE')));
+        return;
+      }
+
+      final bytes = base64Decode(data['message']);
+      final fileName = 'RIDE-$est-$pto-$sec.pdf';
+
+      final dir = Platform.isIOS ? await getApplicationDocumentsDirectory() : await getExternalStorageDirectory();
+      if (dir == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se puede acceder al almacenamiento')));
+        return;
+      }
+
+      final path = '${dir.path}/$fileName';
+      final file = File(path);
+      await file.writeAsBytes(bytes);
+
+      if (!mounted) return;
+      Navigator.push(context, MaterialPageRoute(builder: (_) => PdfViewerScreen(filePath: path)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al descargar RIDE: $e')));
+    }
+  }
+
+  // ======================
+  // UI
+  // ======================
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: const DrawerMenu(),
+      backgroundColor: Colors.white,
+
+      floatingActionButton: FloatingActionButton(
+        onPressed: _isOffline ? null : () => Navigator.pushNamed(context, '/notaCredito').then((_) => _cargarNotas()),
+        backgroundColor: const Color(0xFFFF9600),
+        child: const Icon(Icons.add),
+      ),
+
+      body: Column(
         children: [
-          Expanded(
-            flex: 3,
-            child: Text(label, style: TextStyle(fontSize: 15)),
+          // AppBar
+          Container(
+            color: const Color(0xFF090452),
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top + 12,
+              bottom: 12,
+              left: 16,
+              right: 16,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GestureDetector(
+                  onTap: () => _scaffoldKey.currentState?.openDrawer(),
+                  child: Image.asset('assets/images/facplus_icon.png', height: 36),
+                ),
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'Notas de Crédito Generadas',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 36),
+              ],
+            ),
           ),
+
+          if (_isOffline)
+            Container(
+              width: double.infinity,
+              color: Colors.red,
+              padding: const EdgeInsets.all(8),
+              child: const Center(
+                child: Text(
+                  'Sin conexión a Internet',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+
+          // --- Barra de filtros (dos filas de fechas, luego estado y botones en filas separadas) ---
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            color: const Color(0xFFF7F7FB),
+            child: Column(
+              children: [
+                // Fila 1: fecha inicial / final
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => _pickDate(isStart: true),
+                        child: AbsorbPointer(
+                          child: TextField(
+                            controller: _fIniCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Fecha inicial (Y-m-d)',
+                              prefixIcon: Icon(Icons.date_range),
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => _pickDate(isStart: false),
+                        child: AbsorbPointer(
+                          child: TextField(
+                            controller: _fFinCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Fecha final (Y-m-d)',
+                              prefixIcon: Icon(Icons.event),
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // Fila 3: estado 
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        value: _estadoSeleccionado,
+                        decoration: const InputDecoration(
+                          labelText: 'Estado',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: [
+                          const DropdownMenuItem<int>(
+                            value: 0,
+                            child: Text('TODOS'),
+                          ),
+                          ...estadoDocumentoDescripcion.entries.map(
+                            (e) => DropdownMenuItem<int>(
+                              value: e.key,
+                              child: Text('${e.value}'),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) => setState(() => _estadoSeleccionado = v),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // Fila 4: botones
+                Row(
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        if (_fIni != null && _fFin != null && _fFin!.isBefore(_fIni!)) {
+                          _snack('La fecha final debe ser >= fecha inicial');
+                          return;
+                        }
+                        if (_fIni != null && _fFin != null && _rangoExcedeTresMeses(_fIni!, _fFin!)) {
+                          _snack('El rango máximo permitido es de 3 meses.');
+                          return;
+                        }
+                        await _cargarNotas();
+                      },
+                      icon: const Icon(Icons.search),
+                      label: const Text('Buscar'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF090452),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        _setDefaultLast1Month();
+                        setState(() => _estadoSeleccionado = 4); // reset a AUTORIZADA
+                        await _cargarNotas();
+                      },
+                      icon: const Icon(Icons.clear),
+                      label: const Text('Limpiar'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // --- Contenido ---
           Expanded(
-            flex: 5,
-            child: Text(value, style: TextStyle(fontSize: 15), textAlign: TextAlign.right),
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : (_error != null)
+                    ? RefreshIndicator(
+                        onRefresh: _cargarNotas,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            const SizedBox(height: 60),
+                            Icon(Icons.error_outline, size: 48, color: Colors.red.shade300),
+                            const SizedBox(height: 12),
+                            Text(_error!, textAlign: TextAlign.center),
+                            const SizedBox(height: 10),
+                            const Center(child: Text('Desliza hacia abajo para reintentar')),
+                            const SizedBox(height: 40),
+                          ],
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _cargarNotas,
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: _notas.length,
+                          separatorBuilder: (_, __) => Divider(color: Colors.grey.shade300, height: 1),
+                          itemBuilder: (_, i) {
+                            final n = _notas[i];
+                            final estado  = n['estado'] ?? n['id_estado_documento'] ?? 0;
+                            final firmada = (n['firmado'] == 1) || (n['firmado'] == true);
+                            final autorizada  = estado == 4;
+
+                            Widget? icono;
+                            if (!firmada && estado == 1) {
+                              icono = IconButton(
+                                icon: const Icon(Icons.send, color: Colors.orange),
+                                tooltip: 'Enviar al SRI',
+                                onPressed: _isOffline ? null : () => _procesarNotaCredito(n),
+                              );
+                            } else if (firmada && [1, 2, 3].contains(estado)) {
+                              icono = IconButton(
+                                icon: const Icon(Icons.refresh, color: Colors.orange),
+                                tooltip: 'Actualizar estado',
+                                onPressed: _isOffline ? null : () => _actualizarEstado(n),
+                              );
+                            } else if (estado == 5 || estado == 6) {
+                              icono = IconButton(
+                                icon: const Icon(Icons.close, color: Colors.red),
+                                tooltip: 'Ver motivo',
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('⚠️ La nota fue rechazada o devuelta por el SRI')),
+                                  );
+                                },
+                              );
+                            }
+
+                            return Card(
+                              margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              child: ListTile(
+                                title: Text(
+                                  n['nombre_cliente']?.toString() ?? 'Sin nombre',
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Fecha: ${n['fecha_nota_txt'] ?? ''}'),
+                                    Text('Total: \$${(n['total'] ?? 0).toStringAsFixed(2)}'),
+                                    if ((n['secuencia'] ?? '').toString().isNotEmpty)
+                                      Text(
+                                        'N°: ${n['numero_establecimiento'].toString().padLeft(3, '0')}-${n['numero_punto_venta'].toString().padLeft(3, '0')}-${n['secuencia'].toString().padLeft(9, '0')}',
+                                      ),
+                                    if ((n['observaciones'] ?? '').toString().trim().isNotEmpty)
+                                      Text('Obs: ${n['observaciones']}',
+                                          style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 13, color: Colors.black87)),
+                                  ],
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (icono != null) icono,
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      estadoDocumentoDescripcion[estado] ?? 'Desconocido',
+                                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    if (autorizada)
+                                      IconButton(
+                                        icon: const Icon(Icons.picture_as_pdf, color: Colors.blue),
+                                        tooltip: 'Descargar RIDE',
+                                        onPressed: _isOffline ? null : () => _descargarRide(n),
+                                      ),
+                                  ],
+                                ),
+                                onTap: () async {
+                                  final detalle = await _obtenerDetalleNota(n);
+                                  if (!mounted) return;
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    builder: (ctx) {
+                                      return DraggableScrollableSheet(
+                                        initialChildSize: 0.6,
+                                        maxChildSize: 0.9,
+                                        expand: false,
+                                        builder: (_, controller) {
+                                          return Padding(
+                                            padding: const EdgeInsets.all(12.0),
+                                            child: ListView(
+                                              controller: controller,
+                                              children: [
+                                                const Text('Detalle de la Nota de Crédito', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                                const SizedBox(height: 8),
+                                                ...detalle.map((item) => Card(
+                                                      child: Padding(
+                                                        padding: const EdgeInsets.all(12.0),
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Text(
+                                                              (item['descripcion_producto'] ?? item['descripcion'] ?? 'Producto #${item['id_producto']}').toString().toUpperCase(),
+                                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                                            ),
+                                                            const SizedBox(height: 6),
+                                                            _row('Cantidad:', '${item['cantidad_producto'] ?? item['cantidad'] ?? ''}'),
+                                                            _row('Precio:', '\$${item['precio_individual'] ?? item['precio_unitario'] ?? item['precio'] ?? ''}'),
+                                                            _row('Descuento:', '\$${item['descuento'] ?? '0'}'),
+                                                            _row('IVA:', '\$${item['valor_iva'] ?? item['total_iva'] ?? '0'}'),
+                                                            _row('Subtotal:', '\$${item['subtotal'] ?? ''}'),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    )),
+                                                const SizedBox(height: 12),
+                                                Align(
+                                                  alignment: Alignment.centerRight,
+                                                  child: TextButton(
+                                                    onPressed: () => Navigator.pop(ctx),
+                                                    child: const Text('Cerrar'),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                      ),
           ),
         ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: DrawerMenu(),
-      backgroundColor: Colors.white,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.pushNamed(context, '/notaCredito'),
-        backgroundColor: Color(0xFFFF9600),
-        child: Icon(Icons.add),
-      ),
-      body: Builder(
-        builder: (context) => Column(
-          children: [
-            Container(
-              color: Color(0xFF090452),
-              padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 12, bottom: 12, left: 16, right: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  GestureDetector(
-                    onTap: () => Scaffold.of(context).openDrawer(),
-                    child: Image.asset('assets/images/facplus_icon.png', height: 36),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        'Notas de Crédito Generadas',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 36),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView.separated(
-                itemCount: notas.length,
-                separatorBuilder: (_, __) => Divider(color: Colors.grey.shade300, height: 1),
-                itemBuilder: (_, i) {
-                  final f = notas[i];
-                  //final firmada = f['firmado'] == 1;
-                  //final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
-
-                  return Card(
-                    margin: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    child: ListTile(
-                      title: Text(f['nombre_cliente']?.toString() ?? 'Sin nombre', style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Fecha: ${formatoFecha(f['fecha_nota_credito'])}'),
-                          Text('Total: \$${f['total_cobrar']}'),
-                          if (f['secuencia'] != null && f['secuencia'].toString().isNotEmpty)
-                            Text(
-                              'N°: ${f['numero_establecimiento'].toString().padLeft(3, '0')}-'
-                              '${f['numero_punto_venta'].toString().padLeft(3, '0')}-'
-                              '${f['secuencia'].toString().padLeft(9, '0')}',
-                            ),
-                          if (f['observaciones'] != null && f['observaciones'].toString().trim().isNotEmpty)
-                            Text(
-                              'Obs: ${f['observaciones']}',
-                              style: TextStyle(fontStyle: FontStyle.italic, fontSize: 13, color: Colors.black87),
-                            ),
-                        ],
-                      ),
-                      onTap: () => mostrarDetalleNotaCredito(f['id']),
-                     trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Builder(
-                          builder: (_) {
-                            final estado = f['id_estado_documento'];
-                            final firmada = f['firmado'] == 1;
-                            //final tieneAutorizacion = f['autorizacion'] != null && f['autorizacion'].toString().isNotEmpty;
-
-                            Widget? icono;
-
-                            if (estado == 4) {
-                              icono = Icon(Icons.verified, color: Colors.green);
-                            } else if (!firmada) {
-                              icono = IconButton(
-                                icon: Icon(Icons.send, color: Colors.orange),
-                                tooltip: 'Enviar al SRI',
-                                onPressed: () => enviarNotaCreditoSRI(f),
-                              );
-                            } else if (firmada &&  [1, 2, 3].contains(estado)){
-                              icono = IconButton(
-                                icon: Icon(Icons.refresh, color: Colors.orange),
-                                tooltip: 'Actualizar estado',
-                                onPressed: () => actualizarEstadoFactura(f),
-                              );
-                            } else if (estado == 5 || estado == 6) {
-                              icono = IconButton(
-                                icon: Icon(Icons.close, color: Colors.red),
-                                tooltip: 'Ver motivo de rechazo',
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('⚠️ La notaCredito fue rechazada o devuelta por el SRI')),
-                                  );
-                                },
-                              );
-                            }
-
-                            return Row(
-                              children: [
-                                if (icono != null) icono,
-                                SizedBox(width: 4),
-                                Text(
-                                  estadoDocumentoDescripcion[estado] ?? 'Desconocido',
-                                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                        if (f['firmado'] == 1 && f['id_estado_documento'] == 4)
-                          IconButton(
-                            icon: Icon(Icons.picture_as_pdf, color: Colors.blue),
-                            tooltip: 'Descargar RIDE',
-                            onPressed: () => descargarRide(f),
-                          ),
-                      ],
-                    ),
-                    ),
-                  );
-                },
-              ),
-            )
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _row(String label, String value) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(value),
+        ],
+      );
 }

@@ -1,33 +1,108 @@
+// FILE: lib/screens/factura_screen.dart
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../helpers/DatabaseHelper.dart';
+import 'package:http/http.dart' as http;
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+import 'listado_facturas.dart';
+import '../helpers/auth_storage.dart';
 import '../models/cliente.dart';
 import '../models/producto.dart';
-import '../widgets/cliente_modal.dart';
-import '../widgets/editar_producto_modal.dart';
-import 'listado_facturas.dart';
-   
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:facturador_app/config.dart';   
+import 'package:facturador_app/config.dart';
+import 'package:flutter/services.dart';
+
+// 👇 ajusta la ruta si tu proyecto usa otra carpeta
+import 'cliente_screen.dart';
+import 'producto_screen.dart';
+
+class _Debouncer {
+  _Debouncer(this.ms);
+  final int ms;
+  Timer? _t;
+  void run(void Function() f) { _t?.cancel(); _t = Timer(Duration(milliseconds: ms), f); }
+  void dispose() => _t?.cancel();
+}
+
+class NumericCommaToDotFormatter extends TextInputFormatter {
+  NumericCommaToDotFormatter({this.maxDecimals = 4});
+  final int maxDecimals;
+  final _reg = RegExp(r'^\d*\.?\d*$'); // dígitos y un solo punto
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll(',', '.');
+
+    if (text.isEmpty) {
+      return newValue.copyWith(text: text);
+    }
+    if (text == '.') {
+      return const TextEditingValue(
+        text: '0.',
+        selection: TextSelection.collapsed(offset: 2),
+      );
+    }
+    if (!_reg.hasMatch(text)) {
+      return oldValue;
+    }
+
+    final parts = text.split('.');
+    if (parts.length > 2) {
+      return oldValue;
+    }
+
+    if (parts.length == 2 && parts[1].length > maxDecimals) {
+      text = '${parts[0]}.${parts[1].substring(0, maxDecimals)}';
+      return TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+
+    final base = newValue.selection.baseOffset;
+    final extent = newValue.selection.extentOffset;
+    final delta = text.length - newValue.text.length;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection(
+        baseOffset: (base + delta).clamp(0, text.length),
+        extentOffset: (extent + delta).clamp(0, text.length),
+      ),
+    );
+  }
+}
 
 class FacturaScreen extends StatefulWidget {
+  const FacturaScreen({super.key});
+
   @override
-  _FacturaScreenState createState() => _FacturaScreenState();
+  State<FacturaScreen> createState() => _FacturaScreenState();
 }
 
 class _FacturaScreenState extends State<FacturaScreen> {
-  Cliente? clienteSeleccionado;
-  List<Producto> productos = [];
-  List<Map<String, dynamic>> listaIvas = [];
-  List<Map<String, dynamic>> puntosCombinados = [];
-  int? puntoSeleccionadoId;
-  List<Map<String, dynamic>> formasPago = [];
-  int? formaPagoSeleccionadaId;
-  DateTime fechaFactura = DateTime.now();
-  late TextEditingController observacionesController;
+  // ---------------------- Endpoints ----------------------
+  static const kObtenerClientesEndpoint   = '/api/movil/ObtenerClientes';
+  static const kObtenerProductosEndpoint  = '/api/movil/ObtenerProductos';
+  static const kObtenerPuntosEndpoint     = '/api/movil/ObtenerPuntosVenta';
+  static const kObtenerFormasPagoEndpoint = '/api/movil/ObtenerFormasPago';
+  static const kCrearFacturaEndpoint      = '/api/movil/CrearFactura';
+  static const kProcesarFacturaEndpoint   = '/api/movil/ProcesarFactura';
+  static const kDetalleFacturaEndpoint    = '/api/movil/ObtenerDetalleFactura';
+  static const kObtenerSecuencialEndpoint = '/api/movil/ObtenerSecuencial';
 
-  List<Map<String, dynamic>> facturas = [];
-    final Map<int, String> estadoDocumentoDescripcion = {
+  // ---------------------- Conectividad -------------------
+  bool _isOffline = false;
+  StreamSubscription<dynamic>? _connSub;
+
+  // ---------------------- Sesión -------------------------
+  String? _token;
+  String? _ruc;
+
+  // ---------------------- Estado de UI -------------------
+  final Map<int, String> estadoDocumentoDescripcion = const {
     1: 'PENDIENTE',
     2: 'EN PROCESO SRI',
     3: 'ENVIADA SRI',
@@ -37,196 +112,338 @@ class _FacturaScreenState extends State<FacturaScreen> {
     7: 'ANULADA',
   };
 
+  // ---------------------- Datos de la factura ------------
+  Cliente? clienteSeleccionado;
+  List<Producto> productos = [];
+  List<Map<String, dynamic>> puntosCombinados = [];
+  int? puntoSeleccionadoId;
+  String? secuencialActual;
+
+  List<Map<String, dynamic>> formasPago = [];
+  int? formaPagoSeleccionadaId;
+
+  DateTime fechaFactura = DateTime.now();
+  late TextEditingController observacionesController;
+
+  // ---------------------- Catálogos -----------------------
+  List<Map<String, dynamic>> _clientesBase  = [];
+  List<Map<String, dynamic>> _productosBase = [];
+
+  bool _cargandoInicial = true;
+  String? _error;
+
+  bool _cargandoClientes  = false;
+  bool _cargandoProductos = false;
+
+  bool _isNone(dynamic r) {
+    if (r is List<ConnectivityResult>) return r.contains(ConnectivityResult.none);
+    if (r is ConnectivityResult) return r == ConnectivityResult.none;
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
-     print("🟢 initState ejecutado"); // <--- Confirmación
-    cargarIvas();
-    cargarPuntos();
-    cargarFormasPago();
     observacionesController = TextEditingController();
+    _initConnectivity();
+    _initSessionThenLoad();
   }
 
   @override
   void dispose() {
+    _connSub?.cancel();
     observacionesController.dispose();
     super.dispose();
   }
 
-  Future<void> cargarIvas() async {
-    final db = await DatabaseHelper.database;
-    final result = await db.query('cantidad_iva');
-    setState(() {
-      listaIvas = result;
+  // ---------------------- Conectividad -------------------
+  Future<void> _initConnectivity() async {
+    final initial = await Connectivity().checkConnectivity();
+    setState(() { _isOffline = _isNone(initial); });
+    _connSub = Connectivity().onConnectivityChanged.listen((event) {
+      final offline = _isNone(event);
+      if (offline != _isOffline) setState(() => _isOffline = offline);
     });
   }
 
-  Future<void> cargarPuntos() async {
-    final db = await DatabaseHelper.database;
-
-    // Filtra por id_tipo_comprobante = 1
-    final puntos = await db.query(
-      'puntos_venta',
-      where: 'id_tipo_comprobante = ?',
-      whereArgs: [1],
+  Widget _offlineView(String msg) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(Icons.wifi_off, size: 56, color: Colors.red),
+            SizedBox(height: 8),
+            Text('Sin conexión a Internet',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
     );
-
-    setState(() {
-      puntosCombinados = puntos;
-      puntoSeleccionadoId = puntos.isNotEmpty
-          ? int.tryParse(puntos.first['id'].toString())
-          : null;
-    });
   }
 
-  Future<void> cargarFormasPago() async {
-  final db = await DatabaseHelper.database;
-  final result = await db.query('formas_pago');
-  print("Formas de pago encontradas: $result");
-
-  Map<String, Object?>? formaDefault;
-
-  try {
-    // Buscar la opción que contenga 'SIN UTILIZACIÓN' en la descripción
-    formaDefault = result.firstWhere(
-      (f) => f['descripcion']
-          .toString()
-          .toUpperCase()
-          .contains('SIN UTILIZACIÓN'),
-    );
-  } catch (e) {
-    formaDefault = null;
+  // ---------------------- Sesión y RUC -------------------
+  Future<void> _ensureRuc() async {
+    if ((_ruc ?? '').isNotEmpty || _isOffline) return;
+    try {
+      final uri = Uri.parse('${AppConfig.baseUrl}/api/movil/usuario');
+      final resp = await http.post(uri, headers: {
+        'Authorization': 'Bearer ${_token ?? ''}',
+        'Accept': 'application/json',
+      });
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        final rucApi = (data['ruc'] ?? data['user']?['ruc'] ?? '').toString();
+        if (rucApi.isNotEmpty) {
+          _ruc = rucApi;
+          final profile = await AuthStorage.readProfile() ?? {};
+          await AuthStorage.saveProfile({...profile, 'ruc': rucApi});
+        }
+      }
+    } catch (_) {}
   }
 
-  setState(() {
-    formasPago = result;
+  // ---------------------- Carga inicial ------------------
+  Future<void> _initSessionThenLoad() async {
+    try {
+      _token = await AuthStorage.readToken();
+      final profile = await AuthStorage.readProfile();
+      _ruc = profile?['ruc']?.toString();
 
-    // Si encuentra la opción por defecto, la selecciona. Si no, toma la primera.
-    if (formaDefault != null) {
-      formaPagoSeleccionadaId = int.tryParse(formaDefault['id'].toString());
-    } else if (result.isNotEmpty) {
-      formaPagoSeleccionadaId = int.tryParse(result.first['id'].toString());
-    } else {
-      formaPagoSeleccionadaId = null;
+      if ((_token ?? '').isEmpty) {
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, '/login');
+        return;
+      }
+
+      if (_isOffline) {
+        setState(() { _cargandoInicial = false; _error = 'Sin conexión a Internet'; });
+        return;
+      }
+
+      await _ensureRuc();
+      if ((_ruc ?? '').isEmpty) {
+        setState(() { _cargandoInicial = false; _error = 'No se encontró el RUC del usuario.'; });
+        return;
+      }
+
+      await Future.wait([
+        _cargarPuntos(),
+        _cargarFormasPago(),
+        _cargarClientesInicial(),
+        _cargarProductosInicial(),
+      ]);
+
+      setState(() { _cargandoInicial = false; _error = null; });
+    } catch (e) {
+      setState(() { _cargandoInicial = false; _error = 'Error al iniciar pantalla: $e'; });
     }
-  });
-}
-
-  void agregarProducto(Producto producto) {
-    setState(() => productos.add(producto));
   }
 
-  double get subtotal => productos.fold(0, (s, p) => s + p.precio * p.cantidad);
-  double get totalIva => productos.fold(0, (s, p) => s + p.valorIva);
-  double get totalDescuento => productos.fold(0, (s, p) => s + p.descuento);
-  double get total => productos.fold(0, (s, p) => s + p.totalConIva);
+  // ---------------------- Cargas API ---------------------
+  Future<void> _cargarPuntos() async {
+    try {
+      final uri = Uri.parse('${AppConfig.baseUrl}$kObtenerPuntosEndpoint');
+      final resp = await http.post(uri,
+          headers: {
+            'Authorization': 'Bearer ${_token ?? ''}',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'ruc': _ruc}));
+      if (resp.statusCode != 200) {
+        setState(() { puntosCombinados = []; puntoSeleccionadoId = null; });
+        return;
+      }
+      final data = jsonDecode(resp.body);
+      List raw = [];
+      if (data['CodigoError'] == 200 || data['CodigoError']?.toString() == '200') {
+        if (data['message'] is List) raw = data['message'];
+        if (data['data'] is Map && data['data']['puntos'] is List) raw = data['data']['puntos'];
+      }
+      final todos = raw.map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e)).toList();
+      final soloFacturas = todos.where((p) {
+        final v = p['id_tipo_comprobante'];
+        final tipo = v is int ? v : int.tryParse(v?.toString() ?? '') ?? -1;
+        return tipo == 1;
+      }).toList();
 
-  void guardarFactura() async {
-    final db = await DatabaseHelper.database;
+      int? newSelected = puntoSeleccionadoId;
+      final idsValidos = soloFacturas
+          .map<int?>((p) => p['id'] is int ? p['id'] : int.tryParse(p['id']?.toString() ?? ''))
+          .whereType<int>()
+          .toList();
 
-    final puntoSeleccionado = puntosCombinados.firstWhere(
-      (p) => p['id'] == puntoSeleccionadoId,
-      orElse: () => {},
-    );
+      if (idsValidos.isEmpty) {
+        newSelected = null;
+      } else if (newSelected == null || !idsValidos.contains(newSelected)) {
+        newSelected = idsValidos.first;
+      }
 
-    final formaPagoSeleccionado = formasPago.firstWhere(
-      (p) => p['id'] == formaPagoSeleccionadaId,
-      orElse: () => {},
-    );
+      setState(() { puntosCombinados = soloFacturas; puntoSeleccionadoId = newSelected; });
+      await _cargarSecuencialParaPunto(newSelected);
+    } catch (e) {
+      setState(() { puntosCombinados = []; puntoSeleccionadoId = null; });
+    }
+  }
 
-    if (clienteSeleccionado == null || productos.isEmpty || puntoSeleccionado.isEmpty || formaPagoSeleccionado.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Completa todos los campos')),
-      );
+  Future<void> _cargarSecuencialParaPunto(int? idPunto) async {
+    if (_isOffline || idPunto == null || (_ruc ?? '').isEmpty) {
+      setState(() => secuencialActual = null);
       return;
     }
-
     try {
-      final facturaId = await db.insert('facturas', {
-        'id_usuario': 1, // Ajusta según tu sistema de usuarios
-        'id_tipo_comprobante': '01',
-        'numero_establecimiento': puntoSeleccionado['numero_establecimiento'],
-        'numero_punto_venta': puntoSeleccionado['numero_punto_venta'],
-        'secuencia': null, // <-- Guardar como NULL
-        'id_cliente': clienteSeleccionado!.id,
-        'id_forma_pago': formaPagoSeleccionadaId,
-        'subtotal': subtotal,
-        'descuento': totalDescuento,
-        'total_iva': totalIva,
-        'total_ice': 0.0,
-        'total_cobrar': total,
-        'firmado': 0,
-        'respuesta_sri': '',
-        'id_estado_documento': 1,
-        'autorizacion': '',
-        'fecha_factura': fechaFactura.toIso8601String(),
-        'observaciones': observacionesController.text.trim(),
-        'created_at': DateTime.now().toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-      });
+      final uri = Uri.parse('${AppConfig.baseUrl}$kObtenerSecuencialEndpoint');
+      final resp = await http.post(
+        uri,
+        headers: {
+          'Authorization': 'Bearer ${_token ?? ''}',
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'ruc': _ruc,
+          'id_punto_venta': idPunto,
+        }),
+      );
 
-      for (final p in productos) {
-        await db.insert('facturas_detalle', {
-          'id_factura': facturaId,
-          'id_producto': p.id, 
-          'descripcion_producto': p.descripcion,
-          'id_cantidad_iva': p.idCantidadIva,
-          'codigo_ice': '',
-          'cantidad_producto': p.cantidad,
-          'precio_individual': p.precio,
-          'valor_iva': p.valorIva,
-          'descuento': p.descuento,
-          'subtotal': p.subtotal,
-          'valor_ice': 0.0,
-          'created_at': DateTime.now().toIso8601String(),
-          'updated_at': DateTime.now().toIso8601String(),
-        });
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        if (data['CodigoError'] == 200 || data['CodigoError']?.toString() == '200') {
+          final msg = data['message'];
+          final sec = (msg is Map ? msg['secuencial'] : null)?.toString();
+          setState(() => secuencialActual = sec?.isNotEmpty == true ? sec : null);
+        } else {
+          setState(() => secuencialActual = null);
+        }
+      } else {
+        setState(() => secuencialActual = null);
       }
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Factura guardada localmente')),
-      );
-
-      // ✅ Obtener la factura recién creada para enviarla
-      final factura = await db.query(
-        'facturas',
-        where: 'id = ?',
-        whereArgs: [facturaId],
-        limit: 1,
-      );
-
-      if (factura.isNotEmpty) {
-        await enviarFacturaAlSRI(factura.first); // 👈 Envío automático
-      }
-
-
-      // Limpiar campos
-      setState(() {
-        productos.clear();
-        clienteSeleccionado = null;
-        formaPagoSeleccionadaId = null;
-      });
-
-
-       
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => ListadoFacturasScreen()),
-      );
-
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al guardar factura: $e')),
-      );
+    } catch (_) {
+      setState(() => secuencialActual = null);
     }
   }
 
-  double getIVA(double base, double porcentaje) {
-    return double.parse((base * porcentaje).toStringAsFixed(2));
+  Future<void> _cargarFormasPago() async {
+    try {
+      final uri = Uri.parse('${AppConfig.baseUrl}$kObtenerFormasPagoEndpoint');
+      final resp = await http.post(uri,
+          headers: {
+            'Authorization': 'Bearer ${_token ?? ''}',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'ruc': _ruc}));
+      if (resp.statusCode != 200) {
+        setState(() { formasPago = []; formaPagoSeleccionadaId = null; });
+        return;
+      }
+      final data = jsonDecode(resp.body);
+      List raw = [];
+      if (data['CodigoError'] == 200 || data['CodigoError']?.toString() == '200') {
+        if (data['data'] is List) raw = data['data'];
+        else if (data['message'] is List) raw = data['message'];
+        else if (data['data'] is Map && data['data']['formas_pago'] is List) raw = data['data']['formas_pago'];
+      }
+      final parsed = raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      final defMap = parsed.firstWhere(
+        (e) => (e['descripcion'] ?? '').toString().toUpperCase().contains('SIN UTILIZACIÓN'),
+        orElse: () => <String, dynamic>{},
+      );
+      setState(() {
+        formasPago = parsed;
+        if (defMap.isNotEmpty) {
+          formaPagoSeleccionadaId = int.tryParse('${defMap['id']}');
+        } else if (formasPago.isNotEmpty) {
+          formaPagoSeleccionadaId = int.tryParse('${formasPago.first['id']}');
+        } else {
+          formaPagoSeleccionadaId = null;
+        }
+      });
+    } catch (e) {
+      setState(() { formasPago = []; formaPagoSeleccionadaId = null; });
+    }
   }
 
-  double getPorcentajeIVA(int idCantidadIva) {
+  Future<void> _cargarClientesInicial() async {
+    if (_cargandoClientes) return;
+    _cargandoClientes = true;
+    try {
+      final uri = Uri.parse('${AppConfig.baseUrl}$kObtenerClientesEndpoint');
+      final resp = await http.post(uri,
+          headers: {
+            'Authorization': 'Bearer ${_token ?? ''}',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'ruc': _ruc}));
+      if (resp.statusCode != 200) { setState(() => _clientesBase = []); return; }
+      final data = jsonDecode(resp.body);
+      final ok = data['CodigoError'] == 200 || data['CodigoError']?.toString() == '200';
+      if (!ok || data['message'] is! List) { setState(() => _clientesBase = []); return; }
+      setState(() {
+        _clientesBase = (data['message'] as List)
+            .whereType<Map>()
+            .map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e))
+            .toList();
+      });
+    } catch (e) {
+      setState(() => _clientesBase = []);
+    } finally {
+      _cargandoClientes = false;
+    }
+  }
+
+  Future<void> _cargarProductosInicial() async {
+    if (_cargandoProductos) return;
+    _cargandoProductos = true;
+    try {
+      final uri = Uri.parse('${AppConfig.baseUrl}$kObtenerProductosEndpoint');
+      final resp = await http.post(uri,
+          headers: {
+            'Authorization': 'Bearer ${_token ?? ''}',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'ruc': _ruc}));
+      if (resp.statusCode != 200) {
+        setState(() => _productosBase = []);
+      } else {
+        final data = jsonDecode(resp.body);
+        List raw = [];
+        if (data['CodigoError'] == 200 || data['CodigoError']?.toString() == '200') {
+          if (data['message'] is List) raw = data['message'];
+          if (data['data'] is Map && data['data']['productos'] is List) raw = data['data']['productos'];
+        }
+        setState(() {
+          _productosBase = raw.map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e)).toList();
+        });
+      }
+    } catch (e) {
+      setState(() => _productosBase = []);
+    } finally {
+      _cargandoProductos = false;
+    }
+  }
+
+  // ---------------------- Utils --------------------------
+  Cliente _clienteFromApi(Map<String, dynamic> m) {
+    return Cliente(
+      id: int.tryParse('${m['id'] ?? 0}') ?? 0,
+      ruc: (m['documento'] ?? '').toString(),
+      nombre: (m['nombres'] ?? '').toString(),
+      apellido: (m['apellidos'] ?? '').toString(),
+      razonSocial: ((m['razon_social'] ?? '').toString().trim().isEmpty)
+          ? null
+          : (m['razon_social'] as String),
+      direccion: (m['direccion'] ?? '').toString(),
+      email: (m['email'] ?? '').toString(),
+    );
+  }
+
+  double _porcentajeIvaFromIdCantidad(int idCantidadIva) {
     switch (idCantidadIva) {
       case 1: return 0.0;
       case 2: return 0.12;
@@ -241,700 +458,894 @@ class _FacturaScreenState extends State<FacturaScreen> {
     }
   }
 
-  double redondearPHP(double valor) {
-    return (valor * 100).round() / 100;
-  }
-
-
-  Future<void> enviarFacturaAlSRI(Map<String, dynamic> factura) async {
-    final db = await DatabaseHelper.database;
-    final authData = await db.query('auth', limit: 1);
-    final ruc = authData.isNotEmpty ? authData.first['ruc'] : null;
-    final token = authData.isNotEmpty ? authData.first['token'] : null;
-
-    final detalles = await db.query('facturas_detalle', where: 'id_factura = ?', whereArgs: [factura['id']]);
-    if (ruc == null || token == null || detalles.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudo enviar: datos incompletos')),
-      );
+  // ---------------------- Crear desde esta pantalla -------
+  Future<void> _crearNuevoCliente() async {
+    if (_isOffline) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión a Internet')));
       return;
     }
 
-    final productos = detalles.map((d) {
-      final precio = double.tryParse(d['precio_individual'].toString()) ?? 0.0;
-      final cantidad = double.tryParse(d['cantidad_producto'].toString()) ?? 0.0;
-      final descuento = double.tryParse(d['descuento'].toString()) ?? 0.0;
-      final idIva = int.tryParse(d['id_cantidad_iva'].toString()) ?? 1;
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const ClienteScreen(returnOnSave: true),
+      ),
+    );
 
-      final porcentajeIva = getPorcentajeIVA(idIva);
-      final base = precio * cantidad;
-      final iva = redondearPHP(base * porcentajeIva);
-      final total = redondearPHP(base + iva - descuento);
+    if (result == null) return;
 
+    await _cargarClientesInicial();
+
+    String? idNew = result['id']?.toString();
+    String? docNew = (result['documento'] ?? result['ruc'])?.toString();
+
+    Map<String, dynamic>? elegido;
+    if (idNew != null) {
+      elegido = _clientesBase.firstWhere(
+        (c) => '${c['id']}' == idNew,
+        orElse: () => <String, dynamic>{},
+      );
+    }
+    if ((elegido == null || elegido.isEmpty) && docNew != null) {
+      elegido = _clientesBase.firstWhere(
+        (c) => (c['documento'] ?? '').toString() == docNew,
+        orElse: () => <String, dynamic>{},
+      );
+    }
+
+    final mapFinal = (elegido != null && elegido.isNotEmpty)
+        ? elegido
+        : Map<String, dynamic>.from(result);
+
+    setState(() { clienteSeleccionado = _clienteFromApi(mapFinal); });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Cliente creado y seleccionado')),
+    );
+  }
+
+  Future<void> _crearNuevoProducto() async {
+    if (_isOffline) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión a Internet')));
+      return;
+    }
+
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const ProductoScreen(returnOnSave: true),
+      ),
+    );
+
+    if (result == null) return;
+
+    await _cargarProductosInicial();
+
+    String? idNew = result['id']?.toString();
+    String? codNew = (result['codigo'] ?? '').toString();
+
+    Map<String, dynamic>? elegido;
+    if (idNew != null) {
+      elegido = _productosBase.firstWhere(
+        (p) => '${p['id']}' == idNew,
+        orElse: () => <String, dynamic>{},
+      );
+    }
+    if ((elegido == null || elegido.isEmpty) && codNew.isNotEmpty) {
+      elegido = _productosBase.firstWhere(
+        (p) => (p['codigo'] ?? '').toString() == codNew,
+        orElse: () => <String, dynamic>{},
+      );
+    }
+
+    final m = (elegido != null && elegido.isNotEmpty)
+        ? elegido
+        : Map<String, dynamic>.from(result);
+
+    final idCantidad = int.tryParse('${m['id_cantidad_iva'] ?? 0}') ?? 0;
+    final porcIva = _porcentajeIvaFromIdCantidad(idCantidad);
+
+    final p = Producto(
+      id: int.tryParse('${m['id'] ?? 0}') ?? 0,
+      codigo: (m['codigo'] ?? '').toString(),
+      descripcion: (m['descripcion'] ?? m['descripcion_producto'] ?? '').toString(),
+      precio: (m['precio'] is num) ? (m['precio'] as num).toDouble() : double.tryParse('${m['precio']}') ?? 0.0,
+      cantidad: 1,
+      descuento: 0.0,
+      idCantidadIva: idCantidad,
+      porcentajeIva: porcIva,
+      descripcionAdicional: (m['descripcion_adicional'] ?? '').toString(),
+    );
+
+    setState(() => productos.add(p));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Producto "${p.descripcion}" agregado')),
+    );
+  }
+
+  // ---------------------- Selectores ---------------------
+  Future<void> _abrirSelectorCliente() async {
+    if (_isOffline) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión a Internet')));
+      return;
+    }
+    if (_clientesBase.isEmpty) await _cargarClientesInicial();
+    if (_clientesBase.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se encontraron clientes')));
+      return;
+    }
+
+    final base = _clientesBase.map<Map<String, dynamic>>((m) {
+      final doc = (m['documento'] ?? '').toString();
+      final nom = (m['nombres'] ?? '').toString();
+      final ape = (m['apellidos'] ?? '').toString();
+      final rs  = (m['razon_social'] ?? '').toString();
+      return {...m, '_q': ('$doc $nom $ape $rs').toLowerCase()};
+    }).toList();
+
+    List<Map<String, dynamic>> lista = List.of(base);
+    final controller = TextEditingController();
+    final debouncer = _Debouncer(180);
+
+    final elegido = await showModalBottomSheet<Cliente>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.85,
+            minChildSize: 0.5,
+            maxChildSize: 0.96,
+            expand: false,
+            builder: (context, scrollController) {
+              return StatefulBuilder(
+                builder: (context, setSheetState) => Material(
+                  color: Theme.of(context).dialogBackgroundColor,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 8),
+                      Container(width: 40, height: 4,
+                        decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2))),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Selecciona un cliente',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                            ),
+                            TextButton.icon(
+                              onPressed: () async {
+                                Navigator.of(context).pop();
+                                await _crearNuevoCliente();
+                              },
+                              icon: const Icon(Icons.person_add_alt_1),
+                              label: const Text('Nuevo'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: TextField(
+                          controller: controller,
+                          autofocus: true,
+                          decoration: const InputDecoration(
+                            hintText: 'Buscar por documento, nombre o razón social',
+                            prefixIcon: Icon(Icons.search),
+                            border: OutlineInputBorder(),
+                          ),
+                          onChanged: (v) {
+                            final q = v.toLowerCase().trim();
+                            debouncer.run(() {
+                              setSheetState(() {
+                                lista = q.isEmpty
+                                    ? List.of(base)
+                                    : base.where((m) => (m['_q'] as String).contains(q)).toList();
+                              });
+                            });
+                          },
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.builder(
+                          controller: scrollController,
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          itemExtent: 76,
+                          itemCount: lista.length,
+                          itemBuilder: (_, i) {
+                            final c = lista[i];
+                            final rs  = (c['razon_social'] ?? '').toString().trim();
+                            final nyA = '${(c['nombres'] ?? '').toString().trim()} ${(c['apellidos'] ?? '').toString().trim()}'.trim();
+                            final titulo = rs.isNotEmpty ? rs : (nyA.isNotEmpty ? nyA : 'Sin nombre');
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
+                              child: ListTile(
+                                tileColor: Theme.of(context).colorScheme.surface.withOpacity(0.6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                title: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                subtitle: Text('Doc.: ${(c['documento'] ?? '').toString()}'),
+                                onTap: () => Navigator.of(context).pop(_clienteFromApi(c)),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+
+    if (elegido != null) setState(() => clienteSeleccionado = elegido);
+    debouncer.dispose();
+  }
+
+  Future<void> _abrirSelectorProducto() async {
+    if (_isOffline) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión a Internet'))); return; }
+    if (_productosBase.isEmpty) await _cargarProductosInicial();
+    if (_productosBase.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se encontraron productos'))); return; }
+
+    final base = _productosBase.map<Map<String, dynamic>>((m) {
+      final desc = (m['descripcion'] ?? m['descripcion_producto'] ?? '').toString();
+      final cod  = (m['codigo'] ?? '').toString();
+      return {...m, '_q': ('$desc $cod').toLowerCase()};
+    }).toList();
+
+    List<Map<String, dynamic>> lista = List.of(base);
+    final controller = TextEditingController();
+    final debouncer = _Debouncer(180);
+
+    final elegido = await showModalBottomSheet<Producto>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.85,
+            minChildSize: 0.5,
+            maxChildSize: 0.96,
+            expand: false,
+            builder: (context, scrollController) {
+              return StatefulBuilder(
+                builder: (context, setSheetState) => Material(
+                  color: Theme.of(context).dialogBackgroundColor,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 8),
+                      Container(width: 40, height: 4,
+                        decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2))),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Selecciona un producto',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                            ),
+                            TextButton.icon(
+                              onPressed: () async {
+                                Navigator.of(context).pop();
+                                await _crearNuevoProducto();
+                              },
+                              icon: const Icon(Icons.add_box_outlined),
+                              label: const Text('Nuevo'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: TextField(
+                          controller: controller,
+                          autofocus: true,
+                          decoration: const InputDecoration(
+                            hintText: 'Buscar producto...',
+                            prefixIcon: Icon(Icons.search),
+                            border: OutlineInputBorder(),
+                          ),
+                          onChanged: (v) {
+                            final q = v.toLowerCase().trim();
+                            debouncer.run(() {
+                              setSheetState(() {
+                                lista = q.isEmpty
+                                    ? List.of(base)
+                                    : base.where((m) => (m['_q'] as String).contains(q)).toList();
+                              });
+                            });
+                          },
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.builder(
+                          controller: scrollController,
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          itemExtent: 76,
+                          itemCount: lista.length,
+                          itemBuilder: (_, i) {
+                            final m = lista[i];
+                            final idCantidad = int.tryParse('${m['id_cantidad_iva'] ?? 0}') ?? 0;
+                            final porcIva = _porcentajeIvaFromIdCantidad(idCantidad);
+
+                            final p = Producto(
+                              id: int.tryParse('${m['id'] ?? 0}') ?? 0,
+                              codigo: (m['codigo'] ?? '').toString(),
+                              descripcion: (m['descripcion'] ?? m['descripcion_producto'] ?? '').toString(),
+                              precio: (m['precio'] is num) ? (m['precio'] as num).toDouble() : double.tryParse('${m['precio']}') ?? 0.0,
+                              cantidad: 1,
+                              descuento: 0.0,
+                              idCantidadIva: idCantidad,
+                              porcentajeIva: porcIva,
+                              descripcionAdicional: (m['descripcion_adicional'] ?? '').toString(),
+                            );
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
+                              child: ListTile(
+                                tileColor: Theme.of(context).colorScheme.surface.withOpacity(0.6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                title: Text(p.descripcion, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                subtitle: Text('Precio: \$${p.precio.toStringAsFixed(2)} • IVA: ${(p.porcentajeIva * 100).toStringAsFixed(0)}%'),
+                                onTap: () => Navigator.of(context).pop(p),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+
+    if (elegido != null) setState(() => productos.add(elegido));
+    debouncer.dispose();
+  }
+
+  // ---------------------- Totales ------------------------
+  double get subtotal        => productos.fold(0, (s, p) => s + p.precio * p.cantidad);
+  double get totalIva        => productos.fold(0, (s, p) => s + p.valorIva);
+  double get totalDescuento  => productos.fold(0, (s, p) => s + p.descuento);
+  double get total           => productos.fold(0, (s, p) => s + p.totalConIva);
+
+  // ---------------------- Guardar/Enviar -----------------
+  Future<void> _guardarYEnviar() async {
+    if (_isOffline) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sin conexión a Internet')));
+      return;
+    }
+    if (clienteSeleccionado == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona un cliente')));
+      return;
+    }
+    if (productos.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Agrega al menos un producto')));
+      return;
+    }
+
+    final punto = puntosCombinados.firstWhere(
+      (p) => int.tryParse('${p['id']}') == puntoSeleccionadoId,
+      orElse: () => {},
+    );
+    if (punto.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona un punto de emisión')));
+      return;
+    }
+
+    final forma = formasPago.firstWhere(
+      (f) => int.tryParse('${f['id']}') == (formaPagoSeleccionadaId ?? -1),
+      orElse: () => {},
+    );
+    if (forma.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona una forma de pago')));
+      return;
+    }
+
+    final fechaISO = DateTime(fechaFactura.year, fechaFactura.month, fechaFactura.day)
+        .toIso8601String().split('T').first;
+
+    final estStr = (punto['numero_establecimiento'] ?? '').toString().padLeft(3, '0');
+    final ptoStr = (punto['numero_punto_venta'] ?? '').toString().padLeft(3, '0');
+
+    final prods = productos.map((p) {
+      final porcFactor = _porcentajeIvaFromIdCantidad(p.idCantidadIva);
+      final base  = p.precio * p.cantidad;
+      final iva   = ((base * porcFactor) * 100).round() / 100.0;
+      final total = ((base + iva - p.descuento) * 100).round() / 100.0;
       return {
-        'id': d['id_producto'],
-        'cantidad': cantidad,
-        'precio': precio,
-        'total_iva': porcentajeIva,
+        'id': p.id,
+        'codigo': p.codigo,
+        'descripcion': p.descripcion,
+        'cantidad': p.cantidad,
+        'precio': p.precio,
+        'total_iva': porcFactor,         // factor 0.xx
         'precio_total': total,
-        'descuento': descuento,
-        'descripcion_adicional': '',
-        'id_cantidad_iva': idIva,
+        'descuento': p.descuento,
+        'descripcion_adicional': p.descripcionAdicional ?? '',
+        'id_cantidad_iva': p.idCantidadIva,
       };
     }).toList();
-      
-    final fechaFormateada = DateTime.parse(factura['fecha_factura']).toIso8601String().split('T').first;
 
-    final cliente = await db.query(
-      'clientes',
-      where: 'id = ?',
-      whereArgs: [factura['id_cliente']],
-      limit: 1,
-    );
-
-    final documentoCliente = cliente.isNotEmpty ? cliente.first['documento'] : null;
-
-    if (documentoCliente == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('❌ No se encontró documento del cliente.')),
-      );
-      return;
-    }
-
-    final body = {
-      'ruc': ruc,
-      'documento_cliente': documentoCliente,
-      'numero_establecimiento': factura['numero_establecimiento'],
-      'numero_punto_venta': factura['numero_punto_venta'],
-      'fecha_emision': fechaFormateada,
-      'id_forma_pago': factura['id_forma_pago'],
-      'observaciones':  factura['observaciones'],
-      'productos': jsonEncode(productos),
+    final bodyCrear = {
+      'ruc': _ruc,
+      'documento_cliente': clienteSeleccionado!.ruc,
+      'numero_establecimiento': estStr,
+      'numero_punto_venta': ptoStr,
+      'fecha_emision': fechaISO,
+      'id_forma_pago': formaPagoSeleccionadaId,
+      'observaciones': observacionesController.text.trim(),
+      'productos': jsonEncode(prods), // backend lo espera como string
     };
 
-    /*ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Enviando factura al SRI...')),
-    );*/
-
-    mostrarDialogoCargando(context, "Enviando factura al SRI...");
-    
- 
-
-    print('📤 Enviando body: ${jsonEncode(body)}');
-
-    final response = await http.post(
-      Uri.parse("${AppConfig.baseUrl}/api/movil/CrearFactura"),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token'
-      },
-      body: jsonEncode(body),
-    );
-    Navigator.pop(context);
-    print('📥 Respuesta CrearFactura: ${response.statusCode} => ${response.body}');
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      if (data['CodigoError'] == 200 && data['data']?['factura'] != null) {
-        final facturaCreada = data['data']['factura'];
-
-        await db.update('facturas', {
-          'autorizacion': facturaCreada['autorizacion'],
-          'secuencia': facturaCreada['secuencia'],
-        }, where: 'id = ?', whereArgs: [factura['id']]);
-
-        /*ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Factura enviada, procesando...')),
-        );*/
-
-        mostrarDialogoCargando(context, "Factura enviada, procesando..."); 
-        
-
-        final procesarBody = {
-          'ruc': ruc,
-          'numero_establecimiento': factura['numero_establecimiento'],
-          'numero_punto_venta': factura['numero_punto_venta'],
-          'numero_secuencial': facturaCreada['secuencia'],
-          'accion': 1,
-          'motivo_anulacion': 'Envío al SRI'
-        };
-
-        print('📤 Enviando ProcesarFactura: ${jsonEncode(procesarBody)}');
-
-        final procesarResponse = await http.post(
-          Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
+    await _withLoading('Enviando factura al SRI...', () async {
+      // 1) Crear
+      final crearUrl = Uri.parse('${AppConfig.baseUrl}$kCrearFacturaEndpoint');
+      final respCrear = await http.post(crearUrl,
           headers: {
+            'Authorization': 'Bearer ${_token ?? ''}',
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token'
+            'Accept': 'application/json',
           },
-          body: jsonEncode(procesarBody),
-        );
-        Navigator.pop(context);
-        print('📥 Respuesta ProcesarFactura: ${procesarResponse.statusCode} => ${procesarResponse.body}');
+          body: jsonEncode(bodyCrear));
+      if (respCrear.statusCode != 200) { throw 'HTTP ${respCrear.statusCode} al crear factura'; }
+      final dCrear = jsonDecode(respCrear.body);
+      if (!(dCrear['CodigoError'] == 200 || dCrear['CodigoError']?.toString() == '200')) {
+        throw dCrear['DescripcionError'] ?? 'Error al crear factura';
+      }
+      final factura = dCrear['data']?['factura'];
+      if (factura == null) throw 'Respuesta sin factura';
+      final sec = factura['secuencia'];
 
-        if (procesarResponse.statusCode == 200) {
-          /*ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('✅ Factura firmada. Enviando al SRI...')),
-          );*/
+      // 2) Firmar
+      final procUrl = Uri.parse('${AppConfig.baseUrl}$kProcesarFacturaEndpoint');
+      final resp1 = await http.post(procUrl,
+          headers: {'Authorization': 'Bearer ${_token ?? ''}', 'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'ruc': _ruc,
+            'numero_establecimiento': estStr,
+            'numero_punto_venta': ptoStr,
+            'numero_secuencial': sec,
+            'accion': 1,
+            'motivo_anulacion': 'Firma',
+          }));
+      if (resp1.statusCode != 200) throw 'HTTP ${resp1.statusCode} al firmar';
+      final d1 = jsonDecode(resp1.body);
+      if (!(d1['CodigoError'] == 200 || d1['CodigoError']?.toString() == '200')) {
+        throw d1['DescripcionError'] ?? 'Error al firmar';
+      }
 
-          mostrarDialogoCargando(context, "✅ Factura firmada. Enviando al SRI..."); 
-          
-
-          // Segundo envío con acción = 2
-          final segundaAccion = {
-            'ruc': ruc,
-            'numero_establecimiento': factura['numero_establecimiento'],
-            'numero_punto_venta': factura['numero_punto_venta'],
-            'numero_secuencial': facturaCreada['secuencia'],
+      // 3) Enviar SRI
+      final resp2 = await http.post(procUrl,
+          headers: {'Authorization': 'Bearer ${_token ?? ''}', 'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'ruc': _ruc,
+            'numero_establecimiento': estStr,
+            'numero_punto_venta': ptoStr,
+            'numero_secuencial': sec,
             'accion': 2,
-            'motivo_anulacion': 'Envío al SRI'
-          };
+            'motivo_anulacion': 'Envío al SRI',
+          }));
+      if (resp2.statusCode != 200) throw 'HTTP ${resp2.statusCode} al enviar al SRI';
+      final d2 = jsonDecode(resp2.body);
+      if (!(d2['CodigoError'] == 200 || d2['CodigoError']?.toString() == '200')) {
+        throw d2['DescripcionError'] ?? 'Error al enviar al SRI';
+      }
 
-          print('📤 Enviando segunda acción: ${jsonEncode(segundaAccion)}');
-
-          final segundaRespuesta = await http.post(
-            Uri.parse("${AppConfig.baseUrl}/api/movil/ProcesarFactura"),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token'
-            },
-            body: jsonEncode(segundaAccion),
-          );
-          Navigator.pop(context);
-          print('📥 Respuesta segunda acción: ${segundaRespuesta.statusCode} => ${segundaRespuesta.body}');
-
-          if (segundaRespuesta.statusCode == 200) {
-
-            /*ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('✅ Factura enviada al SRI, actualizando estado...')),
-            );*/
-
-            mostrarDialogoCargando(context, "✅ Factura enviada al SRI, actualizando estado..."); 
-            
-
-            final detalleResponse = await http.post(
-              Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerDetalleFactura"),
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer $token'
-              },
-              body: jsonEncode({
-                'ruc': ruc,
-                'numero_establecimiento': factura['numero_establecimiento'],
-                'numero_punto_venta': factura['numero_punto_venta'],
-                'numero_secuencial': facturaCreada['secuencia'], // ✅ usar secuencia real creada
-              }),
-            );
-            Navigator.pop(context);
-            if (detalleResponse.statusCode == 200) {
-              final detalleData = jsonDecode(detalleResponse.body);
-              if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
-                final f = detalleData['message'];
-
-                await db.update('facturas', {
-                  'firmado': f['firmado'] ?? 0,
-                  'id_estado_documento': f['id_estado_documento'] ?? 0,
-                  'autorizacion': f['autorizacion'] ?? '',
-                  'updated_at': DateTime.now().toIso8601String(),
-                }, where: 'id = ?', whereArgs: [factura['id']]);
-
-                print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
-
-  
-
-                  // Obtener el usuario actual de la tabla auth
-                  print('🔍 Obteniendo usuario para actualizar transacciones...');
-                  final authResult = await db.query('auth', limit: 1);
-
-                  if (authResult.isEmpty) {
-                    print('❌ auth vacío. No hay usuario en SQLite para actualizar.');
-                    return;
-                  }
-
-                  final user = authResult.first;
-                  final ruc = user['ruc'];
-                  final token = user['token'];
-                  print('🧾 Usuario encontrado. RUC: $ruc');
-
-                  try {
-                    final uri = Uri.parse("${AppConfig.baseUrl}/api/movil/ObtenerTransacciones");
-                    print('📤 Enviando a ObtenerTransacciones...');
-
-                    final response = await http.post(
-                      uri,
-                      headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer $token',
-                      },
-                      body: jsonEncode({'ruc': ruc}),
-                    );
-
-                    print('📥 Respuesta ObtenerTransacciones: ${response.statusCode} => ${response.body}');
-
-                    if (response.statusCode == 200) {
-                      final data = jsonDecode(response.body);
-
-                      final transaccionesDisponibles = data['transacciones_disponibles'];
-                      final transaccionesTotales = data['transacciones_totales'];
-                      final transaccionesConsumidas = data['transacciones_consumidas'];
-
-                      print('🔢 Transacciones recibidas: disponibles=$transaccionesDisponibles, totales=$transaccionesTotales, consumidas=$transaccionesConsumidas');
-
-                      final result = await db.update(
-                        'auth',
-                        {
-                          'transacciones_disponibles': transaccionesDisponibles,
-                          'transacciones_totales': transaccionesTotales,
-                          'transacciones_consumidas': transaccionesConsumidas,
-                        },
-                        where: 'id = ?',
-                        whereArgs: [user['id']],
-                      );
-
-                      print('🟢 auth actualizado. Filas afectadas: $result');
-                    } else {
-                      print('❌ Error HTTP en ObtenerTransacciones: ${response.statusCode}');
-                      print('➡️ Cuerpo: ${response.body}');
-                    }
-                  } catch (e) {
-                    print('❌ Excepción al llamar a ObtenerTransacciones: $e');
-                  }
-    
-
-                final estadoDesc = estadoDocumentoDescripcion[f['id_estado_documento']] ?? 'Desconocido';
-                print('✅ Estado actualizado: $estadoDesc');
-                /*ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('✅ Estado actualizado: $estadoDesc')),
-                );*/
-
-                mostrarDialogoCargando(context, "✅ Estado actualizado de la Factura: $estadoDesc"); 
-                Navigator.pop(context);
-  
-              } else {
-                print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
-              }
-            } else {
-              print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
-            }
-
-            if (detalleResponse.statusCode == 200) {
-              final detalleData = jsonDecode(detalleResponse.body);
-              if (detalleData['CodigoError'] == 200 && detalleData['message'] != null) {
-                final f = detalleData['message'];
-
-                await db.update('facturas', {
-                  'firmado': f['firmado'] ?? 0,
-                  'id_estado_documento': f['id_estado_documento'] ?? 0,
-                  'autorizacion': f['autorizacion'] ?? '',
-                  'updated_at': DateTime.now().toIso8601String(),
-                }, where: 'id = ?', whereArgs: [factura['id']]);
-
-                print('✅ Estado actualizado desde API: estado=${f['id_estado_documento']} firmado=${f['firmado']}');
-              } else {
-                print('⚠️ Error lógico al consultar detalle: ${detalleData['DescripcionError']}');
-              }
-            } else {
-              print('❌ Error HTTP al consultar detalle: ${detalleResponse.statusCode}');
-            }
-  
-          } else {
+      // 4) Detalle/Estado
+      final detUrl = Uri.parse('${AppConfig.baseUrl}$kDetalleFacturaEndpoint');
+      final respDet = await http.post(detUrl,
+          headers: {'Authorization': 'Bearer ${_token ?? ''}', 'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'ruc': _ruc,
+            'numero_establecimiento': estStr,
+            'numero_punto_venta': ptoStr,
+            'numero_secuencial': sec,
+          }));
+      if (respDet.statusCode == 200) {
+        final dDet = jsonDecode(respDet.body);
+        if (dDet['CodigoError'] == 200 && dDet['message'] != null) {
+          final f = dDet['message'];
+          final estadoDesc = estadoDocumentoDescripcion[
+            int.tryParse('${f['id_estado_documento'] ?? 0}') ?? 0
+          ] ?? 'Desconocido';
+          if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('⚠️ Hubo un problema al enviar la factura al SRI')),
+              SnackBar(content: Text('✅ Estado actualizado: $estadoDesc')),
             );
           }
-  
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('❌ Error al procesar factura.')),
-          );
         }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('❌ Error al crear factura: ${data['DescripcionError']}')),
-        );
       }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('❌ Error HTTP: ${response.statusCode}')),
-      );
-    }
+    });
+
+    if (!mounted) return;
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ListadoFacturasScreen()));
   }
 
-void mostrarDialogoCargando(BuildContext context, String mensaje) {
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (BuildContext context) {
-      return WillPopScope(
+  Future<void> _withLoading(String mensaje, Future<void> Function() action) async {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => WillPopScope(
         onWillPop: () async => false,
         child: Dialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           child: Padding(
             padding: const EdgeInsets.all(20.0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircularProgressIndicator(),
-                const SizedBox(width: 20),
-                Expanded(child: Text(mensaje)),
+                const CircularProgressIndicator(),
+                const SizedBox(width: 16),
+                Flexible(child: Text(mensaje)),
               ],
             ),
           ),
         ),
-      );
-    },
-  );
-}
-
-  void mostrarDesgloseFactura() {
-  // Agrupar IVA por porcentaje (excluyendo IVA 0%)
-  final Map<int, double> ivaAgrupado = {};
-  for (final p in productos) {
-    final porcentaje = (p.porcentajeIva * 100).round();
-    if (porcentaje == 0) continue;
-    ivaAgrupado.update(porcentaje, (value) => value + p.valorIva,
-        ifAbsent: () => p.valorIva);
+      ),
+    );
+    try { await action(); } finally {
+      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+    }
   }
 
-  final totalCalculado = subtotal + totalIva - totalDescuento;
+  // ---------------------- Editor de producto --------------
+  Future<Producto?> _mostrarEditorProductoModal(BuildContext context, Producto original) async {
+    final cantCtrl = TextEditingController(text: original.cantidad.toStringAsFixed(4));
+    final precioCtrl = TextEditingController(text: original.precio.toStringAsFixed(4));
+    final descCtrl = TextEditingController(text: original.descuento.toStringAsFixed(2));
+    final descAdicCtrl = TextEditingController(text: (original.descripcionAdicional ?? '').toString());
 
-  showDialog(
-    context: context,
-    builder: (_) => AlertDialog(
-      title: Text('Total de la Factura'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(children: [Expanded(child: Text('Subtotal')), Text('\$${subtotal.toStringAsFixed(2)}')]),
-          for (final entry in ivaAgrupado.entries)
-            Row(children: [
-              Expanded(child: Text('IVA ${entry.key}%')),
-              Text('\$${entry.value.toStringAsFixed(2)}')
-            ]),
-          Row(children: [Expanded(child: Text('Descuento')), Text('\$${totalDescuento.toStringAsFixed(2)}')]),
-          Divider(),
-          Row(
+    int idCantidadIvaSel = original.idCantidadIva;
+
+    final ivaOpciones = <Map<String, dynamic>>[
+      {'id': 1, 'label': 'IVA 0%',  'factor': _porcentajeIvaFromIdCantidad(1)},
+      {'id': 2, 'label': 'IVA 12%', 'factor': _porcentajeIvaFromIdCantidad(2)},
+      {'id': 3, 'label': 'IVA 14%', 'factor': _porcentajeIvaFromIdCantidad(3)},
+      {'id': 4, 'label': 'IVA 15%', 'factor': _porcentajeIvaFromIdCantidad(4)},
+      {'id': 5, 'label': 'IVA 5%',  'factor': _porcentajeIvaFromIdCantidad(5)},
+      {'id': 8, 'label': 'IVA 8%',  'factor': _porcentajeIvaFromIdCantidad(8)},
+      {'id': 9, 'label': 'IVA 13%', 'factor': _porcentajeIvaFromIdCantidad(9)},
+    ];
+
+    Producto? resultado;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: const Text('Editar producto'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(child: Text('Total', style: TextStyle(fontWeight: FontWeight.bold))),
-              Text('\$${totalCalculado.toStringAsFixed(2)}', style: TextStyle(fontWeight: FontWeight.bold)),
+              TextField(
+                controller: cantCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [NumericCommaToDotFormatter(maxDecimals: 4)],
+                decoration: const InputDecoration(labelText: 'Cantidad', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: precioCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [NumericCommaToDotFormatter(maxDecimals: 4)],
+                decoration: const InputDecoration(labelText: 'Precio', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [NumericCommaToDotFormatter(maxDecimals: 2)],
+                decoration: const InputDecoration(labelText: 'Descuento', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<int>(
+                value: idCantidadIvaSel,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'IVA', border: OutlineInputBorder()),
+                items: ivaOpciones
+                    .map((m) => DropdownMenuItem<int>(value: m['id'] as int, child: Text(m['label'] as String)))
+                    .toList(),
+                onChanged: (v) { if (v != null) idCantidadIvaSel = v; },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descAdicCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Descripción adicional', border: OutlineInputBorder()),
+              ),
             ],
           ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text('Cerrar')),
-      ],
-    ),
-  );
-}
-
-
-
-  Future<bool> confirmarSalida() async {
-    final salir = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('¿Seguro que desea Salir?'),
-        content: Text('Si sales, se perderán todos los datos ingresados.'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text('Salir')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
+          ElevatedButton(
+            onPressed: () {
+              double _toD(String v, {double def = 0}) => double.tryParse(v.replaceAll(',', '.')) ?? def;
+              final nuevaCantidad = _toD(cantCtrl.text, def: original.cantidad);
+              final nuevoPrecio   = _toD(precioCtrl.text, def: original.precio);
+              final nuevoDesc     = _toD(descCtrl.text, def: original.descuento);
+              final nuevoPorc     = _porcentajeIvaFromIdCantidad(idCantidadIvaSel);
+
+              resultado = Producto(
+                id: original.id,
+                codigo: original.codigo,
+                descripcion: original.descripcion,
+                precio: nuevoPrecio,
+                cantidad: nuevaCantidad,
+                descuento: nuevoDesc,
+                idCantidadIva: idCantidadIvaSel,
+                porcentajeIva: nuevoPorc,
+                descripcionAdicional: descAdicCtrl.text.trim(),
+              );
+              Navigator.of(context).pop();
+            },
+            child: const Text('Guardar'),
+          ),
         ],
       ),
     );
-    return salir ?? false;
+
+    return resultado;
   }
 
+  // ---------------------- UI -----------------------------
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: confirmarSalida,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Color(0xFF090452),
-          title: Text('Facturación'),
-          foregroundColor: Colors.white,
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF090452),
+        foregroundColor: Colors.white,
+        title: const Text('Facturación'),
+      ),
+      resizeToAvoidBottomInset: true,
+      body: Column(
+        children: [
+          if (_isOffline)
+            Container(
+              width: double.infinity,
+              color: Colors.red,
+              padding: const EdgeInsets.all(8),
+              child: const Center(
+                child: Text('Sin conexión a Internet',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          Expanded(
+            child: _isOffline
+                ? _offlineView('Conéctate para emitir una factura.')
+                : _cargandoInicial
+                    ? const Center(child: CircularProgressIndicator())
+                    : (_error != null)
+                        ? Center(child: Text(_error!))
+                        : _formUI(),
+          ),
+        ],
+      ),
+      bottomNavigationBar: AnimatedPadding(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        padding: EdgeInsets.only(
+          left: 16, right: 16, top: 8, bottom: MediaQuery.of(context).viewInsets.bottom + 16,
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _guardarYEnviar,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                backgroundColor: const Color(0xFFFF9600),
+                foregroundColor: Colors.black,
+                disabledBackgroundColor: Colors.grey.shade400,
+                disabledForegroundColor: Colors.white70,
+              ),
+              child: const Text('Generar Factura'),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _formUI() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+      child: Column(
+        children: [
+          DropdownButtonFormField<int>(
+            value: puntoSeleccionadoId,
+            decoration: const InputDecoration(labelText: 'Punto de Emisión', border: OutlineInputBorder()),
+            items: puntosCombinados.map((p) {
+              final id = int.tryParse('${p['id']}') ?? 0;
+              final est = (p['numero_establecimiento'] ?? '').toString().padLeft(3, '0');
+              final pun = (p['numero_punto_venta'] ?? '').toString().padLeft(3, '0');
+              return DropdownMenuItem(value: id, child: Text('$est - $pun'));
+            }).toList(),
+            //onChanged: (v) => setState(() => puntoSeleccionadoId = v),
+            onChanged: (v) async {
+              setState(() => puntoSeleccionadoId = v);
+              await _cargarSecuencialParaPunto(v);
+            },
+          ),
+          const SizedBox(height: 8),
+          InputDecorator(
+            decoration: const InputDecoration(
+              labelText: 'Secuencial del Punto',
+              border: OutlineInputBorder(),
+            ),
+            child: Text(
+              (secuencialActual ?? '—'),
+              style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]), // monospace-like números tabulares
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          DropdownButtonFormField<int>(
+            value: formaPagoSeleccionadaId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Forma de Pago', border: OutlineInputBorder()),
+            items: formasPago.map((f) {
+              final id = int.tryParse('${f['id']}') ?? 0;
+              final desc = (f['descripcion'] ?? '').toString();
+              return DropdownMenuItem(value: id, child: Text(desc));
+            }).toList(),
+            onChanged: (v) => setState(() => formaPagoSeleccionadaId = v),
+          ),
+          const SizedBox(height: 12),
+
+          InkWell(
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: fechaFactura,
+                firstDate: DateTime(2000),
+                lastDate: DateTime.now(),
+                helpText: 'Selecciona la fecha de la factura',
+                locale: const Locale('es', 'ES'),
+              );
+              if (picked != null) setState(() => fechaFactura = picked);
+            },
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Fecha de Factura', border: OutlineInputBorder(), suffixIcon: Icon(Icons.calendar_today),
+              ),
+              child: Text('${fechaFactura.day.toString().padLeft(2, '0')}/${fechaFactura.month.toString().padLeft(2, '0')}/${fechaFactura.year}'),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          InkWell(
+            onTap: _abrirSelectorCliente,
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Cliente', border: OutlineInputBorder(), suffixIcon: Icon(Icons.search),
+              ),
+              child: Text(
+                clienteSeleccionado != null
+                    ? (clienteSeleccionado!.razonSocial?.isNotEmpty == true
+                        ? clienteSeleccionado!.razonSocial!
+                        : '${clienteSeleccionado!.nombre} ${clienteSeleccionado!.apellido ?? ''}'.trim())
+                    : 'Seleccionar cliente',
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _crearNuevoCliente,
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Nuevo cliente'),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: productos.length,
+            itemBuilder: (_, i) {
+              final p = productos[i];
+              return Card(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                child: ListTile(
+                  title: Text(p.descripcion, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Cantidad: ${p.cantidad.toStringAsFixed(4)}'),
+                      Text('Precio: \$${p.precio.toStringAsFixed(4)}'),
+                      Text('Descuento: \$${p.descuento.toStringAsFixed(2)}'),
+                      Text('IVA: ${(p.porcentajeIva * 100).toStringAsFixed(0)}%'),
+                      Text('Total: \$${p.totalConIva.toStringAsFixed(2)}'),
+                      if ((p.descripcionAdicional ?? '').isNotEmpty)
+                        Text('Descripción adicional: ${p.descripcionAdicional}'),
+                    ],
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: () => setState(() => productos.removeAt(i)),
+                  ),
+                  onTap: () async {
+                    final editado = await _mostrarEditorProductoModal(context, productos[i]);
+                    if (editado != null) setState(() => productos[i] = editado);
+                  },
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+
+          Row(
             children: [
-              DropdownButtonFormField<int>(
-                value: puntoSeleccionadoId,
-                decoration: InputDecoration(labelText: 'Punto de Emisión', border: OutlineInputBorder()),
-                items: puntosCombinados.map((p) {
-                  final id = p['id'] as int;
-                  final establecimiento = p['numero_establecimiento'].toString().padLeft(3, '0');
-                  final punto = p['numero_punto_venta'].toString().padLeft(3, '0');
-                  return DropdownMenuItem(
-                    value: id,
-                    child: Text('$establecimiento - $punto'),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  setState(() => puntoSeleccionadoId = value);
-                },
-              ),
-              SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                value: formaPagoSeleccionadaId,
-                decoration: InputDecoration(labelText: 'Forma de Pago', border: OutlineInputBorder(), ),
-                isExpanded: true, // importante para evitar overflow
-                selectedItemBuilder: (context) {
-                  return formasPago.map((f) {
-                    final descripcion = f['descripcion'].toString();
-                    return ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 250),
-                      child: Text(
-                        descripcion,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    );
-                  }).toList();
-                },
-                items: formasPago.map((f) {
-                  final id = int.tryParse(f['id'].toString()) ?? 0;
-                  final descripcion = f['descripcion'].toString();
-                  return DropdownMenuItem<int>(
-                    value: id,
-                    child: Text(descripcion), // se muestra completo en el menú abierto
-                  );
-                }).toList(),
-                onChanged: (val) => setState(() => formaPagoSeleccionadaId = val),
-              ),
-              SizedBox(height: 12),
-              InkWell(
-                onTap: () async {
-                  final DateTime? picked = await showDatePicker(
-                    context: context,
-                    initialDate: fechaFactura,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime.now(), // No permite fechas futuras
-                    helpText: 'Selecciona la fecha de la factura',
-                    locale: const Locale('es', 'ES'),
-                  );
-                  if (picked != null) {
-                    setState(() {
-                      fechaFactura = picked;
-                    });
-                  }
-                },
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Fecha de Factura',
-                    border: OutlineInputBorder(),
-                    suffixIcon: Icon(Icons.calendar_today),
-                  ),
-                  child: Text(
-                    '${fechaFactura.day.toString().padLeft(2, '0')}/${fechaFactura.month.toString().padLeft(2, '0')}/${fechaFactura.year}',
-                    style: TextStyle(fontSize: 16),
-                  ),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: _abrirSelectorProducto,
+                  icon: const Icon(Icons.add_shopping_cart),
+                  label: const Text('Agregar Producto'),
                 ),
               ),
-              SizedBox(height: 12),
-              InkWell(
-                onTap: () async {
-                  final cliente = await showDialog<Cliente>(
-                    context: context,
-                    builder: (_) => ClienteModal(),
-                  );
-                  if (cliente != null) setState(() => clienteSeleccionado = cliente);
-                },
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Cliente',
-                    border: OutlineInputBorder(),
-                    suffixIcon: Icon(Icons.search),
-                  ),
-                  child: Text(
-                      clienteSeleccionado != null
-                        ? (clienteSeleccionado!.razonSocial?.isNotEmpty == true
-                            ? clienteSeleccionado!.razonSocial!
-                            : "${clienteSeleccionado!.nombre} ${clienteSeleccionado!.apellido ?? ''}".trim())
-                        : 'Seleccionar cliente',
-                    ),
-                ),
-              ),
-              SizedBox(height: 12),
-              ListView.builder(
-                shrinkWrap: true,
-                physics: NeverScrollableScrollPhysics(),
-                itemCount: productos.length,
-                itemBuilder: (_, i) {
-                  final p = productos[i];
-                  return Card(
-                    margin: EdgeInsets.symmetric(vertical: 4),
-                    child: ListTile(
-                      title: Text(p.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Cantidad: ${p.cantidad.toStringAsFixed(4)}'),
-                          Text('Precio: \$${p.precio.toStringAsFixed(4)}'),
-                          Text('Descuento: \$${p.descuento.toStringAsFixed(2)}'),
-                          Text('IVA: ${(p.porcentajeIva * 100).toStringAsFixed(0)}%'),
-                          Text('Total: \$${p.totalConIva.toStringAsFixed(2)}'),
-                          if (p.descripcionAdicional != null && p.descripcionAdicional!.isNotEmpty)
-                            Text('Descripción adicional: ${p.descripcionAdicional}'),
-                        ],
-                      ),
-                      trailing: IconButton(
-                        icon: Icon(Icons.delete, color: Colors.red),
-                        onPressed: () => setState(() => productos.removeAt(i)),
-                      ),
-                      onTap: () async {
-                        //final actualizado = await mostrarEditarProductoModal(context, p, listaIvas);
-                        final actualizado = await mostrarEditarProductoModal(context, productos[i], listaIvas);
-                        if (actualizado != null) {
-                          setState(() => productos[i] = actualizado);
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
-              ElevatedButton.icon(
-                icon: Icon(Icons.add),
-                label: Text('Agregar Producto'),
-                onPressed: () async {
-                  final db = await DatabaseHelper.database;
-                  final data = await db.query('productos');
-
-                  List<Map<String, dynamic>> listaFiltrada = List.from(data);
-                  TextEditingController controller = TextEditingController();
-
-                  showDialog(
-                    context: context,
-                    builder: (_) => StatefulBuilder(
-                      builder: (context, setStateDialog) => AlertDialog(
-                        title: Text('Selecciona un producto'),
-                        content: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TextField(
-                              controller: controller,
-                              decoration: InputDecoration(
-                                hintText: 'Buscar producto...',
-                                prefixIcon: Icon(Icons.search),
-                              ),
-                              onChanged: (value) {
-                                setStateDialog(() {
-                                  listaFiltrada = data.where((item) {
-                                    final descripcion = item['descripcion'].toString().toLowerCase();
-                                    return descripcion.contains(value.toLowerCase());
-                                  }).toList();
-                                });
-                              },
-                            ),
-                            SizedBox(height: 10),
-                            SizedBox(
-                              height: 300, // altura fija para evitar el crash
-                              width: double.maxFinite,
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                itemCount: listaFiltrada.length,
-                                itemBuilder: (_, i) {
-                                  final item = listaFiltrada[i];
-                                  try {
-                                    final ivaRow = listaIvas.firstWhere(
-                                      (e) => e['id'] == item['id_cantidad_iva'],
-                                      orElse: () => {'valor': 0.0},
-                                    );
-
-                                    final producto = Producto(
-                                      id: item['id'] as int,
-                                      codigo: item['codigo'].toString(),
-                                      descripcion: item['descripcion'].toString(),
-                                      precio: (item['precio'] as num).toDouble(),
-                                      cantidad: 1,
-                                      descuento: 0.0,
-                                      idCantidadIva: (item['id_cantidad_iva'] as int? ?? 0),
-                                      porcentajeIva: (ivaRow['valor'] as num).toDouble(),
-                                      descripcionAdicional: item['descripcion_adicional']?.toString() ?? '',
-                                    );
-
-                                    return Card(
-                                      margin: EdgeInsets.symmetric(vertical: 6),
-                                      elevation: 1,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: ListTile(
-                                        title: Text(producto.descripcion, style: TextStyle(fontWeight: FontWeight.bold)),
-                                        subtitle: Text('Precio: \$${producto.precio.toStringAsFixed(2)} - IVA: ${(producto.porcentajeIva * 100).toStringAsFixed(0)}%'),
-                                        onTap: () {
-                                          Navigator.of(context).pop();
-                                          agregarProducto(producto);
-                                        },
-                                      ),
-                                    );
-                                  } catch (e) {
-                                    return ListTile(
-                                      title: Text('Producto inválido'),
-                                      subtitle: Text('Error: $e'),
-                                    );
-                                  }
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              Divider(),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: mostrarDesgloseFactura,
-                      child: Text('Ver más'),
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    ),
-                    Container(
-                      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.grey[200],
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'Total: \$${total.toStringAsFixed(2)}',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 12),
-              TextField(
-                controller: observacionesController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: 'Observaciones',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: guardarFactura,
-                child: Text('Generar Factura'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFFFF9600),
-                  padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _crearNuevoProducto,
+                icon: const Icon(Icons.add_box_outlined),
+                label: const Text('Nuevo producto'),
               ),
             ],
           ),
-        ),
+
+          const SizedBox(height: 12),
+
+          Align(
+            alignment: Alignment.centerRight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('Subtotal: \$${subtotal.toStringAsFixed(2)}'),
+                Text('IVA: \$${totalIva.toStringAsFixed(2)}'),
+                Text('Descuento: \$${totalDescuento.toStringAsFixed(2)}'),
+                const Divider(),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                  decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(6)),
+                  child: Text('Total: \$${total.toStringAsFixed(2)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: observacionesController,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Observaciones', border: OutlineInputBorder()),
+          ),
+        ],
       ),
     );
   }
