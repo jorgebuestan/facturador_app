@@ -1,60 +1,90 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_pdfview/flutter_pdfview.dart';
-import 'package:share_plus/share_plus.dart';
 import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:pdfx/pdfx.dart';
+import 'package:share_plus/share_plus.dart';
 
-class PdfViewerScreen extends StatelessWidget {
+class PdfViewerScreen extends StatefulWidget {
   final String filePath;
-
   const PdfViewerScreen({super.key, required this.filePath});
 
   @override
+  State<PdfViewerScreen> createState() => _PdfViewerScreenState();
+}
+
+class _PdfViewerScreenState extends State<PdfViewerScreen> {
+  PdfControllerPinch? _controller;
+  bool _exists = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    final ok = await File(widget.filePath).exists();
+    if (!mounted) return;
+    if (ok) {
+      _controller = PdfControllerPinch(
+        document: PdfDocument.openFile(widget.filePath),
+      );
+    }
+    setState(() => _exists = ok);
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: File(filePath).exists(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return Scaffold(
-            appBar: AppBar(title: Text('Cargando...')),
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+    // Cargando
+    if (_controller == null && _exists) {
+      return  Scaffold(
+        appBar: AppBar(title: Text('Cargando...')),
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
-        if (!snapshot.hasData || !snapshot.data!) {
-          return Scaffold(
-            appBar: AppBar(title: Text('Archivo no encontrado')),
-            body: Center(child: Text('❌ No se pudo abrir el archivo PDF')),
-          );
-        }
+    // Archivo no existe
+    if (!_exists) {
+      return  Scaffold(
+        appBar: AppBar(title: Text('Archivo no encontrado')),
+        body: Center(child: Text('❌ No se pudo abrir el archivo PDF')),
+      );
+    }
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text('Vista previa del RIDE'),
-            actions: [
-              IconButton(
-                icon: Icon(Icons.share),
-                onPressed: () async {
-                  final box = context.findRenderObject() as RenderBox?;
-                  await Share.shareXFiles(
-                    [XFile(filePath)],
-                    text: 'Te comparto el RIDE de la factura',
-                    sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
-                  );
-                },
-              ),
-            ],
+    // PDF listo
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Vista previa del RIDE'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: () async {
+              final box = context.findRenderObject() as RenderBox?;
+              await Share.shareXFiles(
+                [XFile(widget.filePath)],
+                text: 'Te comparto el RIDE de la factura',
+                sharePositionOrigin:
+                    box!.localToGlobal(Offset.zero) & box.size,
+              );
+            },
           ),
-          body: PDFView(
-            filePath: filePath,
-            autoSpacing: true,
-            enableSwipe: true,
-            swipeHorizontal: false,
-            pageSnap: true,
-            fitPolicy: FitPolicy.BOTH,
-            nightMode: false,
-          ),
-        );
-      },
+        ],
+      ),
+      // Con pellizco/zoom fluido
+      body: PdfViewPinch(
+        controller: _controller!,
+        onDocumentLoaded: (doc) {
+          // opcional: Snackbar, setState, etc.
+        },
+        onPageChanged: (page) {
+          // opcional: track de página
+        },
+      ),
     );
   }
 }
